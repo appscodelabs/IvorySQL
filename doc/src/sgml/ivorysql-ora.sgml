@@ -2406,6 +2406,111 @@ ROLLBACK;                     -- only 3 is undone
   </para>
  </sect2>
 
+ <sect2 id="ivorysql-ora-ddl-commit">
+  <title>DDL Statements and Transactions</title>
+
+  <indexterm>
+   <primary><varname>ivorysql.ddl_commit</varname> configuration parameter</primary>
+  </indexterm>
+
+  <warning>
+   <para>
+    If <varname>ivorysql.ddl_commit</varname> is <literal>on</literal>,
+    <command>ROLLBACK</command> can undo neither a <acronym>DDL</acronym>
+    statement nor anything that was done <emphasis>before</emphasis> it in the
+    transaction.  This is what <productname>Oracle</productname> does, and not what
+    users of <productname>PostgreSQL</productname> expect.  Scripts that change a
+    database in one transaction, so that it is changed completely or not at all,
+    must run while the parameter is <literal>off</literal>, the default.
+   </para>
+  </warning>
+
+  <para>
+   In <productname>Oracle</productname>, a <acronym>DDL</acronym> statement, such as
+   <command>CREATE TABLE</command>, commits the open transaction, and then commits
+   itself.  Programs for <productname>Oracle</productname> can rely on that, for
+   example by not sending <command>COMMIT</command> after the
+   <acronym>DDL</acronym> statement.  In <productname>PostgreSQL</productname>, and
+   here by default, such a statement is part of the transaction.  With
+   <varname>ivorysql.ddl_commit</varname>, Oracle mode works as in
+   <productname>Oracle</productname>:
+<programlisting>
+SET ivorysql.ddl_commit = on;
+BEGIN;
+INSERT INTO t VALUES (1);
+CREATE TABLE u (a NUMBER);    -- 1 and u are permanent
+INSERT INTO t VALUES (2);
+ROLLBACK;                     -- only 2 is undone
+</programlisting>
+   The client stays in a transaction block, as after <command>COMMIT</command> in a
+   routine, and all that <xref linkend="ivorysql-ora-commit-in-transaction"/> says
+   about savepoints, cursors, the isolation level, and several statements in one
+   message or pipeline holds here, too.
+  </para>
+
+  <para>
+   If the statement fails, its own work is undone, but what was done before it is
+   committed nevertheless.  Only after a syntax error, nothing is committed.  If the
+   <command>COMMIT</command> before the statement fails, for example because of a
+   deferred constraint, the statement isn't executed.
+  </para>
+
+  <para>
+   These statements commit:
+   <itemizedlist>
+    <listitem>
+     <para>
+      <command>CREATE</command>, <command>ALTER</command>, <command>DROP</command>
+      and <command>RENAME</command> for tables, indexes, views, materialized views,
+      sequences, synonyms, routines, packages, types, triggers, contexts, schemas,
+      users and roles
+     </para>
+    </listitem>
+    <listitem>
+     <para>
+      <command>CREATE TABLE AS</command>.  With the extended query protocol, the
+      work before it is already committed when the statement is parsed.
+     </para>
+    </listitem>
+    <listitem>
+     <para>
+      <command>TRUNCATE</command>, <command>COMMENT</command>,
+      <command>GRANT</command>, <command>REVOKE</command>,
+      <command>ANALYZE</command> and <command>PURGE</command>
+     </para>
+    </listitem>
+   </itemizedlist>
+   That includes temporary tables.  The exception are statements for a temporary
+   table that is dropped at the end of the transaction, such as
+   <command>CREATE PRIVATE TEMPORARY TABLE</command> without <literal>ON COMMIT
+   PRESERVE DEFINITION</literal>.  Other statements don't commit:  <command>ALTER
+   SESSION</command>, <command>SET</command>, <command>LOCK TABLE</command>,
+   <command>EXPLAIN</command>, and those that <productname>Oracle</productname>
+   doesn't have, such as <command>CREATE EXTENSION</command>,
+   <command>REINDEX</command> or <command>REFRESH MATERIALIZED VIEW</command>.
+  </para>
+
+  <para>
+   In <application>PL/iSQL</application>, the same holds for
+   <acronym>DDL</acronym> statements that <command>EXECUTE IMMEDIATE</command>
+   runs, or that are written in the routine itself.  They are only allowed where
+   <command>COMMIT</command> is.  So they raise <literal>ORA-04092</literal> in
+   triggers, and <literal>ORA-14552</literal> in functions that a query calls.  In
+   an autonomous transaction, they commit that one.  Statements that routines in
+   other languages, extensions or other commands execute never commit.
+  </para>
+
+  <para>
+   Any user can set the parameter.  It only has an effect in Oracle mode.  As they
+   depend on transactions that contain <acronym>DDL</acronym> statements,
+   <application>pg_restore</application> and <application>psql</application> with
+   the option <option>--single-transaction</option> switch it off for their
+   sessions.  So does <xref linkend="postgres-fdw"/> in the sessions that it opens
+   on other servers.  <application>pg_upgrade</application> and the workers of
+   logical replication ignore the parameter.
+  </para>
+ </sect2>
+
  <sect2 id="ivorysql-ora-statement-rollback">
   <title>Errors in a Transaction</title>
 

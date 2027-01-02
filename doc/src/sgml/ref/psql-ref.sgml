@@ -599,6 +599,13 @@ EOF
         transaction block, specifying this option will cause the whole
         transaction to fail.
        </para>
+
+       <para>
+        In Oracle mode, this option also switches
+        <link linkend="ivorysql-ora-ddl-commit"><varname>ivorysql.ddl_commit</varname></link>
+        off, because <acronym>DDL</acronym> statements would end the transaction
+        otherwise.
+       </para>
       </listitem>
      </varlistentry>
 

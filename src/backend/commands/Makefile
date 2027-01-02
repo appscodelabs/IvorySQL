@@ -44,6 +44,7 @@ OBJS = \
 	lockcmds.o \
 	matview.o \
 	opclasscmds.o \
+	ora_ddl_commit.o \
 	ora_interval_partition.o \
 	ora_partition.o \
 	operatorcmds.o \

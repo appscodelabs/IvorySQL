@@ -28,6 +28,7 @@
 #include "access/tupconvert.h"
 #include "catalog/pg_package.h"
 #include "catalog/pg_namespace.h"
+#include "commands/ora_ddl_commit.h"
 #include "commands/proclang.h"
 #include "catalog/pg_proc.h"
 #include "commands/packagecmds.h"
@@ -426,6 +427,8 @@ static int	exec_stmt_dynexecute(PLiSQL_execstate * estate,
 								 PLiSQL_stmt_dynexecute * stmt);
 static int	exec_stmt_dynfors(PLiSQL_execstate * estate,
 							  PLiSQL_stmt_dynfors * stmt);
+static bool static_ddl_commits(PLiSQL_stmt_execsql * stmt);
+static void commit_for_ddl(PLiSQL_execstate * estate);
 static int	exec_stmt_commit(PLiSQL_execstate * estate,
 							 PLiSQL_stmt_commit * stmt);
 static int	exec_stmt_rollback(PLiSQL_execstate * estate,
@@ -10679,6 +10682,7 @@ exec_stmt_execsql(PLiSQL_execstate * estate,
 	int			too_many_rows_level = 0;
 	bool		ora_mode = (compatible_db == ORA_PARSER);
 	bool		ora_select = false;
+	bool		ddl_commits;
 
 	/*
 	 * Oracle's implicit-cursor SELECT ... INTO raises NO_DATA_FOUND or
@@ -10808,6 +10812,10 @@ exec_stmt_execsql(PLiSQL_execstate * estate,
 			}
 		}
 	}
+
+	ddl_commits = static_ddl_commits(stmt);
+	if (ddl_commits)
+		commit_for_ddl(estate);
 
 	/*
 	 * Set up ParamListInfo to pass to executor
@@ -11007,6 +11015,9 @@ exec_stmt_execsql(PLiSQL_execstate * estate,
 					 (rc == SPI_OK_SELECT) ? errhint("If you want to discard the results of a SELECT, use PERFORM instead.") : 0));
 	}
 
+	if (ddl_commits)
+		commit_for_ddl(estate);
+
 	return PLISQL_RC_OK;
 }
 
@@ -11114,6 +11125,84 @@ is_block_or_call(const char *source)
 	return false;
 }
 
+/*
+ * A syntax error in the statement of EXECUTE IMMEDIATE: report it as SPI does,
+ * with the position in that statement.
+ */
+static void
+dynamic_syntax_error(void *arg)
+{
+	const char *querystr = (const char *) arg;
+	int			position = geterrposition();
+
+	if (position > 0)
+	{
+		errposition(0);
+		internalerrposition(position);
+		internalerrquery(querystr);
+	}
+	else
+		errcontext("SQL statement \"%s\"", querystr);
+}
+
+/*
+ * Is this a DDL statement that commits, with ivorysql.ddl_commit?  Syntax errors
+ * are found here, and then nothing is committed.
+ */
+static bool
+dynamic_ddl_commits(const char *querystr)
+{
+	ErrorContextCallback errcallback;
+	List	   *parsetrees;
+
+	if (!DDLCommitIsOn() || is_block_or_call(querystr))
+		return false;
+
+	errcallback.callback = dynamic_syntax_error;
+	errcallback.arg = unconstify(char *, querystr);
+	errcallback.previous = error_context_stack;
+	error_context_stack = &errcallback;
+	parsetrees = raw_parser(querystr, RAW_PARSE_DEFAULT);
+	error_context_stack = errcallback.previous;
+
+	foreach_node(RawStmt, parsetree, parsetrees)
+	{
+		if (OraStatementCommits(parsetree->stmt))
+			return true;
+	}
+	return false;
+}
+
+/*
+ * The same for a statement that is written in the routine itself.
+ */
+static bool
+static_ddl_commits(PLiSQL_stmt_execsql * stmt)
+{
+	if (!DDLCommitIsOn() || stmt->mod_stmt)
+		return false;
+
+	foreach_ptr(CachedPlanSource, source,
+				SPI_plan_get_plan_sources(stmt->sqlstmt->plan))
+	{
+		if (source->raw_parse_tree != NULL &&
+			OraStatementCommits(source->raw_parse_tree->stmt))
+			return true;
+	}
+	return false;
+}
+
+/*
+ * COMMIT before and after a DDL statement.  It is allowed where COMMIT is.
+ */
+static void
+commit_for_ddl(PLiSQL_execstate * estate)
+{
+	PLiSQL_stmt_commit commit = {0};
+
+	(void) exec_stmt_commit(estate, &commit);
+}
+
 /* ----------
  * exec_stmt_dynexecute			Execute a dynamic SQL query
  *					(possibly with INTO).
@@ -11136,6 +11225,7 @@ exec_stmt_dynexecute(PLiSQL_execstate * estate,
 	MemoryContext stmt_mcontext = get_stmt_mcontext(estate);
 	OraParamScope scope;
 	PLiSQL_subxact *dynamic = NULL;
+	bool		ddl_commits;
 
 	/*
 	 * First we evaluate the string expression after the EXECUTE keyword. Its
@@ -11162,6 +11252,10 @@ exec_stmt_dynexecute(PLiSQL_execstate * estate,
 		querystr = plisql_strip_returning_into(querystr);
 		MemoryContextSwitchTo(oldcxt);
 	}
+
+	ddl_commits = dynamic_ddl_commits(querystr);
+	if (ddl_commits)
+		commit_for_ddl(estate);
 
 	/*
 	 * Execute the query without preparing a saved plan.
@@ -11445,6 +11539,9 @@ exec_stmt_dynexecute(PLiSQL_execstate * estate,
 	/* Release any result from SPI_execute, as well as transient data */
 	SPI_freetuptable(SPI_tuptable);
 	MemoryContextReset(stmt_mcontext);
+
+	if (ddl_commits)
+		commit_for_ddl(estate);
 
 	return PLISQL_RC_OK;
 }

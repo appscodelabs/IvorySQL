@@ -71,7 +71,7 @@ ORACLE_REGRESS_OPTS = --dbname=$(PL_TESTDB) --integer-types=oracle
 
 REGRESS = plisql_array plisql_call plisql_control plisql_copy plisql_domain \
 	plisql_record plisql_cache plisql_simple plisql_transaction plisql_savepoint plisql_declared_case \
-	plisql_savepoint_outer plisql_commit_cursors plisql_commit_in_transaction plisql_commit_functions plisql_statement_rollback plisql_error_kept_rows \
+	plisql_savepoint_outer plisql_commit_cursors plisql_commit_in_transaction plisql_commit_functions plisql_ddl_commit plisql_statement_rollback plisql_error_kept_rows \
 	plisql_trap plisql_trigger plisql_varprops plisql_nested_subproc \
 	plisql_nested_subproc2 plisql_out_parameter plisql_type_rowtype \
 	plisql_exception plisql_select_into plisql_for_loop_implicit plisql_autonomous plisql_caller_mode plisql_sqlcode plisql_error_stack plisql_deterministic plisql_bugs plisql_rownum \

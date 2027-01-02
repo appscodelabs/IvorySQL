@@ -93,6 +93,7 @@ extern void find_composite_type_dependencies(Oid typeOid,
 extern void check_of_type(HeapTuple typetuple);
 
 extern void register_on_commit_action(Oid relid, OnCommitAction action);
+extern bool IsDroppedOnCommit(Oid relid);
 extern void remove_on_commit_action(Oid relid);
 
 extern void PreCommit_on_commit_actions(void);

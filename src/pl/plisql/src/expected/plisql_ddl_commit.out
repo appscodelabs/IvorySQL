@@ -1,0 +1,623 @@
+--
+-- DDL statements that commit, as in Oracle (ivorysql.ddl_commit)
+--
+CREATE TABLE ddlc_t (a NUMBER, note VARCHAR2(40));
+CREATE TABLE ddlc_old (a NUMBER);
+CREATE PROCEDURE ddlc_show IS
+BEGIN
+  FOR r IN (SELECT a, note FROM ddlc_t ORDER BY a) LOOP
+    RAISE NOTICE '% %', r.a, r.note;
+  END LOOP;
+  DELETE FROM ddlc_t;
+END;
+/
+-- without the setting, they are part of the transaction
+SHOW ivorysql.ddl_commit;
+ ivorysql.ddl_commit 
+---------------------
+ off
+(1 row)
+
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'undone');
+CREATE TABLE ddlc_u (a NUMBER);
+ROLLBACK;
+CALL ddlc_show();
+DROP TABLE ddlc_u;
+ERROR:  ORA-00942: table or view "ddlc_u" does not exist
+SET ivorysql.ddl_commit = on;
+-- what was done before the statement, and the statement itself, are permanent
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'before');
+SAVEPOINT s;
+CREATE TABLE ddlc_u (a NUMBER);
+INSERT INTO ddlc_t VALUES (2, 'after');
+ROLLBACK TO s;
+ERROR:  savepoint "s" does not exist
+ROLLBACK;
+CALL ddlc_show();
+NOTICE:  1 before
+SELECT COUNT(*) FROM ddlc_u;
+ count 
+-------
+     0
+(1 row)
+
+-- the client can also commit or end the block without a further statement
+BEGIN;
+DROP TABLE ddlc_u;
+INSERT INTO ddlc_t VALUES (1, 'committed');
+COMMIT;
+BEGIN;
+CREATE TABLE ddlc_u (a NUMBER);
+ROLLBACK;
+CALL ddlc_show();
+NOTICE:  1 committed
+SELECT COUNT(*) FROM ddlc_u;
+ count 
+-------
+     0
+(1 row)
+
+-- errors: the first COMMIT stays, except after a syntax error
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'table exists');
+CREATE TABLE ddlc_u (a NUMBER);
+ERROR:  relation "ddlc_u" already exists
+SELECT 1 FROM dual;
+ERROR:  current transaction is aborted, commands ignored until end of transaction block
+ROLLBACK;
+BEGIN;
+INSERT INTO ddlc_t VALUES (2, 'no such table');
+DROP TABLE ddlc_nix;
+ERROR:  ORA-00942: table or view "ddlc_nix" does not exist
+ROLLBACK;
+BEGIN;
+INSERT INTO ddlc_t VALUES (3, 'no such type');
+CREATE TABLE ddlc_v (a ddlc_nix);
+ERROR:  type "ddlc_nix" does not exist
+LINE 1: CREATE TABLE ddlc_v (a ddlc_nix);
+                               ^
+ROLLBACK;
+BEGIN;
+INSERT INTO ddlc_t VALUES (4, 'no such table in a query');
+CREATE TABLE ddlc_v AS SELECT * FROM ddlc_nix;
+ERROR:  ORA-00942: table or view "ddlc_nix" does not exist
+LINE 1: CREATE TABLE ddlc_v AS SELECT * FROM ddlc_nix;
+                                             ^
+ROLLBACK;
+BEGIN;
+INSERT INTO ddlc_t VALUES (5, 'syntax error, undone');
+CREATE TABLE ddlc_v (a NUMBER,,);
+ERROR:  syntax error at or near ","
+LINE 1: CREATE TABLE ddlc_v (a NUMBER,,);
+                                      ^
+ROLLBACK;
+CALL ddlc_show();
+NOTICE:  1 table exists
+NOTICE:  2 no such table
+NOTICE:  3 no such type
+NOTICE:  4 no such table in a query
+-- with statement_rollback, the client goes on in the new transaction
+SET ivorysql.statement_rollback = on;
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'before');
+CREATE TABLE ddlc_u (a NUMBER);
+ERROR:  relation "ddlc_u" already exists
+INSERT INTO ddlc_t VALUES (2, 'after');
+ROLLBACK;
+BEGIN;
+INSERT INTO ddlc_t VALUES (3, 'before');
+CREATE TABLE ddlc_v (a NUMBER);
+INSERT INTO ddlc_t VALUES (4, 'after');
+COMMIT;
+CALL ddlc_show();
+NOTICE:  1 before
+NOTICE:  3 before
+NOTICE:  4 after
+DROP TABLE ddlc_v;
+RESET ivorysql.statement_rollback;
+-- a deferred constraint fails before the statement is executed
+CREATE TABLE ddlc_p (a NUMBER PRIMARY KEY);
+CREATE TABLE ddlc_c (a NUMBER REFERENCES ddlc_p DEFERRABLE INITIALLY DEFERRED);
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'undone');
+INSERT INTO ddlc_c VALUES (1);
+CREATE TABLE ddlc_v (a NUMBER);
+ERROR:  insert or update on table "ddlc_c" violates foreign key constraint "ddlc_c_a_fkey"
+DETAIL:  Key (a)=(1) is not present in table "ddlc_p".
+ROLLBACK;
+CALL ddlc_show();
+SELECT COUNT(*) FROM user_tables WHERE table_name = 'DDLC_V';
+ count 
+-------
+     0
+(1 row)
+
+BEGIN
+  INSERT INTO ddlc_t VALUES (1, 'undone');
+  INSERT INTO ddlc_c VALUES (1);
+  EXECUTE IMMEDIATE 'CREATE TABLE ddlc_v (a NUMBER)';
+END;
+/
+ERROR:  insert or update on table "ddlc_c" violates foreign key constraint "ddlc_c_a_fkey"
+DETAIL:  Key (a)=(1) is not present in table "ddlc_p".
+CONTEXT:  PL/iSQL function inline_code_block line 4 at EXECUTE
+CALL ddlc_show();
+SELECT COUNT(*) FROM user_tables WHERE table_name = 'DDLC_V';
+ count 
+-------
+     0
+(1 row)
+
+DROP TABLE ddlc_c;
+DROP TABLE ddlc_p;
+-- cursors stay open, but not those with FOR UPDATE
+INSERT INTO ddlc_old SELECT level FROM dual CONNECT BY level <= 4;
+BEGIN;
+DECLARE c1 CURSOR FOR SELECT a FROM ddlc_old ORDER BY a;
+DECLARE c2 CURSOR FOR SELECT a FROM ddlc_old ORDER BY a FOR UPDATE;
+FETCH c1;
+ a 
+---
+ 1
+(1 row)
+
+FETCH c2;
+ a 
+---
+ 1
+(1 row)
+
+COMMENT ON TABLE ddlc_old IS 'x';
+FETCH c1;
+ a 
+---
+ 2
+(1 row)
+
+FETCH c2;
+ERROR:  fetch out of sequence
+DETAIL:  The cursor was opened FOR UPDATE, and after that its transaction has ended or was rolled back.
+ROLLBACK;
+-- the next transaction has the default modes
+BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY;
+SHOW transaction_isolation;
+ transaction_isolation 
+-----------------------
+ serializable
+(1 row)
+
+CREATE TABLE ddlc_v (a NUMBER);
+SHOW transaction_isolation;
+ transaction_isolation 
+-----------------------
+ read committed
+(1 row)
+
+INSERT INTO ddlc_v VALUES (1);
+ROLLBACK;
+DROP TABLE ddlc_v;
+-- which statements commit
+CREATE PROCEDURE ddlc_try(stmt VARCHAR2) IS
+  n NUMBER;
+  res VARCHAR2(200) := 'ok';
+BEGIN
+  INSERT INTO ddlc_t VALUES (1, NULL);
+  BEGIN
+    EXECUTE IMMEDIATE stmt;
+  EXCEPTION WHEN OTHERS THEN
+    res := SQLERRM;
+  END;
+  ROLLBACK;
+  SELECT COUNT(*) INTO n FROM ddlc_t;
+  DELETE FROM ddlc_t;
+  COMMIT;
+  RAISE NOTICE '% | % | %', CASE n WHEN 1 THEN 'commits' ELSE '-' END, stmt, res;
+END;
+/
+BEGIN
+  ddlc_try('CREATE TABLE ddlc_a (a NUMBER)');
+  ddlc_try('CREATE TABLE ddlc_b AS SELECT * FROM ddlc_old');
+  ddlc_try('CREATE GLOBAL TEMPORARY TABLE ddlc_g (a NUMBER)');
+  ddlc_try('TRUNCATE TABLE ddlc_g');
+  ddlc_try('CREATE PRIVATE TEMPORARY TABLE ora$ptt_s (a NUMBER) ON COMMIT PRESERVE DEFINITION');
+  ddlc_try('TRUNCATE TABLE ora$ptt_s');
+  ddlc_try('DROP TABLE ora$ptt_s');
+  ddlc_try('CREATE PRIVATE TEMPORARY TABLE ora$ptt_t (a NUMBER)');
+  ddlc_try('TRUNCATE TABLE ddlc_a');
+  ddlc_try('TRUNCATE TABLE ddlc_a, ddlc_b');
+  ddlc_try('ALTER TABLE ddlc_a ADD b NUMBER');
+  ddlc_try('COMMENT ON COLUMN ddlc_a.b IS ''x''');
+  ddlc_try('GRANT SELECT ON ddlc_a TO PUBLIC');
+  ddlc_try('REVOKE SELECT ON ddlc_a FROM PUBLIC');
+  ddlc_try('ANALYZE TABLE ddlc_a COMPUTE STATISTICS');
+  ddlc_try('CREATE INDEX ddlc_i ON ddlc_a (a)');
+  ddlc_try('ALTER INDEX ddlc_i REBUILD');
+  ddlc_try('DROP INDEX ddlc_i');
+  ddlc_try('CREATE OR REPLACE VIEW ddlc_w AS SELECT a FROM ddlc_a');
+  ddlc_try('CREATE MATERIALIZED VIEW ddlc_mv AS SELECT a FROM ddlc_a');
+  ddlc_try('CREATE OR REPLACE PROCEDURE ddlc_pr IS BEGIN NULL; END;');
+  ddlc_try('ALTER PROCEDURE ddlc_pr COMPILE');
+  ddlc_try('CREATE PACKAGE ddlc_pk IS n NUMBER; END;');
+  ddlc_try('CREATE PACKAGE BODY ddlc_pk IS m NUMBER; END;');
+  ddlc_try('DROP PACKAGE ddlc_pk');
+  ddlc_try('CREATE TYPE ddlc_ty AS OBJECT (a NUMBER)');
+  ddlc_try('CREATE SYNONYM ddlc_sy FOR ddlc_a');
+  ddlc_try('CREATE SEQUENCE ddlc_sq');
+  ddlc_try('ALTER SEQUENCE ddlc_sq INCREMENT BY 2');
+  ddlc_try('RENAME ddlc_b TO ddlc_d');
+  ddlc_try('PURGE RECYCLEBIN');
+  ddlc_try('BEGIN DBMS_UTILITY.EXEC_DDL_STATEMENT(''COMMENT ON TABLE ddlc_a IS NULL''); END;');
+  -- these don't
+  ddlc_try('ALTER SESSION SET NLS_DATE_FORMAT = ''YYYY-MM-DD''');
+  ddlc_try('SET CONSTRAINTS ALL DEFERRED');
+  ddlc_try('LOCK TABLE ddlc_a IN EXCLUSIVE MODE');
+  ddlc_try('REINDEX TABLE ddlc_a');
+  ddlc_try('REFRESH MATERIALIZED VIEW ddlc_mv');
+  ddlc_try('UPDATE ddlc_a SET a = 1');
+  -- errors
+  ddlc_try('CREATE TABLE ddlc_a (a NUMBER)');
+  ddlc_try('DROP TABLE ddlc_nix');
+  ddlc_try('CREATE TABLE ddlc_x (a NUMBER');
+  ddlc_try('CREATE TABLE ddlc_x (a ddlc_nix)');
+  ddlc_try('CREATE TABLE ddlc_x AS SELECT 1/0 x FROM dual');
+  ddlc_try('CREATE TABLE ddlc_x AS SELECT * FROM ddlc_nix');
+  ddlc_try('GRANT SELECT ON ddlc_a TO ddlc_nobody');
+END;
+/
+NOTICE:  commits | CREATE TABLE ddlc_a (a NUMBER) | ok
+NOTICE:  commits | CREATE TABLE ddlc_b AS SELECT * FROM ddlc_old | ok
+NOTICE:  commits | CREATE GLOBAL TEMPORARY TABLE ddlc_g (a NUMBER) | ok
+NOTICE:  commits | TRUNCATE TABLE ddlc_g | ok
+NOTICE:  commits | CREATE PRIVATE TEMPORARY TABLE ora$ptt_s (a NUMBER) ON COMMIT PRESERVE DEFINITION | ok
+NOTICE:  commits | TRUNCATE TABLE ora$ptt_s | ok
+NOTICE:  commits | DROP TABLE ora$ptt_s | ok
+NOTICE:  - | CREATE PRIVATE TEMPORARY TABLE ora$ptt_t (a NUMBER) | ok
+NOTICE:  commits | TRUNCATE TABLE ddlc_a | ok
+NOTICE:  commits | TRUNCATE TABLE ddlc_a, ddlc_b | ok
+NOTICE:  commits | ALTER TABLE ddlc_a ADD b NUMBER | ok
+NOTICE:  commits | COMMENT ON COLUMN ddlc_a.b IS 'x' | ok
+NOTICE:  commits | GRANT SELECT ON ddlc_a TO PUBLIC | ok
+NOTICE:  commits | REVOKE SELECT ON ddlc_a FROM PUBLIC | ok
+NOTICE:  commits | ANALYZE TABLE ddlc_a COMPUTE STATISTICS | ok
+NOTICE:  commits | CREATE INDEX ddlc_i ON ddlc_a (a) | ok
+NOTICE:  commits | ALTER INDEX ddlc_i REBUILD | ok
+NOTICE:  commits | DROP INDEX ddlc_i | ok
+NOTICE:  commits | CREATE OR REPLACE VIEW ddlc_w AS SELECT a FROM ddlc_a | ok
+NOTICE:  commits | CREATE MATERIALIZED VIEW ddlc_mv AS SELECT a FROM ddlc_a | ok
+NOTICE:  commits | CREATE OR REPLACE PROCEDURE ddlc_pr IS BEGIN NULL; END; | ok
+NOTICE:  commits | ALTER PROCEDURE ddlc_pr COMPILE | ok
+NOTICE:  commits | CREATE PACKAGE ddlc_pk IS n NUMBER; END; | ok
+NOTICE:  commits | CREATE PACKAGE BODY ddlc_pk IS m NUMBER; END; | ok
+NOTICE:  commits | DROP PACKAGE ddlc_pk | ok
+NOTICE:  commits | CREATE TYPE ddlc_ty AS OBJECT (a NUMBER) | ok
+NOTICE:  commits | CREATE SYNONYM ddlc_sy FOR ddlc_a | ok
+NOTICE:  commits | CREATE SEQUENCE ddlc_sq | ok
+NOTICE:  commits | ALTER SEQUENCE ddlc_sq INCREMENT BY 2 | ok
+NOTICE:  commits | RENAME ddlc_b TO ddlc_d | ok
+NOTICE:  commits | PURGE RECYCLEBIN | ok
+NOTICE:  commits | BEGIN DBMS_UTILITY.EXEC_DDL_STATEMENT('COMMENT ON TABLE ddlc_a IS NULL'); END; | ok
+NOTICE:  - | ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD' | ok
+NOTICE:  - | SET CONSTRAINTS ALL DEFERRED | ok
+NOTICE:  - | LOCK TABLE ddlc_a IN EXCLUSIVE MODE | ok
+NOTICE:  - | REINDEX TABLE ddlc_a | ok
+NOTICE:  - | REFRESH MATERIALIZED VIEW ddlc_mv | ok
+NOTICE:  - | UPDATE ddlc_a SET a = 1 | ok
+NOTICE:  commits | CREATE TABLE ddlc_a (a NUMBER) | ORA-00955: relation "ddlc_a" already exists
+NOTICE:  commits | DROP TABLE ddlc_nix | ORA-00942: table or view "ddlc_nix" does not exist
+NOTICE:  - | CREATE TABLE ddlc_x (a NUMBER | syntax error at end of input
+NOTICE:  commits | CREATE TABLE ddlc_x (a ddlc_nix) | type "ddlc_nix" does not exist
+NOTICE:  commits | CREATE TABLE ddlc_x AS SELECT 1/0 x FROM dual | ORA-01476: division by zero
+NOTICE:  commits | CREATE TABLE ddlc_x AS SELECT * FROM ddlc_nix | ORA-00942: table or view "ddlc_nix" does not exist
+NOTICE:  commits | GRANT SELECT ON ddlc_a TO ddlc_nobody | role "ddlc_nobody" does not exist
+DROP TABLE ddlc_a, ddlc_d, ddlc_g CASCADE;
+NOTICE:  drop cascades to 2 other objects
+DETAIL:  drop cascades to view ddlc_w
+drop cascades to materialized view ddlc_mv
+DROP PROCEDURE ddlc_pr;
+DROP TYPE ddlc_ty;
+DROP SYNONYM ddlc_sy;
+DROP SEQUENCE ddlc_sq;
+-- a temporary table that ends with the transaction can be used in it
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'undone');
+CREATE PRIVATE TEMPORARY TABLE ora$ptt_t (a NUMBER);
+INSERT INTO ora$ptt_t VALUES (1);
+TRUNCATE TABLE ora$ptt_t;
+ALTER TABLE ora$ptt_t ADD b NUMBER;
+INSERT INTO ora$ptt_t VALUES (1, 2);
+SELECT * FROM ora$ptt_t;
+ a | b 
+---+---
+ 1 | 2
+(1 row)
+
+DROP TABLE ora$ptt_t;
+ROLLBACK;
+CALL ddlc_show();
+-- the position of a syntax error
+BEGIN
+  EXECUTE IMMEDIATE 'CREATE TABLE ddlc_x (a NUMBER,, b NUMBER)';
+END;
+/
+ERROR:  syntax error at or near ","
+LINE 1: CREATE TABLE ddlc_x (a NUMBER,, b NUMBER)
+                                      ^
+QUERY:  CREATE TABLE ddlc_x (a NUMBER,, b NUMBER)
+CONTEXT:  PL/iSQL function inline_code_block line 2 at EXECUTE
+-- statements that are written in a routine itself, and SQL%ROWCOUNT
+BEGIN
+  INSERT INTO ddlc_t VALUES (1, 'before');
+  CREATE TABLE ddlc_x (a NUMBER);
+  RAISE NOTICE 'rows %', SQL%ROWCOUNT;
+  INSERT INTO ddlc_t VALUES (2, 'after');
+  ROLLBACK;
+END;
+/
+NOTICE:  rows 0
+CALL ddlc_show();
+NOTICE:  1 before
+DROP TABLE ddlc_x;
+-- in a loop over a query, with a savepoint, and a handler
+DECLARE
+  n NUMBER := 0;
+BEGIN
+  SAVEPOINT s;
+  FOR r IN (SELECT a FROM ddlc_old ORDER BY a) LOOP
+    INSERT INTO ddlc_t VALUES (r.a, 'loop');
+    EXECUTE IMMEDIATE 'CREATE TABLE ddlc_x' || r.a || ' (a NUMBER)';
+    n := n + 1;
+  END LOOP;
+  RAISE NOTICE '% tables', n;
+  BEGIN
+    INSERT INTO ddlc_t VALUES (5, 'block');
+    EXECUTE IMMEDIATE 'DROP TABLE ddlc_x1';
+    INSERT INTO ddlc_t VALUES (6, 'block, after it');
+    EXECUTE IMMEDIATE 'DROP TABLE ddlc_x1';
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE '%', SQLERRM;
+  END;
+  ROLLBACK TO s;
+END;
+/
+NOTICE:  4 tables
+NOTICE:  ORA-00942: table or view "ddlc_x1" does not exist
+ERROR:  savepoint "s" does not exist
+CONTEXT:  PL/iSQL function inline_code_block line 19 at ROLLBACK TO SAVEPOINT
+CALL ddlc_show();
+NOTICE:  1 loop
+NOTICE:  2 loop
+NOTICE:  3 loop
+NOTICE:  4 loop
+NOTICE:  5 block
+NOTICE:  6 block, after it
+DROP TABLE ddlc_x2, ddlc_x3, ddlc_x4;
+-- allowed where COMMIT is: not in triggers and functions of queries
+CREATE TABLE ddlc_x (a NUMBER);
+CREATE TRIGGER ddlc_trg BEFORE INSERT ON ddlc_x FOR EACH ROW
+BEGIN
+  EXECUTE IMMEDIATE 'COMMENT ON TABLE ddlc_old IS ''y''';
+END;
+/
+INSERT INTO ddlc_x VALUES (1);
+ERROR:  ORA-04092: COMMIT is not allowed in a trigger
+CONTEXT:  PL/iSQL function ddlc_trg$trigger() line 2 at EXECUTE
+DROP TRIGGER ddlc_trg ON ddlc_x;
+CREATE FUNCTION ddlc_f RETURN NUMBER IS
+BEGIN
+  EXECUTE IMMEDIATE 'COMMENT ON TABLE ddlc_old IS ''z''';
+  RETURN 1;
+END;
+/
+SELECT ddlc_f FROM dual;
+ERROR:  ORA-14552: COMMIT is not allowed in a function that is called by an SQL statement
+CONTEXT:  PL/iSQL function ddlc_f() line 2 at EXECUTE
+INSERT INTO ddlc_x VALUES (ddlc_f);
+ERROR:  ORA-14552: COMMIT is not allowed in a function that is called by an SQL statement
+CONTEXT:  PL/iSQL function ddlc_f() line 2 at EXECUTE
+DECLARE
+  n NUMBER;
+BEGIN
+  n := ddlc_f;
+  RAISE NOTICE '%', n;
+END;
+/
+NOTICE:  1
+DROP TABLE ddlc_x;
+-- a definer's routine, and one that can't commit because of its SET clause
+CREATE PROCEDURE ddlc_def AUTHID DEFINER IS
+BEGIN
+  INSERT INTO ddlc_t VALUES (1, 'definer');
+  EXECUTE IMMEDIATE 'COMMENT ON TABLE ddlc_old IS ''d''';
+  ROLLBACK;
+END;
+/
+CALL ddlc_def();
+CALL ddlc_show();
+NOTICE:  1 definer
+ALTER PROCEDURE ddlc_def SET work_mem = '1MB';
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'undone');
+CALL ddlc_def();
+ERROR:  invalid transaction termination
+CONTEXT:  PL/iSQL function ddlc_def() line 3 at EXECUTE
+ROLLBACK;
+CALL ddlc_show();
+DROP PROCEDURE ddlc_def;
+-- and if COMMIT in the transaction block of the client is forbidden
+SET ivorysql.commit_in_transaction = off;
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'undone');
+BEGIN
+  EXECUTE IMMEDIATE 'COMMENT ON TABLE ddlc_old IS ''e''';
+END;
+/
+ERROR:  invalid transaction termination
+CONTEXT:  PL/iSQL function inline_code_block line 2 at EXECUTE
+ROLLBACK;
+CALL ddlc_show();
+RESET ivorysql.commit_in_transaction;
+-- an autonomous transaction commits its own work
+CREATE PROCEDURE ddlc_auto IS
+  PRAGMA AUTONOMOUS_TRANSACTION;
+BEGIN
+  INSERT INTO ddlc_t VALUES (2, 'autonomous');
+  EXECUTE IMMEDIATE 'CREATE TABLE ddlc_x (a NUMBER)';
+END;
+/
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'undone');
+CALL ddlc_auto();
+ROLLBACK;
+CALL ddlc_show();
+NOTICE:  2 autonomous
+DROP TABLE ddlc_x;
+DROP PROCEDURE ddlc_auto;
+-- PL/pgSQL and SQL functions don't commit
+CREATE FUNCTION ddlc_pg() RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE 'CREATE TABLE ddlc_x (a int)';
+END $$;
+/
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'undone');
+SELECT ddlc_pg();
+ ddlc_pg 
+---------
+ 
+(1 row)
+
+ROLLBACK;
+CALL ddlc_show();
+SELECT COUNT(*) FROM user_tables WHERE table_name = 'DDLC_X';
+ count 
+-------
+     0
+(1 row)
+
+DROP FUNCTION ddlc_pg();
+-- a statement that executes others commits once
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'before');
+CREATE SCHEMA ddlc_s CREATE TABLE q (a NUMBER PRIMARY KEY) CREATE VIEW w AS SELECT a FROM q;
+INSERT INTO ddlc_t VALUES (2, 'after');
+ROLLBACK;
+CALL ddlc_show();
+NOTICE:  1 before
+SELECT COUNT(*) FROM ddlc_s.w;
+ count 
+-------
+     0
+(1 row)
+
+DROP SCHEMA ddlc_s CASCADE;
+NOTICE:  drop cascades to 2 other objects
+DETAIL:  drop cascades to table ddlc_s.q
+drop cascades to view ddlc_s.w
+-- several statements in one message
+INSERT INTO ddlc_t VALUES (1, 'before')\; CREATE TABLE ddlc_x (a NUMBER)\; INSERT INTO ddlc_t VALUES (2, 1/0);
+ERROR:  division by zero
+CALL ddlc_show();
+NOTICE:  1 before
+SELECT COUNT(*) FROM ddlc_x;
+ count 
+-------
+     0
+(1 row)
+
+DROP TABLE ddlc_x;
+-- the extended protocol
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'before');
+CREATE TABLE ddlc_x AS SELECT * FROM ddlc_old \bind \g
+INSERT INTO ddlc_t VALUES ($1, $2) \bind 2 after \g
+ROLLBACK;
+BEGIN;
+INSERT INTO ddlc_t VALUES (3, 'before');
+CREATE TABLE ddlc_y AS SELECT * FROM ddlc_nix \bind \g
+ERROR:  ORA-00942: table or view "ddlc_nix" does not exist
+LINE 1: CREATE TABLE ddlc_y AS SELECT * FROM ddlc_nix 
+                                             ^
+ROLLBACK;
+CALL ddlc_show();
+NOTICE:  1 before
+NOTICE:  3 before
+SELECT COUNT(*) FROM ddlc_x;
+ count 
+-------
+     4
+(1 row)
+
+-- a statement that was parsed before
+CREATE TABLE ddlc_y AS SELECT * FROM ddlc_x \parse ddlc_st
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'before');
+\bind_named ddlc_st \g
+ROLLBACK;
+CALL ddlc_show();
+NOTICE:  1 before
+DROP TABLE ddlc_y;
+-- again, with another table, and without one
+ALTER TABLE ddlc_x ADD later NUMBER DEFAULT 7;
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'before');
+\bind_named ddlc_st \g
+ROLLBACK;
+CALL ddlc_show();
+NOTICE:  1 before
+SELECT * FROM ddlc_y;
+ a | later 
+---+-------
+ 1 | 7
+ 2 | 7
+ 3 | 7
+ 4 | 7
+(4 rows)
+
+DROP TABLE ddlc_x, ddlc_y;
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'before');
+\bind_named ddlc_st \g
+ERROR:  ORA-00942: table or view "ddlc_x" does not exist at character 38
+ROLLBACK;
+CALL ddlc_show();
+NOTICE:  1 before
+-- a pipeline
+\startpipeline
+INSERT INTO ddlc_t VALUES (1, 'before') \bind \sendpipeline
+CREATE TABLE ddlc_x (a NUMBER) \bind \sendpipeline
+INSERT INTO ddlc_t VALUES (2, 1/0) \bind \sendpipeline
+\endpipeline
+ERROR:  division by zero
+CALL ddlc_show();
+NOTICE:  1 before
+\startpipeline
+CREATE TABLE ddlc_y (a NUMBER) \bind \sendpipeline
+INSERT INTO ddlc_t VALUES (2, 1/0) \bind \sendpipeline
+\endpipeline
+ERROR:  division by zero
+SELECT COUNT(*) FROM ddlc_y;
+ count 
+-------
+     0
+(1 row)
+
+DROP TABLE ddlc_x, ddlc_y;
+-- PostgreSQL mode
+SET ivorysql.compatible_mode = pg;
+BEGIN;
+INSERT INTO ddlc_t VALUES (1, 'undone');
+CREATE TABLE ddlc_x (a int);
+ROLLBACK;
+SELECT * FROM ddlc_t;
+ a | note 
+---+------
+(0 rows)
+
+SET ivorysql.compatible_mode = oracle;
+RESET ivorysql.ddl_commit;
+DROP PROCEDURE ddlc_try;
+DROP PROCEDURE ddlc_show;
+DROP FUNCTION ddlc_f;
+DROP TABLE ddlc_t, ddlc_old, ddlc_u;

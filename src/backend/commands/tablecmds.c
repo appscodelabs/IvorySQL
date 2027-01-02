@@ -22011,6 +22011,20 @@ register_on_commit_action(Oid relid, OnCommitAction action)
 }
 
 /*
+ * Is this a temporary table of this transaction, ON COMMIT DROP?
+ */
+bool
+IsDroppedOnCommit(Oid relid)
+{
+	foreach_ptr(OnCommitItem, oc, on_commits)
+	{
+		if (oc->relid == relid && oc->oncommit == ONCOMMIT_DROP)
+			return true;
+	}
+	return false;
+}
+
+/*
  * Unregister any ON COMMIT action when a relation is deleted.
  *
  * Actually, we only mark the OnCommitItem entry as to be deleted after commit.

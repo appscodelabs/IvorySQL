@@ -5909,6 +5909,9 @@ InitializeLogRepWorker(void)
 	 */
 	SetConfigOption("search_path", "", PGC_SUSET, PGC_S_OVERRIDE);
 
+	/* The transactions of the publisher must not be split. */
+	SetConfigOption("ivorysql.ddl_commit", "off", PGC_SUSET, PGC_S_OVERRIDE);
+
 	ApplyContext = AllocSetContextCreate(TopMemoryContext,
 										 "ApplyContext",
 										 ALLOCSET_DEFAULT_SIZES);

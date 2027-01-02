@@ -1525,6 +1525,14 @@
   max => '15',
 },
 
+{ name => 'ivorysql.ddl_commit', type => 'bool', context => 'PGC_USERSET', group => 'COMPAT_ORACLE_OPTIONS',
+  short_desc => 'Lets DDL statements commit the transaction before and after themselves.',
+  long_desc => 'This only applies to Oracle mode.',
+  flags => 'GUC_NOT_IN_SAMPLE',
+  variable => 'ora_ddl_commit',
+  boot_val => 'false',
+},
+
 { name => 'ivorysql.default_with_rowids', type => 'bool', context => 'PGC_USERSET', group => 'COMPAT_ORACLE_OPTIONS',
   short_desc => 'Gives new tables of Oracle mode a stored number for each row, so that ROWIDs do not change.',
   flags => 'GUC_NOT_IN_SAMPLE',

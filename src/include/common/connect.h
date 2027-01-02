@@ -35,7 +35,7 @@
  * WITH TIME ZONE, whose output has both the offset and the region then.
  *
  * The other settings are for expressions that are sent to the server: these
- * must mean the same there.
+ * must mean the same there.  And TRUNCATE must not end the transaction there.
  *
  * It does nothing if the cluster isn't in Oracle mode.  Servers that report the
  * parameter IVORYSQL_PARAMETER understand it; others don't need it.
@@ -47,6 +47,7 @@
 	"('TimeZone', 'GMT'), " \
 	"('ivorysql.iso_datetime_io', 'gmt'), " \
 	"('ivorysql.datetime_ignore_nls_mask', '0'), " \
+	"('ivorysql.ddl_commit', 'off'), " \
 	"('nls_calendar', 'GREGORIAN'), " \
 	"('nls_date_format', 'YYYY-MM-DD HH24:MI:SS BC'), " \
 	"('nls_date_language', 'AMERICAN'), " \
@@ -57,5 +58,13 @@
 	"f(name, value) ON s.name = f.name " \
 	"WHERE NOT EXISTS (SELECT 1 FROM pg_catalog.pg_settings m " \
 	"WHERE m.name = 'ivorysql.database_mode' AND m.setting = 'pg')"
+
+/*
+ * For programs that need transactions with DDL statements.  Nothing happens on
+ * servers without this setting.
+ */
+#define SET_DDL_COMMIT_OFF_SQL \
+	"SELECT pg_catalog.set_config(name, 'off', false) " \
+	"FROM pg_catalog.pg_settings WHERE name = 'ivorysql.ddl_commit'"
 
 #endif							/* CONNECT_H */

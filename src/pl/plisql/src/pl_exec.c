@@ -2931,15 +2931,18 @@ exec_exception_handler(PLiSQL_execstate * estate, PLiSQL_stmt_block * block,
 	MemoryContext oldcontext = CurrentMemoryContext;
 	ListCell   *e;
 
-	/* See add_dummy_return().  This can hide a mistake, so help to find it. */
-	if (block->exceptions->ends_rows)
+	/* This can hide a mistake, so help to find it. */
+	if (block->exceptions->ends_function)
 	{
 		if (edata->sqlerrcode != ERRCODE_NO_DATA_FOUND)
 			return false;
 		forget_escaping_error();
 		estate->err_text = NULL;
 		ereport(DEBUG1,
-				(errmsg_internal("unhandled NO_DATA_FOUND ends pipelined function \"%s\"",
+				(estate->func->fn_pipelined ?
+				 errmsg_internal("unhandled NO_DATA_FOUND ends pipelined function \"%s\"",
+								 estate->func->fn_signature) :
+				 errmsg_internal("unhandled NO_DATA_FOUND makes the result of function \"%s\" null",
 								 estate->func->fn_signature),
 				 errdetail_internal("%s\n%s", edata->message,
 									edata->context ? edata->context : "")));
@@ -2951,7 +2954,19 @@ exec_exception_handler(PLiSQL_execstate * estate, PLiSQL_stmt_block * block,
 			exec_transaction(false, false);
 			renew_econtext(estate);
 		}
-		*rc = PLISQL_RC_OK;
+		if (estate->func->fn_pipelined)
+		{
+			*rc = PLISQL_RC_OK;
+			return true;
+		}
+
+		/* as RETURN NULL; the type matters if the result is of a domain */
+		estate->retval = (Datum) 0;
+		estate->retisnull = true;
+		estate->rettype = TEXTOID;
+		estate->retpkgvar = false;
+		estate->ret_lobs = NULL;
+		*rc = PLISQL_RC_RETURN;
 		return true;
 	}
 
@@ -3203,8 +3218,15 @@ exec_stmt_block(PLiSQL_execstate * estate, PLiSQL_stmt_block * block)
 	check_oracle_mode(estate);
 	forget_escaping_error();
 
+	/*
+	 * The block of add_no_data_block() only matters for a query.  Client programs
+	 * call a function in FROM to get what an assignment would give, which Oracle
+	 * doesn't have, so there an exception stays one.
+	 */
 	if (block->exceptions &&
-		(!block->exceptions->ends_rows || estate->called_by_query))
+		(!block->exceptions->ends_function ||
+		 (estate->called_by_query &&
+		  (estate->func->fn_pipelined || estate->rsi == NULL))))
 	{
 		/*
 		 * Execute the statements in the block's body inside a sub-transaction

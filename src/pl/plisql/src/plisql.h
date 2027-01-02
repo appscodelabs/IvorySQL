@@ -925,10 +925,8 @@ typedef struct PLiSQL_exception_block
 	int			sqlerrm_varno;
 	int			sqlcode_varno;
 	List	   *exc_list;		/* List of WHEN clauses */
-	bool		ends_rows;		/* Or is it the block around the body of a
-								 * pipelined function, which just ends with
-								 * NO_DATA_FOUND if a query calls it?  Nothing
-								 * else is set then. */
+	bool		ends_function;	/* Or is it the block of add_no_data_block()?
+								 * Nothing else is set then. */
 }			PLiSQL_exception_block;
 
 /*
@@ -2269,6 +2267,7 @@ extern void add_parameter_name(PLiSQL_nsitem_type itemtype, int itemno,
 							   const char *name);
 extern PLiSQL_row * build_row_from_vars(PLiSQL_variable * *vars, int numvars);
 extern void add_dummy_return(PLiSQL_function * function);
+extern void add_no_data_block(PLiSQL_function * function);
 extern void plisql_start_datums(void);
 extern void plisql_compile_error_callback(void *arg);
 extern void plisql_finish_datums(PLiSQL_function * function);

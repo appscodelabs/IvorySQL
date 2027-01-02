@@ -1347,6 +1347,9 @@ do_compile(FunctionCallInfo fcinfo,
 	if (num_out_args > 0 || function->fn_rettype == VOIDOID ||
 		function->fn_retset)
 		add_dummy_return(function);
+	else if (function->fn_prokind == PROKIND_FUNCTION &&
+			 function->fn_is_trigger == PLISQL_NOT_TRIGGER)
+		add_no_data_block(function);
 
 	/*
 	 * Complete the function's info
@@ -1636,11 +1639,13 @@ do_compile_inline(char *proc_source, ParamListInfo inparams, bool fromcall,
 		elog(ERROR, "plisql parser returned %d", parse_rc);
 
 	/*
-	 * If it returns VOID (always true at the moment), we allow control to
+	 * If it returns VOID (always true except in WITH), we allow control to
 	 * fall off the end without an explicit RETURN statement.
 	 */
 	if (function->fn_rettype == VOIDOID)
 		add_dummy_return(function);
+	else
+		add_no_data_block(function);
 
 	/*
 	 * Complete the function's info
@@ -1770,30 +1775,37 @@ add_parameter_name(PLiSQL_nsitem_type itemtype, int itemno, const char *name)
 }
 
 /*
+ * Put the body of a function into a block that ends it if a query calls it and it
+ * doesn't handle NO_DATA_FOUND.
+ *
+ * In Oracle, this exception isn't an error for a query.  It is also how a
+ * pipelined function tells that there are no more rows, so such a function ends
+ * with the rows that it has returned so far.  The result of any other function is
+ * NULL.
+ */
+void
+add_no_data_block(PLiSQL_function * function)
+{
+	PLiSQL_stmt_block *new;
+
+	new = palloc0_object(PLiSQL_stmt_block);
+	new->cmd_type = PLISQL_STMT_BLOCK;
+	new->stmtid = ++function->nstatements;
+	new->body = list_make1(function->action);
+	new->exceptions = palloc0_object(PLiSQL_exception_block);
+	new->exceptions->ends_function = true;
+
+	function->action = new;
+}
+
+/*
  * Add a dummy RETURN statement to the given function's body
  */
 void
 add_dummy_return(PLiSQL_function * function)
 {
-	/*
-	 * In Oracle, NO_DATA_FOUND is also how a pipelined function tells that there
-	 * are no more rows.  So if a query calls the function and it doesn't handle
-	 * the exception, it ends without an error and with the rows that it has
-	 * returned so far.
-	 */
 	if (function->fn_pipelined)
-	{
-		PLiSQL_stmt_block *new;
-
-		new = palloc0_object(PLiSQL_stmt_block);
-		new->cmd_type = PLISQL_STMT_BLOCK;
-		new->stmtid = ++function->nstatements;
-		new->body = list_make1(function->action);
-		new->exceptions = palloc0_object(PLiSQL_exception_block);
-		new->exceptions->ends_rows = true;
-
-		function->action = new;
-	}
+		add_no_data_block(function);
 
 	/*
 	 * If the outer block has an EXCEPTION clause, we need to make a new outer

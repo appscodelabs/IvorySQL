@@ -776,6 +776,8 @@ plisql_set_subprocfunc_action(PLiSQL_subproc_function * subprocfunc,
 	if (subprocfunc->noutargs > 0 || subprocfunc->function->fn_rettype == VOIDOID ||
 		subprocfunc->function->fn_retset)
 		add_dummy_return(subprocfunc->function);
+	else if (subprocfunc->function->fn_prokind == PROKIND_FUNCTION)
+		add_no_data_block(subprocfunc->function);
 
 	if (subprocfunc->function->has_exception_block)
 		plisql_mark_local_assignment_targets(subprocfunc->function);

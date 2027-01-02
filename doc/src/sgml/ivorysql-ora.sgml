@@ -4874,6 +4874,49 @@ VALIDATE_CONVERSION(s AS NUMBER)                         -- 1 or 0
   </para>
  </sect2>
 
+ <sect2 id="ivorysql-ora-query-no-data">
+  <title>Functions That Find No Data</title>
+
+  <para>
+   If a query calls a <application>PL/iSQL</application> function, and the function
+   ends with the exception <literal>NO_DATA_FOUND</literal>, its result is
+   <literal>NULL</literal>, as in <productname>Oracle</productname>:
+<programlisting>
+CREATE FUNCTION name_of (i NUMBER) RETURN VARCHAR2 IS
+  n VARCHAR2(20);
+BEGIN
+  SELECT name INTO n FROM customers WHERE id = i;
+  RETURN n;
+END;
+/
+SELECT order_id, name_of(customer_id) AS name FROM orders;
+</programlisting>
+   This returns all orders, also those without a customer.  All other exceptions are
+   errors, and so is <literal>NO_DATA_FOUND</literal> if
+   <application>PL/iSQL</application> code calls the function without a query, for
+   example in an assignment.  For pipelined functions, see
+   <xref linkend="sql-createfunction-pipelined"/>.
+  </para>
+
+  <para>
+   This can hide a mistake in a function.  To find the functions, set
+   <xref linkend="guc-client-min-messages"/> to <literal>debug1</literal>, which shows
+   a message with the name of the function and the place of the exception for each such
+   call.  If a missing row is normal, it is better to handle the exception in the
+   function.
+  </para>
+
+  <para>
+   What the function has changed before the exception stays changed, except in an
+   autonomous transaction, where it is rolled back if it hasn't been committed.  Each
+   call from a query takes a little longer than one from
+   <application>PL/iSQL</application>, like a block with an exception handler.  A
+   function in the <literal>FROM</literal> clause, which isn't possible in
+   <productname>Oracle</productname> unless it returns a collection, still raises the
+   exception.
+  </para>
+ </sect2>
+
  <sect2 id="ivorysql-ora-unreached">
   <title>Errors in Expressions That Are Not Reached</title>
 

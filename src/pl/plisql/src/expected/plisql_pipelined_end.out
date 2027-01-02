@@ -417,15 +417,18 @@ DROP TABLE pe_writelog;
 CREATE FUNCTION pe_nested RETURN NUMBER IS v pe_num; BEGIN v := pe_rows('into'); RETURN v.COUNT; END;
 /
 SELECT pe_nested() FROM dual;
-ERROR:  query returned no rows
-CONTEXT:  PL/iSQL function pe_rows(varchar2) line 12 at SQL statement
-PL/iSQL function pe_nested() line 1 at assignment
+ pe_nested 
+-----------
+ 
+(1 row)
+
 -- other functions, also with sets
 SELECT pe_fail() FROM dual;
-ERROR:  query returned no rows
-CONTEXT:  PL/iSQL function pe_find(number) line 3 at SQL statement
-SQL statement "CALL pe_find(7)"
-PL/iSQL function pe_fail() line 1 at CALL
+ pe_fail 
+---------
+ 
+(1 row)
+
 CREATE FUNCTION pe_set() RETURNS SETOF int LANGUAGE plisql AS $$
 BEGIN RETURN NEXT 1; pe_find(7); END $$;
 /

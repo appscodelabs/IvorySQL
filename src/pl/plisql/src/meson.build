@@ -156,6 +156,7 @@ tests += {
       'plisql_pipelined',
       'plisql_pipelined_expr',
       'plisql_pipelined_end',
+      'plisql_query_no_data',
       'plisql_pipelined_package',
       'plisql_type_strictness',
       'plisql_object_values',

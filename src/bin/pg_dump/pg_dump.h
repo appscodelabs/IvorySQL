@@ -853,6 +853,7 @@ extern void getNamespaces(Archive *fout);
 extern ExtensionInfo *getExtensions(Archive *fout, int *numExtensions);
 extern PkgInfo *getPackages(Archive *fout, int *numPkgs);
 extern void getPackageBodies(Archive *fout);
+extern void warnPackageFunctions(Archive *fout);
 extern void getSynonyms(Archive *fout);
 extern void getContexts(Archive *fout);
 extern void getTypes(Archive *fout);

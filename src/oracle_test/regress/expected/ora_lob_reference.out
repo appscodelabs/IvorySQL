@@ -332,10 +332,10 @@ SELECT length FROM ora_lob_append(:'lob_ref_1', '+'::text, false);
 
 COMMIT;
 SELECT * FROM ora_lob_append(:'lob_ref_1', 'x'::text, false);
-ERROR:  row containing the LOB value is not locked
+ERROR:  LOB locators cannot span transactions
 DETAIL:  The transaction in which the LOB was selected has ended.
 SELECT * FROM ora_lob_read_clob(:'lob_ref_1', 1, 10, false);
-ERROR:  row containing the LOB value is not locked
+ERROR:  LOB locators cannot span transactions
 DETAIL:  The transaction in which the LOB was selected has ended.
 -- two references, savepoints, updates of other columns
 BEGIN;
@@ -929,8 +929,7 @@ BEGIN;
 SELECT c, b FROM secret WHERE id = 1 \gset
 SAVEPOINT s;
 SELECT * FROM ora_lob_append(:'lob_ref_1', 'x'::text, false);
-ERROR:  row containing the LOB value is not locked
-HINT:  Use SELECT ... FOR UPDATE before writing to a LOB.
+ERROR:  permission denied for table secret
 ROLLBACK TO s;
 SET LOCAL SESSION AUTHORIZATION regress_lob_owner;
 GRANT UPDATE (c) ON secret TO regress_lob_user;
@@ -949,7 +948,6 @@ SELECT length FROM ora_lob_append(:'lob_ref_1', ' +'::text, false);
 
 SELECT * FROM ora_lob_append(:'lob_ref_2', '\x00'::bytea, false);
 ERROR:  permission denied for table secret
-CONTEXT:  LOB in column "b" of table "secret"
 ROLLBACK TO s;
 -- somebody else's references
 SELECT * FROM ora_lob_read_clob(:'owner_lob_ref_1', 1, 10, false);
@@ -985,7 +983,6 @@ SELECT data FROM ora_lob_read_clob(:'leak_lob_ref_1', 1, 10, false);
 
 SELECT * FROM ora_lob_append(:'leak_lob_ref_1', 'x'::text, false);
 ERROR:  permission denied for table secret
-CONTEXT:  LOB in column "c" of table "secret"
 ROLLBACK;
 -- a reference made for this user can be read only by this user
 BEGIN;
@@ -1036,10 +1033,8 @@ SELECT leak() FROM dual;
 
 FETCH cur \gset leak_
 SELECT * FROM ora_lob_append(:'leak_lob_ref_1', 'x'::text, false);
-ERROR:  cannot write to the LOB
-DETAIL:  The row is not visible to user "regress_lob_user", or may not be updated by it.
-HINT:  Check the policies for row-level security.
-CONTEXT:  LOB in column "c" of table "secret"
+ERROR:  cannot use the LOB of this row
+DETAIL:  The row is not visible to user "regress_lob_user", may not be updated by it, has changed, or is not locked.
 ROLLBACK TO s;
 -- what the owner writes after us is only readable if the policies allow it
 SELECT length FROM ora_lob_append(:'lob_ref_1', '4'::text, false);
@@ -1230,7 +1225,7 @@ DECLARE cur CURSOR WITH HOLD FOR SELECT c FROM lt WHERE id = 1;
 COMMIT;
 FETCH cur \gset
 SELECT * FROM ora_lob_append(:'lob_ref_1', 'x'::text, false);
-ERROR:  row containing the LOB value is not locked
+ERROR:  LOB locators cannot span transactions
 DETAIL:  The transaction in which the LOB was selected has ended.
 CLOSE cur;
 SELECT c FROM lt WHERE id = $1 FOR UPDATE \bind 1 \gdesc

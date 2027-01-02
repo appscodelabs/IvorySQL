@@ -19,6 +19,7 @@
 
 #include "access/xact.h"
 #include "catalog/pg_proc.h"
+#include "catalog/pg_type.h"
 #include "commands/prepare.h"
 #include "executor/executor.h"
 #include "executor/tstoreReceiver.h"
@@ -635,13 +636,15 @@ PortalStart(Portal portal, ParamListInfo params,
 
 /*
  * Count the values that an anonymous block returns to the client: one for each
- * OUT and IN OUT parameter, see plisql_anonymous_return_out_parameter().
+ * OUT and IN OUT parameter, and another for each of these that is a LOB if the
+ * client wants references, see plisql_anonymous_return_out_parameter().
  */
 static int
 count_block_out_params(Portal portal)
 {
 	ParamListInfo params = portal->portalParams;
 	PlannedStmt *pstmt;
+	bool		lob_references;
 	int			count = 0;
 
 	if (params == NULL || !params->haveout || list_length(portal->stmts) != 1)
@@ -651,12 +654,19 @@ count_block_out_params(Portal portal)
 	if (!IsA(pstmt, PlannedStmt) || pstmt->utilityStmt == NULL ||
 		!IsA(pstmt->utilityStmt, DoStmt))
 		return 0;
+	lob_references = castNode(DoStmt, pstmt->utilityStmt)->lob_references;
 
 	for (int i = 0; i < params->numParams; i++)
 	{
 		if (params->params[i].pmode == PROARGMODE_OUT ||
 			params->params[i].pmode == PROARGMODE_INOUT)
+		{
 			count++;
+			if (lob_references &&
+				(OraTypeIsLob(params->params[i].ptype, NULL) ||
+				 params->params[i].ptype == ORA_LOB_REFOID))
+				count++;
+		}
 	}
 
 	return count;

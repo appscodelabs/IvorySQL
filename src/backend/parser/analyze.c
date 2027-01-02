@@ -329,6 +329,8 @@ transformTopLevelStmt(ParseState *pstate, RawStmt *parseTree)
 	{
 		if (IsA(parseTree->stmt, FetchStmt))
 			((FetchStmt *) parseTree->stmt)->lob_references = true;
+		else if (IsA(parseTree->stmt, DoStmt))
+			((DoStmt *) parseTree->stmt)->lob_references = true;
 		else if (result->commandType == CMD_UTILITY &&
 				 IsA(result->utilityStmt, DeclareCursorStmt))
 		{

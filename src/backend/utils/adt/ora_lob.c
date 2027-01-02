@@ -80,6 +80,7 @@
 #include "rewrite/rewriteManip.h"
 #include "storage/proc.h"
 #include "tcop/tcopprot.h"
+#include "utils/acl.h"
 #include "utils/builtins.h"
 #include "utils/datum.h"
 #include "utils/fmgroids.h"
@@ -91,6 +92,7 @@
 #include "utils/ora_errnum.h"
 #include "utils/ora_lob.h"
 #include "utils/rel.h"
+#include "utils/rls.h"
 #include "utils/snapmgr.h"
 #include "utils/syscache.h"
 #include "utils/typcache.h"
@@ -104,6 +106,7 @@
 #define ORAERR_NOT_LOCKED		(-22920)
 #define ORAERR_LOB_REPLACED		(-22922)
 #define ORAERR_ACCESS_ERROR		(-22925)
+#define ORAERR_OLD_TRANSACTION	(-22990)
 #define ORAERR_TRIM_LENGTH		(-22926)
 
 #define LOB_MAX_SIZE	((int64) (MaxAllocSize - VARHDRSZ))
@@ -195,6 +198,7 @@ typedef struct LobWriter
 {
 	uint64		id;
 	uint64		version;		/* after its last write */
+	uint64		first_version;	/* after its first write */
 	ItemPointerData tid;
 	TransactionId xmin;
 	Oid			userid;
@@ -218,6 +222,9 @@ static uint64 *lob_start_versions = NULL;	/* lob_last_version at the start of
 											 * each subtransaction */
 static int	lob_start_levels = 0;
 static LocalTransactionId lob_lxid = InvalidLocalTransactionId;
+
+/* Number of the last reference in this session */
+static uint64 lob_last_id = 0;
 static int64 lob_memory = 0;	/* of the chunks */
 
 static void lob_xact_callback(XactEvent event, void *arg);
@@ -750,7 +757,6 @@ ora_lob_make_ref(PG_FUNCTION_ARGS)
 	Oid			relid = PG_GETARG_OID(3);
 	MakeRefState *state = fcinfo->flinfo->fn_extra;
 	OraLobRef  *ref;
-	static uint64 last_id = 0;
 
 	if (fcinfo->flinfo->fn_expr == NULL || !IsA(fcinfo->flinfo->fn_expr, FuncExpr) ||
 		((FuncExpr *) fcinfo->flinfo->fn_expr)->funcformat != COERCE_IMPLICIT_CAST)
@@ -780,7 +786,7 @@ ora_lob_make_ref(PG_FUNCTION_ARGS)
 	}
 
 	ref = palloc0(sizeof(OraLobRef));
-	ref->id = ++last_id;
+	ref->id = ++lob_last_id;
 	ref->lxid = MyLocalTransactionId;
 	ref->queryrel = queryrel;
 	ref->relid = relid;
@@ -1240,12 +1246,15 @@ lob_error_callback(void *arg)
  * LOB_UPDATE: UPDATE table SET lob = $3 WHERE ctid = $1 RETURNING tableoid, ctid, xmin
  *
  * LOB_LOCK is to get the value and to find out whether the user has the rights
- * for both.
+ * for both.  LOB_FIND and LOB_TRY_LOCK are the same as LOB_SELECT and LOB_LOCK,
+ * but it's no error if there is no such row for the user.
  */
 typedef enum LobStatement
 {
 	LOB_SELECT,
+	LOB_FIND,
 	LOB_LOCK,
+	LOB_TRY_LOCK,
 	LOB_UPDATE,
 } LobStatement;
 
@@ -1253,6 +1262,7 @@ static void
 run_statement(LobEntry *entry, LobStatement kind, varlena *newvalue, LobReceiver *receiver)
 {
 	bool		is_update = kind == LOB_UPDATE;
+	bool		only_reads = kind == LOB_SELECT || kind == LOB_FIND;
 	bool		one_table = entry->state.queryrel == entry->state.relid;
 	char	   *attname = get_attname(entry->state.queryrel, entry->state.queryattno, false);
 	const char *source = is_update ? "UPDATE of a LOB" : "SELECT of a LOB";
@@ -1328,7 +1338,7 @@ run_statement(LobEntry *entry, LobStatement kind, varlena *newvalue, LobReceiver
 		stmt->targetList = list_make1(res_target(column_ref(attname)));
 		stmt->fromClause = list_make1(table);
 		stmt->whereClause = where;
-		if (kind == LOB_LOCK)
+		if (!only_reads)
 			stmt->lockingClause = list_make1(lock);
 		raw->stmt = (Node *) stmt;
 	}
@@ -1346,10 +1356,10 @@ run_statement(LobEntry *entry, LobStatement kind, varlena *newvalue, LobReceiver
 	 * column, and we want it for this one.
 	 */
 	perminfo = linitial_node(RTEPermissionInfo, query->rteperminfos);
-	perminfo->requiredPerms = kind == LOB_SELECT ? ACL_SELECT : ACL_SELECT | ACL_UPDATE;
+	perminfo->requiredPerms = only_reads ? ACL_SELECT : ACL_SELECT | ACL_UPDATE;
 	perminfo->selectedCols =
 		bms_make_singleton(entry->state.queryattno - FirstLowInvalidHeapAttributeNumber);
-	if (kind != LOB_SELECT)
+	if (!only_reads)
 		perminfo->updatedCols = bms_copy(perminfo->selectedCols);
 
 	queries = QueryRewrite(query);
@@ -1399,7 +1409,7 @@ run_statement(LobEntry *entry, LobStatement kind, varlena *newvalue, LobReceiver
 	MemoryContextSwitchTo(oldcontext);
 	MemoryContextDelete(context);
 
-	if (receiver->nrows != 1)
+	if (receiver->nrows != 1 && kind != LOB_FIND && kind != LOB_TRY_LOCK)
 		ereport(ERROR,
 				(errcode(ERRCODE_INSUFFICIENT_PRIVILEGE),
 				 kind == LOB_SELECT ? errmsg("cannot read the LOB") :
@@ -1608,6 +1618,23 @@ OraLobFlushAll(void)
 }
 
 /*
+ * Check that the user has this right on the column of the reference.  This comes
+ * before errors that tell something about the row.
+ */
+static void
+check_table_right(const OraLobRef *ref, Oid userid, AclMode right)
+{
+	bool		missing = false;
+
+	if (pg_class_aclcheck_ext(ref->queryrel, userid, right, &missing) != ACLCHECK_OK &&
+		!missing &&
+		pg_attribute_aclcheck_ext(ref->queryrel, ref->queryattno, userid,
+								  right, &missing) != ACLCHECK_OK &&
+		!missing)
+		aclcheck_error(ACLCHECK_NO_PRIV, OBJECT_TABLE, get_rel_name(ref->queryrel));
+}
+
+/*
  * Open the table of a reference and check that it still has the column.  If
  * "for_restore", return NULL if it hasn't, and don't care whether we could
  * write to it.
@@ -1628,8 +1655,8 @@ open_lob_table(const OraLobRef *ref, LOCKMODE lockmode, bool for_restore)
 				 errhint("Select the column from the table itself.")));
 	if (ref->lxid != MyLocalTransactionId && !for_restore)
 		ereport(ERROR,
-				(ora_errcode(-(ORAERR_NOT_LOCKED)),
-				 errmsg("row containing the LOB value is not locked"),
+				(ora_errcode(-(ORAERR_OLD_TRANSACTION)),
+				 errmsg("LOB locators cannot span transactions"),
 				 MyProc->hasSuspendedXact ?
 				 errdetail("The LOB was not selected in this autonomous transaction.") :
 				 errdetail("The transaction in which the LOB was selected has ended.")));
@@ -1687,6 +1714,89 @@ open_lob_table(const OraLobRef *ref, LOCKMODE lockmode, bool for_restore)
 	if (queryrel != rel)
 		relation_close(queryrel, NoLock);
 	return rel;
+}
+
+/*
+ * If a table has policies for the user, all that can be wrong with a row is the
+ * same error, as the user needn't know anything about rows that are hidden.
+ */
+static pg_noreturn void
+row_not_usable(Oid userid)
+{
+	ereport(ERROR,
+			(ora_errcode(-(ORAERR_NOT_LOCKED)),
+			 errmsg("cannot use the LOB of this row"),
+			 errdetail("The row is not visible to user \"%s\", may not be updated by it, has changed, or is not locked.",
+					   GetUserNameFromId(userid, false))));
+}
+
+/*
+ * Before the first write of a client: check that its user has the rights to read
+ * and to update the row.  "tid" and "xmin" is the version to start with.
+ */
+static void
+check_write_rights(const OraLobRef *ref, ItemPointerData tid, TransactionId xmin, Oid userid)
+{
+	Relation	rel;
+	HeapOwnVersion status;
+	bool		locked;
+	bool		usable = false;
+
+	check_table_right(ref, userid, ACL_SELECT);
+	check_table_right(ref, userid, ACL_UPDATE);
+
+	/* without policies, the other errors can tell more */
+	if (ref->lxid != MyLocalTransactionId ||
+		check_enable_rls(ref->queryrel, userid, true) != RLS_ENABLED)
+		return;
+	rel = open_lob_table(ref, RowExclusiveLock, true);
+	if (rel == NULL)
+		return;
+
+	for (;;)
+	{
+		ItemPointerData next_tid;
+		TransactionId next_xmin;
+
+		CHECK_FOR_INTERRUPTS();
+		status = heap_own_version(rel, &tid, xmin, NULL, &locked, &next_tid, &next_xmin);
+		if (status != HEAP_OWN_UPDATED)
+			break;
+		tid = next_tid;
+		xmin = next_xmin;
+	}
+
+	if (status == HEAP_OWN_NEWEST && locked)
+	{
+		LobEntry	entry = {0};
+		LobReceiver receiver;
+		Oid			save_userid;
+		int			save_sec_context;
+		int			save_nestlevel;
+
+		entry.state.queryrel = ref->queryrel;
+		entry.state.queryattno = ref->queryattno;
+		entry.state.relid = ref->relid;
+		entry.state.tid = tid;
+		entry.typid = TupleDescAttr(RelationGetDescr(rel), ref->attno - 1)->atttypid;
+
+		GetUserIdAndSecContext(&save_userid, &save_sec_context);
+		SetUserIdAndSecContext(userid,
+							   save_sec_context | SECURITY_LOCAL_USERID_CHANGE |
+							   SECURITY_RESTRICTED_OPERATION);
+		save_nestlevel = NewGUCNestLevel();
+		RestrictSearchPath();
+		run_statement(&entry, LOB_TRY_LOCK, NULL, &receiver);
+		AtEOXact_GUC(false, save_nestlevel);
+		SetUserIdAndSecContext(save_userid, save_sec_context);
+
+		usable = receiver.nrows == 1;
+		if (receiver.value != NULL)
+			pfree(receiver.value);
+	}
+	relation_close(rel, NoLock);
+	if (!usable)
+		row_not_usable(userid);
 }
 
 /*
@@ -2433,12 +2543,27 @@ OraLobInitFilter(OraLobFilter *filter, DestReceiver *dest, int nhidden)
  * ----------------------------------------------------------------
  */
 
+/* Where is the value stored, if it is not in the row?  Else set both to 0. */
+static void
+get_toast_id(varlena *value, Oid *toastrelid, Oid *toastid)
+{
+	*toastrelid = *toastid = InvalidOid;
+	if (value != NULL && VARATT_IS_EXTERNAL_ONDISK(value))
+	{
+		varatt_external pointer;
+
+		VARATT_EXTERNAL_GET_POINTER(pointer, value);
+		*toastrelid = pointer.va_toastrelid;
+		*toastid = pointer.va_valueid;
+	}
+}
+
 /*
- * Start with the reference that a query returned.  The result of a query can
- * have a column that only looks like ours, so this has to be checked.
+ * Start with the reference and the value that a query returned.  The result of a
+ * query can have a column that only looks like ours, so this has to be checked.
  */
 void
-OraLobInitVar(OraLobVar *var, const OraLobRef *ref)
+OraLobInitVar(OraLobVar *var, const OraLobRef *ref, Datum value)
 {
 	memset(var, 0, sizeof(OraLobVar));
 	if (OidIsValid(ref->relid) && !is_signed(ref))
@@ -2447,20 +2572,33 @@ OraLobInitVar(OraLobVar *var, const OraLobRef *ref)
 				 errmsg("invalid LOB locator specified"),
 				 errdetail("The reference was not made by this session.")));
 	var->ref = *ref;
+	get_toast_id((varlena *) DatumGetPointer(value), &var->toastrelid, &var->toastid);
 }
 
 static LobEntry *
-open_var(const OraLobVar *var, uint64 *shown)
+open_var(OraLobVar *var, uint64 *shown)
 {
 	LobEntry   *entry;
+	ItemPointerData tid = var->ref.tid;
+	TransactionId xmin = var->ref.xmin;
 
 	PreventCommandIfParallelMode("writing to a LOB");
 
 	/* the version can be gone if a subtransaction was rolled back */
 	if (var->version != 0 && TransactionIdIsCurrentTransactionId(var->xmin))
-		entry = open_lob(&var->ref, var->tid, var->xmin, shown);
-	else
-		entry = open_lob(&var->ref, var->ref.tid, var->ref.xmin, shown);
+	{
+		tid = var->tid;
+		xmin = var->xmin;
+	}
+
+	/*
+	 * A client has passed the reference to a block.  Whichever routine writes
+	 * now, the user of the client needs the rights for that, too.
+	 */
+	if (OidIsValid(var->client) && OidIsValid(var->ref.relid))
+		check_write_rights(&var->ref, tid, xmin, var->client);
+	var->client = InvalidOid;
+	entry = open_lob(&var->ref, tid, xmin, shown);
 	if (var->version != 0)
 		*shown = var->version;
 	return entry;
@@ -2471,7 +2609,7 @@ open_var(const OraLobVar *var, uint64 *shown)
  * the variable has.
  */
 bool
-OraLobGetCurrent(const OraLobVar *var, varlena **value)
+OraLobGetCurrent(OraLobVar *var, varlena **value)
 {
 	uint64		shown;
 	LobEntry   *entry = open_var(var, &shown);
@@ -2504,6 +2642,7 @@ OraLobSetCurrent(OraLobVar *var, varlena *value, const OraLobBuffer *buffer)
 		value = detoast_attr(value);
 		content_set(&entry->state.content, VARDATA_ANY(value), VARSIZE_ANY_EXHDR(value));
 	}
+	var->toastrelid = var->toastid = InvalidOid;
 	var->version = entry->state.version;
 	if (var->first_version == 0)
 		var->first_version = var->version;
@@ -2623,18 +2762,11 @@ OraLobRestore(OraLobVar *var, const OraLobRollback *rollback)
  * ----------------------------------------------------------------
  */
 
-static const OraLobRef *
-check_reference(FunctionCallInfo fcinfo)
+static void
+check_reference_value(const OraLobRef *ref)
 {
 	static const OraLobRef unknown = {0};
-	const OraLobRef *ref;
 
-	if (PG_ARGISNULL(0))
-		ereport(ERROR,
-				(ora_errcode(-(ORAERR_INVALID_LOCATOR)),
-				 errmsg("invalid LOB locator specified"),
-				 errdetail("The reference is null.")));
-	ref = (const OraLobRef *) PG_GETARG_POINTER(0);
 	if (memcmp(ref, &unknown, sizeof(unknown)) == 0)
 		ereport(ERROR,
 				(errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
@@ -2646,6 +2778,20 @@ check_reference(FunctionCallInfo fcinfo)
 				(ora_errcode(-(ORAERR_INVALID_LOCATOR)),
 				 errmsg("invalid LOB locator specified"),
 				 errdetail("The reference was not made by this session.")));
+}
+
+static const OraLobRef *
+check_reference(FunctionCallInfo fcinfo)
+{
+	const OraLobRef *ref;
+
+	if (PG_ARGISNULL(0))
+		ereport(ERROR,
+				(ora_errcode(-(ORAERR_INVALID_LOCATOR)),
+				 errmsg("invalid LOB locator specified"),
+				 errdetail("The reference is null.")));
+	ref = (const OraLobRef *) PG_GETARG_POINTER(0);
+	check_reference_value(ref);
 	return ref;
 }
 
@@ -2690,6 +2836,8 @@ open_reference(const OraLobRef *ref, bool *is_current)
 		tid = writer->tid;
 		xmin = writer->xmin;
 	}
+	if (writer == NULL)
+		check_write_rights(ref, tid, xmin, GetUserId());
 	entry = open_lob(ref, tid, xmin, &shown);
 	if (writer != NULL)
 		shown = writer->version;
@@ -2706,8 +2854,11 @@ return_written(FunctionCallInfo fcinfo, const OraLobRef *ref, LobEntry *entry,
 	TupleDesc	tupdesc;
 	Datum		values[4];
 	bool		nulls[4] = {0};
+	bool		found;
 
-	writer = hash_search(lob_writers, &ref->id, HASH_ENTER, NULL);
+	writer = hash_search(lob_writers, &ref->id, HASH_ENTER, &found);
+	if (!found)
+		writer->first_version = entry->state.version;
 	writer->version = entry->state.version;
 	writer->tid = entry->state.tid;
 	writer->xmin = entry->state.xmin;
@@ -2861,12 +3012,25 @@ ora_lob_ref_erase(PG_FUNCTION_ARGS)
 }
 
 /*
+ * The user must be the one that got the reference, since this one got the value
+ * in the same result.
+ */
+static void
+check_reference_user(const OraLobRef *ref)
+{
+	if (ref->userid != GetUserId())
+		ereport(ERROR,
+				(errcode(ERRCODE_INSUFFICIENT_PRIVILEGE),
+				 errmsg("permission denied for LOB reference"),
+				 errdetail("It was made for another user.")));
+}
+
+/*
  * Get the content to read: what is in the version of the row that the reference
  * is for or, if the reference has written, the LOB as it is now.
  *
- * The user must be the one that got the reference, since this one got the value
- * in the same result.  So rights have to be checked again only if others could
- * have written in the meantime.
+ * As the user of the reference got the value with it, rights have to be checked
+ * again only if others could have written in the meantime.
  */
 static uint64
 read_content(const OraLobRef *ref, LobContent *content)
@@ -2880,12 +3044,7 @@ read_content(const OraLobRef *ref, LobContent *content)
 	varlena    *value;
 	uint64		result;
 
-	if (ref->userid != GetUserId())
-		ereport(ERROR,
-				(errcode(ERRCODE_INSUFFICIENT_PRIVILEGE),
-				 errmsg("permission denied for LOB reference"),
-				 errdetail("It was made for another user.")));
-
+	check_reference_user(ref);
 	lob_init();
 	rel = open_lob_table(ref, AccessShareLock, false);
 	writer = hash_search(lob_writers, &ref->id, HASH_FIND, NULL);
@@ -2946,10 +3105,15 @@ read_content(const OraLobRef *ref, LobContent *content)
 	}
 
 	if (heap_own_version(rel, &tid, xmin, &tuple, NULL, NULL, NULL) == HEAP_OWN_NONE)
+	{
+		check_table_right(ref, GetUserId(), ACL_SELECT);
+		if (check_enable_rls(ref->queryrel, GetUserId(), true) == RLS_ENABLED)
+			row_not_usable(GetUserId());
 		ereport(ERROR,
 				(ora_errcode(-(ORAERR_SNAPSHOT_TOO_OLD)),
 				 errmsg("snapshot too old"),
 				 errdetail("The version of the row that the LOB was selected from no longer exists.")));
+	}
 	value = tuple_value(rel, tuple, ref->attno);
 	if (value == NULL)
 		lob_replaced("The column is null.");
@@ -3023,6 +3187,179 @@ Datum
 ora_lob_ref_read_blob(PG_FUNCTION_ARGS)
 {
 	return read_lob(fcinfo, false);
+}
+
+/* ----------------------------------------------------------------
+ *		Parameters of anonymous blocks
+ * ----------------------------------------------------------------
+ */
+
+/*
+ * Get the value of a reference from an earlier transaction.  This needs the
+ * rights to read the row now, and it works only if the row hasn't changed since
+ * then.  The user doesn't get to know which of the two is missing for a row.
+ */
+static varlena *
+read_old_content(const OraLobRef *ref)
+{
+	Relation	rel;
+	HeapTupleData tuple;
+	Buffer		buffer;
+	bool		same_row = false;
+	LobReceiver receiver = {0};
+
+	check_reference_user(ref);
+	check_table_right(ref, GetUserId(), ACL_SELECT);
+
+	/* as long as this snapshot sees the row, nothing else gets its place */
+	PushActiveSnapshot(GetTransactionSnapshot());
+	rel = open_lob_table(ref, AccessShareLock, true);
+	if (rel != NULL)
+	{
+		tuple.t_self = ref->tid;
+		if (heap_fetch(rel, GetActiveSnapshot(), &tuple, &buffer, false))
+		{
+			same_row = HeapTupleHeaderGetXmin(tuple.t_data) == ref->xmin;
+			ReleaseBuffer(buffer);
+		}
+		if (same_row)
+		{
+			LobEntry	entry = {0};
+
+			entry.state.queryrel = ref->queryrel;
+			entry.state.queryattno = ref->queryattno;
+			entry.state.relid = ref->relid;
+			entry.state.tid = ref->tid;
+			entry.typid = TupleDescAttr(RelationGetDescr(rel), ref->attno - 1)->atttypid;
+			run_statement(&entry, LOB_FIND, NULL, &receiver);
+		}
+		relation_close(rel, NoLock);
+	}
+	PopActiveSnapshot();
+	if (receiver.value == NULL)
+		ereport(ERROR,
+				(ora_errcode(-(ORAERR_SNAPSHOT_TOO_OLD)),
+				 errmsg("snapshot too old"),
+				 errdetail("The LOB was selected in an earlier transaction, and its row is not visible anymore.")));
+	return receiver.value;
+}
+
+/*
+ * A client passes a reference that it got.  Returns the value of the LOB and its
+ * type, and sets "var" as if a query had assigned it to the variable.  The
+ * conditions are the same as for reading through the reference, but it can also
+ * be from an earlier transaction.  Then the block can only read the LOB.
+ */
+varlena *
+OraLobFromClient(OraLobVar *var, const OraLobRef *ref, Oid *type)
+{
+	LobWriter  *writer;
+	LobContent	content;
+	varlena    *value;
+	uint64		version;
+
+	check_reference_value(ref);
+	OraLobInitVar(var, ref, (Datum) 0);
+	var->client = ref->userid;
+	*type = get_atttype(ref->queryrel, ref->queryattno);
+	if (ref->lxid != MyLocalTransactionId)
+		return read_old_content(ref);
+
+	version = read_content(ref, &content);
+	value = content_get_all(&content);
+	content_free(&content);
+
+	/* after writes through the reference, it's as if the variable had written */
+	writer = hash_search(lob_writers, &ref->id, HASH_FIND, NULL);
+	if (writer != NULL && version != 0)
+	{
+		var->version = version;
+		var->first_version = writer->first_version;
+		var->tid = writer->tid;
+		var->xmin = writer->xmin;
+	}
+	return value;
+}
+
+/*
+ * Get the reference that a client may have for the LOB in a variable, which has
+ * this value.  All of it is zero if we don't know where the LOB is, or if the
+ * table has another value, as the client must not see more than the variable has.
+ * All changes must have been stored.
+ */
+void
+OraLobForClient(const OraLobVar *var, Datum value, OraLobRef *ref)
+{
+	ItemPointerData tid = var->ref.tid;
+	TransactionId xmin = var->ref.xmin;
+	Relation	rel;
+	HeapTupleData tuple;
+	Buffer		buffer;
+	bool		equal = false;
+
+	memset(ref, 0, sizeof(OraLobRef));
+	if (!OidIsValid(var->ref.relid))
+		return;
+	if (var->ref.lxid != MyLocalTransactionId)
+	{
+		/* it can't be used anymore, and this tells the client why */
+		*ref = var->ref;
+		return;
+	}
+
+	rel = open_lob_table(&var->ref, AccessShareLock, true);
+	if (rel == NULL)
+		return;
+	if (var->version != 0)
+	{
+		if (TransactionIdIsCurrentTransactionId(var->xmin))
+		{
+			tid = var->tid;
+			xmin = var->xmin;
+		}
+		if (!heap_get_own_latest_tid(rel, &tid, &xmin))
+		{
+			relation_close(rel, NoLock);
+			return;
+		}
+	}
+
+	PushActiveSnapshot(GetTransactionSnapshot());
+	tuple.t_self = tid;
+	if (heap_fetch(rel, SnapshotAny, &tuple, &buffer, false))
+	{
+		if (HeapTupleHeaderGetXmin(tuple.t_data) == xmin)
+		{
+			varlena    *stored = tuple_value(rel, &tuple, var->ref.attno);
+			Oid			toastrelid;
+			Oid			toastid;
+
+			/* for a large LOB, avoid to read it again */
+			get_toast_id(stored, &toastrelid, &toastid);
+			if (OidIsValid(toastid) && toastid == var->toastid &&
+				toastrelid == var->toastrelid)
+				equal = toast_raw_datum_size(PointerGetDatum(stored)) ==
+					toast_raw_datum_size(value);
+			else
+				equal = same_value(stored, (varlena *) DatumGetPointer(value));
+		}
+		ReleaseBuffer(buffer);
+	}
+	PopActiveSnapshot();
+	relation_close(rel, NoLock);
+	if (!equal)
+		return;
+
+	*ref = var->ref;
+	if (var->version != 0)
+	{
+		/* the client starts with what the variable has now */
+		ref->id = ++lob_last_id;
+		ref->userid = GetOuterUserId();
+		ref->tid = tid;
+		ref->xmin = xmin;
+		compute_signature(ref, ref->signature);
+	}
 }
 
 /* ----------------------------------------------------------------

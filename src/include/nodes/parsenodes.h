@@ -4011,6 +4011,8 @@ typedef struct DoStmt
 	List		*paramsmode;	/* List of parameter mode */
 	List		*paramslen;		/* List of length for parameter datatypes */
 	bool		do_from_call;	/* T if DoStmt is come from CallStmt */
+	/* add references to the LOBs in the result?  See RawStmt */
+	bool		lob_references pg_node_attr(query_jumble_ignore);
 } DoStmt;
 
 typedef struct InlineCodeBlock
@@ -4024,6 +4026,7 @@ typedef struct InlineCodeBlock
 	bool		atomic;			/* atomic execution context */
 	bool		toplevel;		/* sent by the client? */
 	bool		do_from_call;
+	bool		lob_references; /* as in DoStmt */
 	ParamListInfo params;		
 	void	   *plCaller;		/* like that of ParamListInfo */
 } InlineCodeBlock;

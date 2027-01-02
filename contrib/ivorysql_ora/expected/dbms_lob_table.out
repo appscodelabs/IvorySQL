@@ -214,7 +214,7 @@ END;
 INFO:  base1235xyR wR x-3BLdynR x-3BLdynRS
 INFO:  base1235xy w x-3BLdyn x-3BLdyn
 INFO:  base1235xyC
-ERROR:  row containing the LOB value is not locked
+ERROR:  LOB locators cannot span transactions
 SELECT id, c FROM lob_tab ORDER BY id;
  id |      c      
 ----+-------------
@@ -253,7 +253,7 @@ ROLLBACK;
 CALL lob_pkg.sh();
 INFO:  pkg base1235xyC
 CALL lob_pkg.ad('S');
-ERROR:  row containing the LOB value is not locked
+ERROR:  LOB locators cannot span transactions
 SELECT c FROM lob_tab WHERE id = 1;
       c      
 -------------

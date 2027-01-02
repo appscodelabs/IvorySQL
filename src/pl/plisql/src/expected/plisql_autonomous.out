@@ -1431,8 +1431,8 @@ BEGIN
   RAISE NOTICE '%', x;
 END;
 /
-NOTICE:  -22920 ORA-22920: row containing the LOB value is not locked
-NOTICE:  -22920 ORA-22920: row containing the LOB value is not locked
+NOTICE:  -22990 ORA-22990: LOB locators cannot span transactions
+NOTICE:  -22990 ORA-22990: LOB locators cannot span transactions
 NOTICE:  temporary inner.
 SELECT * FROM tl ORDER BY id;
  id |          c          

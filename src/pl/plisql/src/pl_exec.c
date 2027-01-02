@@ -637,7 +637,8 @@ static PLiSQL_variable * make_callstmt_target(PLiSQL_execstate * estate,
 static void plisql_out_param_setup(void *s);
 static void plisql_out_param(ExprState *state, ExprEvalStep *op);
 
-static void plisql_anonymous_return_out_parameter(PLiSQL_execstate * estate, PLiSQL_function * func);
+static void plisql_anonymous_return_out_parameter(PLiSQL_execstate * estate, PLiSQL_function * func,
+												  FunctionCallInfo fcinfo);
 
 
 
@@ -897,7 +898,7 @@ plisql_exec_function(PLiSQL_function * func, FunctionCallInfo fcinfo,
 	if (func->fn_prokind == PROKIND_ANONYMOUS_BLOCK &&
 		func->fn_nargs > 0)
 	{
-		plisql_anonymous_return_out_parameter(&estate, func);
+		plisql_anonymous_return_out_parameter(&estate, func, fcinfo);
 		anonymous_have_outparam = true;
 	}
 
@@ -18572,18 +18573,83 @@ plisql_out_param(ExprState *state, ExprEvalStep *op)
 }
 
 /*
+ * Add references to the LOBs in the result of a block: one column for each
+ * parameter that is a LOB, as OraLobAddReferences() does it for a query.
+ * "args" are the values that the client sent for the variables.
+ */
+static HeapTuple
+add_lob_references(PLiSQL_execstate * estate, PLiSQL_row * row, HeapTuple tuple,
+				   NullableDatum *args)
+{
+	TupleDesc	tupdesc;
+	Datum	   *values;
+	bool	   *nulls;
+	int			natts = row->nfields;
+	int			nlobs = 0;
+
+	for (int i = 0; i < natts; i++)
+		nlobs += OraTypeIsLob(TupleDescAttr(row->rowtupdesc, i)->atttypid, NULL);
+	if (nlobs == 0)
+		return tuple;
+
+	OraLobFlush();
+
+	values = palloc_array(Datum, natts + nlobs);
+	nulls = palloc_array(bool, natts + nlobs);
+	heap_deform_tuple(tuple, row->rowtupdesc, values, nulls);
+	tupdesc = CreateTemplateTupleDesc(natts + nlobs);
+	nlobs = 0;
+	for (int i = 0; i < natts; i++)
+	{
+		PLiSQL_var *var = (PLiSQL_var *) estate->datums[row->varnos[i]];
+		OraLobRef  *ref;
+		char		name[NAMEDATALEN];
+
+		TupleDescCopyEntry(tupdesc, i + 1, row->rowtupdesc, i + 1);
+		if (!OraTypeIsLob(TupleDescAttr(row->rowtupdesc, i)->atttypid, NULL))
+			continue;
+
+		snprintf(name, sizeof(name), "lob_ref_%d", i + 1);
+		TupleDescInitEntry(tupdesc, natts + nlobs + 1, name, ORA_LOB_REFOID, -1, 0);
+		ref = palloc0_object(OraLobRef);
+		values[natts + nlobs] = PointerGetDatum(ref);
+		nulls[natts + nlobs] = false;
+		if (var->isnull)
+			nulls[natts + nlobs] = true;
+		else if (!args[i].isnull && args[i].value == var->value)
+		{
+			/* still the LOB of the client */
+			if (var->lobs != NULL)
+				*ref = var->lobs->refs[0].lob.ref;
+			else
+				memset(ref, 0xFF, sizeof(OraLobRef));
+		}
+		else if (var->lobs != NULL)
+			OraLobForClient(&var->lobs->refs[0].lob, var->value, ref);
+		else
+			nulls[natts + nlobs] = true;
+		nlobs++;
+	}
+	TupleDescFinalize(tupdesc);
+	row->rowtupdesc = BlessTupleDesc(tupdesc);
+	return heap_form_tuple(row->rowtupdesc, values, nulls);
+}
+
+/*
  * call plisql anonymous using out parameters.
  * this function would be used when jdbc calls plisql anonymous block.
  * should return out parameters.
  */
 static void
-plisql_anonymous_return_out_parameter(PLiSQL_execstate * estate, PLiSQL_function * func)
+plisql_anonymous_return_out_parameter(PLiSQL_execstate * estate, PLiSQL_function * func,
+									  FunctionCallInfo fcinfo)
 {
 	int			i = 0;
 	int			j = 0;
 	HeapTuple	tup;
 	PLiSQL_variable **out_variables = NULL;
 	PLiSQL_row *row;
+	NullableDatum *args = palloc_array(NullableDatum, func->fn_nargs);
 
 	out_variables = (PLiSQL_variable * *) palloc0(func->fn_nargs * sizeof(PLiSQL_variable *));
 
@@ -18591,6 +18657,7 @@ plisql_anonymous_return_out_parameter(PLiSQL_execstate * estate, PLiSQL_function
 	{
 		PLiSQL_variable *argvariable = (PLiSQL_variable *) estate->datums[func->fn_argvarnos[i]];
 
+		args[j] = fcinfo->args[i];
 		if (argvariable->dtype == PLISQL_DTYPE_VAR)
 		{
 			if (((PLiSQL_var *) argvariable)->info == PROARGMODE_OUT ||
@@ -18617,6 +18684,10 @@ plisql_anonymous_return_out_parameter(PLiSQL_execstate * estate, PLiSQL_function
 	tup = make_tuple_from_row(estate, row, row->rowtupdesc);
 	if (tup == NULL)			/* should not happen */
 		elog(ERROR, "row not compatible with its own tupdesc");
+
+	if (fcinfo->context != NULL && IsA(fcinfo->context, InlineCodeBlock) &&
+		((InlineCodeBlock *) fcinfo->context)->lob_references)
+		tup = add_lob_references(estate, row, tup, args);
 
 	estate->retval = HeapTupleGetDatum(tup);
 	estate->tuple_store_desc = row->rowtupdesc;

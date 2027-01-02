@@ -86,7 +86,7 @@ SELECT definition FROM exact_definitions WHERE name IN ('exact_date', 'exact_ltz
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------
  CHECK (((a > 0) AND (d <> to_date('1910-05-06 13:14:15'::text, 'YYYY-MM-DD HH24:MI:SS'::text)) AND (d > ('1910-05-06 13:14:15.000000'::timestamp(9))::date)))
  CHECK (((a > 0) AND (l > '1910-05-06 13:14:15.500000'::timestamp(6) with local time zone)))
- CREATE INDEX exact_partial ON public.exact_t USING btree (a) WHERE ((d > '1910-05-06 00:00:00'::date) AND ((a)::pg_catalog.numeric <> 1.5))
+ CREATE INDEX exact_partial ON public.exact_t USING btree (a) WHERE ((d > ' 1910-05-06 00:00:00'::date) AND ((a)::pg_catalog.numeric <> 1.5))
 (3 rows)
 
 DROP VIEW exact_definitions;
@@ -122,11 +122,11 @@ SELECT c.relname, pg_get_expr(c.relpartbound, c.oid) AS bound, pg_get_constraint
   FROM pg_class c JOIN pg_constraint k ON k.conrelid = c.oid AND k.contype = 'c'
     JOIN pg_index i ON i.indrelid = c.oid AND i.indpred IS NOT NULL
   WHERE c.relname IN ('exact_t', 'exact_p1', 'exact_p2') ORDER BY c.relname COLLATE pg_catalog."C";
- relname  |                               bound                                |                   check                    |             predicate             
-----------+--------------------------------------------------------------------+--------------------------------------------+-----------------------------------
- exact_p1 | FOR VALUES FROM ('1910-01-01 00:00:00') TO ('1910-07-01 00:00:00') | CHECK ((d <> '1910-07-08 00:00:00'::date)) | (d > '1910-05-06 00:00:00'::date)
- exact_p2 | FOR VALUES FROM ('1910-07-01 00:00:00') TO ('1911-01-01 00:00:00') | CHECK ((d <> '1910-07-08 00:00:00'::date)) | (d > '1910-05-06 00:00:00'::date)
- exact_t  |                                                                    | CHECK ((d <> '1910-07-08 00:00:00'::date)) | (d > '1910-05-06 00:00:00'::date)
+ relname  |                                bound                                 |                    check                    |             predicate              
+----------+----------------------------------------------------------------------+---------------------------------------------+------------------------------------
+ exact_p1 | FOR VALUES FROM (' 1910-01-01 00:00:00') TO (' 1910-07-01 00:00:00') | CHECK ((d <> ' 1910-07-08 00:00:00'::date)) | (d > ' 1910-05-06 00:00:00'::date)
+ exact_p2 | FOR VALUES FROM (' 1910-07-01 00:00:00') TO (' 1911-01-01 00:00:00') | CHECK ((d <> ' 1910-07-08 00:00:00'::date)) | (d > ' 1910-05-06 00:00:00'::date)
+ exact_t  |                                                                      | CHECK ((d <> ' 1910-07-08 00:00:00'::date)) | (d > ' 1910-05-06 00:00:00'::date)
 (3 rows)
 
 DROP TABLE exact_t;

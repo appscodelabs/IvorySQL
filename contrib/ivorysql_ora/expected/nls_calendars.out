@@ -230,9 +230,9 @@ SELECT id, cal_elements(d, 'Persian') AS persian, cal_elements(d, 'ROC Official'
 (4 rows)
 
 SELECT cal_elements(DATE '-0099-06-07', 'GREGORIAN') AS greg, cal_elements(DATE '-0099-06-07', 'Thai Buddha') AS thai FROM dual;
-                       greg                       |                       thai                       
---------------------------------------------------+--------------------------------------------------
- BC -01 23 23 158 7 1685423 / 0099-06-07 2 1 VI   | BC -01 23 23 158 7 1685423 / 0445-06-07 2 1 VI  
+                      greg                       |                      thai                       
+-------------------------------------------------+-------------------------------------------------
+ BC 01 23 23 158 7 1685423 / 0099-06-07 2 1 VI   | BC 01 23 23 158 7 1685423 / 0445-06-07 2 1 VI  
 (1 row)
 
 DROP FUNCTION cal_elements(date, varchar2);

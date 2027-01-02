@@ -9,6 +9,20 @@ SELECT TO_CHAR(d, 'YEAR') AS a, TO_CHAR(d, 'Year') AS b, TO_CHAR(d, 'year') AS c
   '[' || TO_CHAR(d, 'CC') || ']' AS cc FROM tw WHERE id = 5;
 SELECT '[' || TO_CHAR(d, 'SYEAR') || ']' AS year, '[' || TO_CHAR(d, 'YEAR') || ']' AS year, '[' || TO_CHAR(d, 'SCC') || ']' AS scc, '[' || TO_CHAR(d, 'fmSCC') || ']' AS fm
   FROM (SELECT TO_DATE('-0087-03-15', 'SYYYY-MM-DD') AS d FROM dual UNION ALL SELECT TO_DATE('-1999-01-01', 'SYYYY-MM-DD') FROM dual UNION ALL SELECT DATE '0045-01-01' FROM dual);
+-- the formats with an S have a place for the sign, those without have none
+SELECT '[' || TO_CHAR(d, 'SYYYY') || ']' AS s, '[' || TO_CHAR(d, 'FMSYYYY') || ']' AS f, '[' || TO_CHAR(d, 'DD SYYYY') || ']' AS b, '[' || TO_CHAR(d, 'DDFMSYYYY') || ']' AS m, '[' || TO_CHAR(d, 'SY,YYY') || ']' AS c,
+  '[' || TO_CHAR(d, 'FMSY,YYY') || ']' AS fc, '[' || TO_CHAR(d, 'Y,YYY') || ']' AS y, '[' || TO_CHAR(d, 'FMY,YYY') || ']' AS fy, '[' || TO_CHAR(d, 'CC') || ']' AS cc, '[' || TO_CHAR(d, 'YYYY') || ']' AS yy
+  FROM (SELECT TO_DATE('-0044-03-15', 'SYYYY-MM-DD') AS d FROM dual UNION ALL SELECT TO_DATE('-1999-01-01', 'SYYYY-MM-DD') FROM dual UNION ALL SELECT DATE '0045-01-01' FROM dual UNION ALL SELECT DATE '2026-01-01' FROM dual);
+-- and can be read with and without the blank
+ALTER SESSION SET nls_date_format = 'SYYYY-MM-DD';
+SELECT TO_DATE(' 2026-01-02', 'SYYYY-MM-DD') AS a, TO_DATE('2026-01-02', 'SYYYY-MM-DD') AS b, TO_DATE('-0044-01-02', 'SYYYY-MM-DD') AS c, TO_DATE(' 2026-01-02', 'FXSYYYY-MM-DD') AS d, TO_DATE('02  2026', 'DD SYYYY') AS e,
+  TO_DATE('02 -0044', 'DD SYYYY') AS f, TO_DATE(' 2,026', 'SY,YYY') AS g, TO_DATE('-0,044', 'SY,YYY') AS h, TO_DATE('02 -1,044', 'DD SY,YYY') AS i, CAST(' 2026-01-02' AS DATE) AS j, CAST('2026-01-02' AS DATE) AS k FROM
+  (SELECT 1 FROM dual) x;
+SELECT TO_DATE(TO_CHAR(d), nls.value) - d AS same FROM tw, (SELECT value FROM nls_session_parameters WHERE parameter = 'NLS_DATE_FORMAT') nls WHERE id < 3;
+CREATE VIEW tw_view AS SELECT id FROM tw WHERE d > DATE '2000-01-01' AND d < TO_DATE('-0044-01-01', 'SYYYY-MM-DD');
+SELECT pg_get_viewdef('tw_view'::regclass);
+DROP VIEW tw_view;
+RESET nls_date_format;
 -- spelled and ordinal numbers; the case is that of the element
 SELECT TO_CHAR(d, 'DDSP') AS a, TO_CHAR(d, 'Ddsp') AS b, TO_CHAR(d, 'ddSP') AS c, TO_CHAR(d, 'DDSPTH') AS e, TO_CHAR(d, 'Ddthsp') AS f, TO_CHAR(d, 'ddspth') AS g, TO_CHAR(d, 'DDth') AS h, TO_CHAR(d, 'Ddth') AS i,
   TO_CHAR(d, 'ddTH') AS j, TO_CHAR(d, 'fmDDth') AS k FROM (SELECT DATE '2026-08-01' AS d FROM dual UNION ALL SELECT DATE '2026-08-12' FROM dual UNION ALL SELECT DATE '2026-08-20' FROM dual UNION ALL SELECT DATE '2026-08-31' FROM dual);
@@ -20,6 +34,7 @@ SELECT n, TO_CHAR(TO_DATE(n, 'J'), 'JSP') AS upper, TO_CHAR(TO_DATE(n, 'J'), 'Js
   FROM (SELECT 1 AS n FROM dual UNION ALL SELECT 13 FROM dual UNION ALL SELECT 100 FROM dual UNION ALL SELECT 1001 FROM dual UNION ALL SELECT 40000 FROM dual UNION ALL SELECT 1234567 FROM dual UNION ALL
         SELECT 3377377 FROM dual UNION ALL SELECT 5373484 FROM dual UNION ALL SELECT 5000000 FROM dual) ORDER BY n;
 -- the language doesn't matter, and what isn't a number has no suffix
+SELECT '[' || TO_CHAR(DATE '2026-03-03', 'SCC CC SYYYY SY,YYY YEAR DDth', 'NLS_CALENDAR=''THAI BUDDHA''') || ']' AS thai FROM dual;
 ALTER SESSION SET nls_language = 'GERMAN';
 SELECT TO_CHAR(DATE '2026-03-03', 'Ddspth month YEAR') AS a, TO_CHAR(DATE '2026-03-03', 'DAYSP') AS b FROM dual;
 ALTER SESSION SET nls_language = 'AMERICAN';
@@ -35,6 +50,7 @@ SELECT TO_DATE('21', 'SCC') FROM dual;
 SELECT TO_CHAR(DATE '2026-03-03', 'YEARS') FROM dual;
 -- PostgreSQL mode as before
 SET ivorysql.compatible_mode = pg;
-SELECT to_char(pg_catalog.date '2026-03-03', 'DDth DDTH ddTH') AS th, to_char(pg_catalog.date '2026-03-03', 'DDSP') AS sp, to_char(pg_catalog.date '2026-03-03', 'YEAR') AS year, to_char(pg_catalog.date '2026-03-03', 'SCC') AS scc;
+SELECT to_char(pg_catalog.date '2026-03-03', 'DDth DDTH ddTH') AS th, to_char(pg_catalog.date '2026-03-03', 'DDSP') AS sp, to_char(pg_catalog.date '2026-03-03', 'YEAR') AS year, to_char(pg_catalog.date '2026-03-03', 'SCC') AS scc,
+  to_char(pg_catalog.date '2026-03-03', 'SYYYY SY,YYY CC') AS s, to_char(pg_catalog.date '0044-03-15 BC', 'YYYY CC Y,YYY') AS bc;
 SET ivorysql.compatible_mode = oracle;
 DROP TABLE tw;

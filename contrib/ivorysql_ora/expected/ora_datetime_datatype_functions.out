@@ -1485,15 +1485,15 @@ select to_date('07--4712-23 14:31:23', 'MM-SYYYY-DD HH24:MI:SS') from dual;
 (1 row)
 
 select to_date('07-2019-23 14:31:23', 'MM-SYYYY-DD HH24:MI:SS') from dual;
-       to_date       
----------------------
- 2019-07-23 14:31:23
+       to_date        
+----------------------
+  2019-07-23 14:31:23
 (1 row)
 
 select to_date('9999-07-23 14:31:23', 'SYYYY-MM-DD HH24:MI:SS') from dual;
-       to_date       
----------------------
- 9999-07-23 14:31:23
+       to_date        
+----------------------
+  9999-07-23 14:31:23
 (1 row)
 
 select to_date('-4712-07-23 14:31:23', 'syyyy-mm-dd hh24:mi:ss') from dual;
@@ -1504,9 +1504,9 @@ select to_date('-4712-07-23 14:31:23', 'syyyy-mm-dd hh24:mi:ss') from dual;
 
 --select to_date('-1-07-23 14:31:23', 'syyyy-mm-dd hh24:mi:ss') from dual;
 select to_date('+2021-07-23 14:31:23', 'syyyy-mm-dd hh24:mi:ss') from dual;
-       to_date       
----------------------
- 2021-07-23 14:31:23
+       to_date        
+----------------------
+  2021-07-23 14:31:23
 (1 row)
 
 select to_date('07--2019-23', 'MM-SYYYY-DD') from dual;
@@ -1518,9 +1518,9 @@ select to_date('07--2019-23', 'MM-SYYYY-DD') from dual;
 --select to_date('-2019', 'SYYYY') from dual; --expect:-2019-current month-01 00:00:00
 --select to_date('2019', 'syyyy') from dual; --expect:2019-current month-01 00:00:00
 select to_date('2019/11/27 10:14:22') from dual;
-       to_date       
----------------------
- 2019-11-27 10:14:22
+       to_date        
+----------------------
+  2019-11-27 10:14:22
 (1 row)
 
 --select to_date('120','rr') from dual;	--expect:120-current month-01 00:00:00
@@ -1552,15 +1552,15 @@ select to_date('07--4712-23 14:31:23', 'MM-SYYYY-DD HH24:MI:SS') from dual;
 (1 row)
 
 select to_date('07-2019-23 14:31:23', 'MM-SYYYY-DD HH24:MI:SS') from dual;
-       to_date       
----------------------
- 2019-07-23 14:31:23
+       to_date        
+----------------------
+  2019-07-23 14:31:23
 (1 row)
 
 select to_date('9999-07-23 14:31:23', 'SYYYY-MM-DD HH24:MI:SS') from dual;
-       to_date       
----------------------
- 9999-07-23 14:31:23
+       to_date        
+----------------------
+  9999-07-23 14:31:23
 (1 row)
 
 select to_date('-4712-07-23 14:31:23', 'syyyy-mm-dd hh24:mi:ss') from dual;
@@ -1571,9 +1571,9 @@ select to_date('-4712-07-23 14:31:23', 'syyyy-mm-dd hh24:mi:ss') from dual;
 
 --select to_date('-1-07-23 14:31:23', 'syyyy-mm-dd hh24:mi:ss') from dual;
 select to_date('+2021-07-23 14:31:23', 'syyyy-mm-dd hh24:mi:ss') from dual;
-       to_date       
----------------------
- 2021-07-23 14:31:23
+       to_date        
+----------------------
+  2021-07-23 14:31:23
 (1 row)
 
 select to_date('07--2019-23', 'MM-SYYYY-DD') from dual;
@@ -1585,9 +1585,9 @@ select to_date('07--2019-23', 'MM-SYYYY-DD') from dual;
 --select to_date('-2019', 'SYYYY') from dual;	--expect:-2019-current month-01 00:00:00
 --select to_date('2019', 'syyyy') from dual;	--expect:2019-current month-01 00:00:00
 select to_date(20111211, 'YYYYMMDD') from dual;
-       to_date       
----------------------
- 2011-12-11 00:00:00
+       to_date        
+----------------------
+  2011-12-11 00:00:00
 (1 row)
 
 -- bigint wrappers must not be immutable because they delegate to stable
@@ -1625,7 +1625,7 @@ select to_char(d, 'bcyyyy-mm-dd') from test1;
 select * from test1;
           d           
 ----------------------
- 2009-12-02 00:00:00
+  2009-12-02 00:00:00
  -1452-12-02 00:00:00
 (2 rows)
 

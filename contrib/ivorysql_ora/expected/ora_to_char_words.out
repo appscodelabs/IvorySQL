@@ -38,6 +38,46 @@ SELECT '[' || TO_CHAR(d, 'SYEAR') || ']' AS year, '[' || TO_CHAR(d, 'YEAR') || '
  [ FORTY-FIVE]           | [FORTY-FIVE]           | [ 01] | [ 1]
 (3 rows)
 
+-- the formats with an S have a place for the sign, those without have none
+SELECT '[' || TO_CHAR(d, 'SYYYY') || ']' AS s, '[' || TO_CHAR(d, 'FMSYYYY') || ']' AS f, '[' || TO_CHAR(d, 'DD SYYYY') || ']' AS b, '[' || TO_CHAR(d, 'DDFMSYYYY') || ']' AS m, '[' || TO_CHAR(d, 'SY,YYY') || ']' AS c,
+  '[' || TO_CHAR(d, 'FMSY,YYY') || ']' AS fc, '[' || TO_CHAR(d, 'Y,YYY') || ']' AS y, '[' || TO_CHAR(d, 'FMY,YYY') || ']' AS fy, '[' || TO_CHAR(d, 'CC') || ']' AS cc, '[' || TO_CHAR(d, 'YYYY') || ']' AS yy
+  FROM (SELECT TO_DATE('-0044-03-15', 'SYYYY-MM-DD') AS d FROM dual UNION ALL SELECT TO_DATE('-1999-01-01', 'SYYYY-MM-DD') FROM dual UNION ALL SELECT DATE '0045-01-01' FROM dual UNION ALL SELECT DATE '2026-01-01' FROM dual);
+    s    |    f    |     b      |     m     |    c     |    fc    |    y    |   fy    |  cc  |   yy   
+---------+---------+------------+-----------+----------+----------+---------+---------+------+--------
+ [-0044] | [-44]   | [15 -0044] | [15-44]   | [-0,044] | [-44]    | [0,044] | [44]    | [01] | [0044]
+ [-1999] | [-1999] | [01 -1999] | [01-1999] | [-1,999] | [-1,999] | [1,999] | [1,999] | [20] | [1999]
+ [ 0045] | [ 45]   | [01  0045] | [01 45]   | [ 0,045] | [ 45]    | [0,045] | [45]    | [01] | [0045]
+ [ 2026] | [ 2026] | [01  2026] | [01 2026] | [ 2,026] | [ 2,026] | [2,026] | [2,026] | [21] | [2026]
+(4 rows)
+
+-- and can be read with and without the blank
+ALTER SESSION SET nls_date_format = 'SYYYY-MM-DD';
+SELECT TO_DATE(' 2026-01-02', 'SYYYY-MM-DD') AS a, TO_DATE('2026-01-02', 'SYYYY-MM-DD') AS b, TO_DATE('-0044-01-02', 'SYYYY-MM-DD') AS c, TO_DATE(' 2026-01-02', 'FXSYYYY-MM-DD') AS d, TO_DATE('02  2026', 'DD SYYYY') AS e,
+  TO_DATE('02 -0044', 'DD SYYYY') AS f, TO_DATE(' 2,026', 'SY,YYY') AS g, TO_DATE('-0,044', 'SY,YYY') AS h, TO_DATE('02 -1,044', 'DD SY,YYY') AS i, CAST(' 2026-01-02' AS DATE) AS j, CAST('2026-01-02' AS DATE) AS k FROM
+  (SELECT 1 FROM dual) x;
+      a      |      b      |      c      |      d      |      e      |      f      |      g      |      h      |      i      |      j      |      k      
+-------------+-------------+-------------+-------------+-------------+-------------+-------------+-------------+-------------+-------------+-------------
+  2026-01-02 |  2026-01-02 | -0044-01-02 |  2026-01-02 |  2026-01-02 | -0044-01-02 |  2026-01-01 | -0044-01-01 | -1044-01-02 |  2026-01-02 |  2026-01-02
+(1 row)
+
+SELECT TO_DATE(TO_CHAR(d), nls.value) - d AS same FROM tw, (SELECT value FROM nls_session_parameters WHERE parameter = 'NLS_DATE_FORMAT') nls WHERE id < 3;
+ same 
+------
+ 0
+ 0
+(2 rows)
+
+CREATE VIEW tw_view AS SELECT id FROM tw WHERE d > DATE '2000-01-01' AND d < TO_DATE('-0044-01-01', 'SYYYY-MM-DD');
+SELECT pg_get_viewdef('tw_view'::regclass);
+                                          pg_get_viewdef                                          
+--------------------------------------------------------------------------------------------------
+  SELECT id                                                                                      +
+    FROM tw                                                                                      +
+   WHERE ((d > ' 2000-01-01'::date) AND (d < to_date('-0044-01-01'::text, 'SYYYY-MM-DD'::text)));
+(1 row)
+
+DROP VIEW tw_view;
+RESET nls_date_format;
 -- spelled and ordinal numbers; the case is that of the element
 SELECT TO_CHAR(d, 'DDSP') AS a, TO_CHAR(d, 'Ddsp') AS b, TO_CHAR(d, 'ddSP') AS c, TO_CHAR(d, 'DDSPTH') AS e, TO_CHAR(d, 'Ddthsp') AS f, TO_CHAR(d, 'ddspth') AS g, TO_CHAR(d, 'DDth') AS h, TO_CHAR(d, 'Ddth') AS i,
   TO_CHAR(d, 'ddTH') AS j, TO_CHAR(d, 'fmDDth') AS k FROM (SELECT DATE '2026-08-01' AS d FROM dual UNION ALL SELECT DATE '2026-08-12' FROM dual UNION ALL SELECT DATE '2026-08-20' FROM dual UNION ALL SELECT DATE '2026-08-31' FROM dual);
@@ -80,6 +120,12 @@ SELECT n, TO_CHAR(TO_DATE(n, 'J'), 'JSP') AS upper, TO_CHAR(TO_DATE(n, 'J'), 'Js
 (9 rows)
 
 -- the language doesn't matter, and what isn't a number has no suffix
+SELECT '[' || TO_CHAR(DATE '2026-03-03', 'SCC CC SYYYY SY,YYY YEAR DDth', 'NLS_CALENDAR=''THAI BUDDHA''') || ']' AS thai FROM dual;
+                       thai                        
+---------------------------------------------------
+ [ 21 21  2569  2,569 TWENTY-FIVE SIXTY-NINE 03RD]
+(1 row)
+
 ALTER SESSION SET nls_language = 'GERMAN';
 SELECT TO_CHAR(DATE '2026-03-03', 'Ddspth month YEAR') AS a, TO_CHAR(DATE '2026-03-03', 'DAYSP') AS b FROM dual;
                  a                 |     b      
@@ -125,10 +171,11 @@ SELECT TO_CHAR(DATE '2026-03-03', 'YEARS') FROM dual;
 ERROR:  ORA-01821: date format not recognized
 -- PostgreSQL mode as before
 SET ivorysql.compatible_mode = pg;
-SELECT to_char(pg_catalog.date '2026-03-03', 'DDth DDTH ddTH') AS th, to_char(pg_catalog.date '2026-03-03', 'DDSP') AS sp, to_char(pg_catalog.date '2026-03-03', 'YEAR') AS year, to_char(pg_catalog.date '2026-03-03', 'SCC') AS scc;
-       th       | sp | year | scc 
-----------------+----+------+-----
- 03rd 03RD 03RD | 03 | 6EAR | S21
+SELECT to_char(pg_catalog.date '2026-03-03', 'DDth DDTH ddTH') AS th, to_char(pg_catalog.date '2026-03-03', 'DDSP') AS sp, to_char(pg_catalog.date '2026-03-03', 'YEAR') AS year, to_char(pg_catalog.date '2026-03-03', 'SCC') AS scc,
+  to_char(pg_catalog.date '2026-03-03', 'SYYYY SY,YYY CC') AS s, to_char(pg_catalog.date '0044-03-15 BC', 'YYYY CC Y,YYY') AS bc;
+       th       | sp | year | scc |        s        |       bc       
+----------------+----+------+-----+-----------------+----------------
+ 03rd 03RD 03RD | 03 | 6EAR | S21 | S2026 S2,026 21 | 0044 -01 0,044
 (1 row)
 
 SET ivorysql.compatible_mode = oracle;

@@ -702,6 +702,7 @@ typedef enum
 	DCH_SSSS,
 	DCH_SS,
 	DCH_SYYYY,
+	DCH_SY_YYY,
 	DCH_SYEAR,
 	DCH_SCC,
 	DCH_TZH,
@@ -774,6 +775,7 @@ typedef enum
 	DCH_ssss,
 	DCH_ss,
 	DCH_syyyy,
+	DCH_sy_yyy,
 	DCH_syear,
 	DCH_scc,
 	DCH_tzh,
@@ -903,6 +905,7 @@ static const KeyWord DCH_keywords[] = {
 	{"SSSS", 4, DCH_SSSS, true, FROM_CHAR_DATE_NONE},
 	{"SS", 2, DCH_SS, true, FROM_CHAR_DATE_NONE},
 	{"SYYYY", 5, DCH_SYYYY, true, FROM_CHAR_DATE_GREGORIAN},
+	{"SY,YYY", 6, DCH_SY_YYY, true, FROM_CHAR_DATE_GREGORIAN},
 	{"SYEAR", 5, DCH_SYEAR, false, FROM_CHAR_DATE_GREGORIAN},
 	{"SCC", 3, DCH_SCC, true, FROM_CHAR_DATE_NONE},
 	{"TZH", 3, DCH_TZH, false, FROM_CHAR_DATE_NONE},	/* T */
@@ -975,6 +978,7 @@ static const KeyWord DCH_keywords[] = {
 	{"ssss", 4, DCH_SSSS, true, FROM_CHAR_DATE_NONE},
 	{"ss", 2, DCH_SS, true, FROM_CHAR_DATE_NONE},
 	{"syyyy", 5, DCH_SYYYY, true, FROM_CHAR_DATE_GREGORIAN},
+	{"sy,yyy", 6, DCH_SY_YYY, true, FROM_CHAR_DATE_GREGORIAN},
 	{"syear", 5, DCH_SYEAR, false, FROM_CHAR_DATE_GREGORIAN},
 	{"scc", 3, DCH_SCC, true, FROM_CHAR_DATE_NONE},
 	{"tzh", 3, DCH_tzh, false, FROM_CHAR_DATE_NONE},
@@ -1242,7 +1246,8 @@ index_seq_search(const char *str, const KeyWord *kw, const int *index,
 				  (k->id == DCH_X || k->id == DCH_TZR || k->id == DCH_TZD ||
 				   k->id == DCH_DL || k->id == DCH_DS || k->id == DCH_TS ||
 				   k->id == DCH_EE || k->id == DCH_E || k->id == DCH_YEAR ||
-				   k->id == DCH_SYEAR || k->id == DCH_SCC)) ||
+				   k->id == DCH_SYEAR || k->id == DCH_SCC || k->id == DCH_SY_YYY ||
+				   k->id == DCH_SYYYY)) ||
 				 (k->id == DCH_X && pg_strncasecmp(str + 1, "FF", 2) != 0)))
 			{
 				k++;
@@ -3186,6 +3191,7 @@ ora_is_date_element(const FormatNode *node)
 	{
 		case DCH_YYYY:
 		case DCH_SYYYY:
+		case DCH_SY_YYY:
 		case DCH_IYYY:
 		case DCH_YYY:
 		case DCH_IYY:
@@ -3398,6 +3404,7 @@ ora_check_calendar_element(const FormatNode *node, int month)
 		case DCH_b_c:
 		case DCH_bc:
 		case DCH_CC:
+		case DCH_SCC:
 		case DCH_IW:
 		case DCH_WW:
 		case DCH_W:
@@ -3514,11 +3521,12 @@ ora_calendar_element(char *s, const FormatNode *node, int suffix, const TmToChar
 		case DCH_IW:
 			sprintf(s, "%0*d", fill ? 2 : 0, date2isoweek(year, month, day));
 			break;
+		case DCH_SCC:
 		case DCH_CC:
-			if (year > 0)
-				sprintf(s, "%0*d", fill ? 2 : 0, (year - 1) / 100 + 1);
-			else
-				sprintf(s, "%0*d", fill ? 3 : 0, year / 100 - 1);
+			if (node->key->id == DCH_SCC)
+				*s++ = year > 0 ? ' ' : '-';
+			sprintf(s, "%0*d", fill ? 2 : 0,
+					year > 0 ? (year - 1) / 100 + 1 : 1 - year / 100);
 			break;
 		case DCH_IYYY:
 		case DCH_IYY:
@@ -4333,8 +4341,9 @@ DCH_to_char(FormatNode *node, bool is_interval, TmToChar *in, char *out, Oid col
 						i = tm->tm_year / 100 - 1;
 				}
 				if (n->key->id == DCH_SCC)
-					sprintf(s, "%c%0*d", i < 0 ? '-' : ' ',
-							IS_SUFFIX_FM(suffix) ? 0 : 2, abs(i));
+					*s++ = i < 0 ? '-' : ' ';
+				if (ORA_PARSER == compatible_db || in->ora_type)
+					sprintf(s, "%0*d", IS_SUFFIX_FM(suffix) ? 0 : 2, abs(i));
 				else if (i <= 99 && i >= -99)
 					sprintf(s, "%0*d", IS_SUFFIX_FM(suffix) ? 0 : (i >= 0) ? 2 : 3, i);
 				else
@@ -4343,19 +4352,25 @@ DCH_to_char(FormatNode *node, bool is_interval, TmToChar *in, char *out, Oid col
 					str_numth(s, s, SUFFIX_TH_TYPE(suffix));
 				s += strlen(s);
 				break;
+			case DCH_SY_YYY:
+				*s++ = ORAADJUST_YEAR(tm->tm_year, is_interval) < 0 ? '-' : ' ';
+				pg_fallthrough;
 			case DCH_Y_YYY:
 				i = ADJUST_YEAR(tm->tm_year, is_interval) / 1000;
-				sprintf(s, "%d,%03d", i,
-						ADJUST_YEAR(tm->tm_year, is_interval) - (i * 1000));
+				if (i == 0 && IS_SUFFIX_FM(suffix) &&
+					(ORA_PARSER == compatible_db || in->ora_type))
+					sprintf(s, "%d", ADJUST_YEAR(tm->tm_year, is_interval));
+				else
+					sprintf(s, "%d,%03d", i,
+							ADJUST_YEAR(tm->tm_year, is_interval) - (i * 1000));
 				if (IS_SUFFIX_THth(suffix))
 					str_numth(s, s, SUFFIX_TH_TYPE(suffix));
 				s += strlen(s);
 				break;
 			case DCH_SYYYY:
-				sprintf(s, "%0*d",
-						IS_SUFFIX_FM(suffix) ? 0 :
-						(ORAADJUST_YEAR(tm->tm_year, is_interval) >= 0) ? 4 : 5,
-						ORAADJUST_YEAR(tm->tm_year, is_interval));
+				i = ORAADJUST_YEAR(tm->tm_year, is_interval);
+				*s++ = i < 0 ? '-' : ' ';
+				sprintf(s, "%0*d", IS_SUFFIX_FM(suffix) ? 0 : 4, abs(i));
 				if (IS_SUFFIX_THth(suffix))
 					str_numth(s, s, SUFFIX_TH_TYPE(suffix));
 				s += strlen(s);
@@ -5409,12 +5424,20 @@ DCH_from_char(FormatNode *node, const char *in, TmFromChar *out,
 					return;
 				SKIP_THth(s, n->suffix);
 				break;
+			case DCH_SY_YYY:
 			case DCH_Y_YYY:
 				{
 					int			matched,
 								years,
 								millennia,
 								nch;
+
+					/* the sign may have been taken for a separator, see SYYYY */
+					neg = n->key->id == DCH_SY_YYY &&
+						(*s == '-' || (extra_skip > 0 && *(s - 1) == '-' && n > node &&
+									   (n - 1)->character[0] != '-'));
+					if (neg && *s == '-')
+						s++;
 
 					matched = sscanf(s, "%d,%03d%n", &millennia, &years, &nch);
 					if (matched < 2)
@@ -5428,6 +5451,8 @@ DCH_from_char(FormatNode *node, const char *in, TmFromChar *out,
 						ereturn(escontext,,
 								(errcode(ERRCODE_DATETIME_FIELD_OVERFLOW),
 								 errmsg("value for \"%s\" in source string is out of range", "Y,YYY")));
+					if (neg)
+						years = -years;
 
 					if (!from_char_set_int(&out->year, years, n, escontext))
 						return;
@@ -5470,9 +5495,6 @@ DCH_from_char(FormatNode *node, const char *in, TmFromChar *out,
 				SKIP_THth(s, n->suffix);
 				break;
 			case DCH_SYYYY:
-				/* PostgreSQL's functions don't know this, but only YYYY */
-				if (ORA_PARSER != compatible_db && !out->ora_type)
-					s += pg_mblen(s);
 				/* As with TZH, the sign may have been taken for a separator */
 				neg = (extra_skip > 0 && isdigit((unsigned char) *s) &&
 					   *(s - 1) == '-' && n > node && (n - 1)->character[0] != '-');
@@ -5881,6 +5903,7 @@ DCH_datetime_type(FormatNode *node)
 			case DCH_SCC:
 			case DCH_YEAR:
 			case DCH_SYEAR:
+			case DCH_SY_YYY:
 			case DCH_Y_YYY:
 			case DCH_YYYY:
 			case DCH_IYYY:

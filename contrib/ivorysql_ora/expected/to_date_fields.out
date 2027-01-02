@@ -4,21 +4,21 @@
 ALTER SESSION SET NLS_DATE_FORMAT = 'SYYYY-MM-DD HH24:MI:SS';
 -- the Julian day is the whole date
 SELECT to_date('2461043', 'J') AS d FROM dual;
-          d          
----------------------
- 2026-01-02 00:00:00
+          d           
+----------------------
+  2026-01-02 00:00:00
 (1 row)
 
 SELECT to_date('2461043 2026 01 02 Friday', 'J YYYY MM DD Day') AS d FROM dual;
-          d          
----------------------
- 2026-01-02 00:00:00
+          d           
+----------------------
+  2026-01-02 00:00:00
 (1 row)
 
 SELECT to_date('2461043 26 JAN 6', 'J RR MON D') AS d FROM dual;
-          d          
----------------------
- 2026-01-02 00:00:00
+          d           
+----------------------
+  2026-01-02 00:00:00
 (1 row)
 
 SELECT to_date('1 BC 1721060', 'YYYY BC J') AS d FROM dual;
@@ -47,24 +47,24 @@ ERROR:  ORA-01831: year conflicts with Julian date
 SELECT to_date('0', 'J') AS d FROM dual;
 ERROR:  ORA-01854: julian date must be between 1 and 5373484
 SELECT to_date('5373484', 'J') AS d FROM dual;
-          d          
----------------------
- 9999-12-31 00:00:00
+          d           
+----------------------
+  9999-12-31 00:00:00
 (1 row)
 
 SELECT to_date('5373485', 'J') AS d FROM dual;
 ERROR:  ORA-01854: julian date must be between 1 and 5373484
 -- the day of the year
 SELECT to_date('2024 060', 'YYYY DDD') AS d, to_date('2026 060', 'YYYY DDD') AS d2 FROM dual;
-          d          |         d2          
----------------------+---------------------
- 2024-02-29 00:00:00 | 2026-03-01 00:00:00
+          d           |          d2          
+----------------------+----------------------
+  2024-02-29 00:00:00 |  2026-03-01 00:00:00
 (1 row)
 
 SELECT to_date('29 02 2024 060', 'DD MM YYYY DDD') AS d, to_date('060 2024 29', 'DDD YYYY DD') AS d2, to_date('02 060 2024', 'MM DDD YYYY') AS d3 FROM dual;
-          d          |         d2          |         d3          
----------------------+---------------------+---------------------
- 2024-02-29 00:00:00 | 2024-02-29 00:00:00 | 2024-02-29 00:00:00
+          d           |          d2          |          d3          
+----------------------+----------------------+----------------------
+  2024-02-29 00:00:00 |  2024-02-29 00:00:00 |  2024-02-29 00:00:00
 (1 row)
 
 SELECT to_date('2026 002 03', 'YYYY DDD MM') AS d FROM dual;
@@ -77,9 +77,9 @@ SELECT to_date('2025 03 15 366', 'YYYY MM DD DDD') AS d FROM dual;
 ERROR:  ORA-01848: day of year must be between 1 and 365 (366 for leap year)
 -- the day of the week
 SELECT to_date('Friday 02 January 2026', 'Day DD Month YYYY') AS d, to_date('02.01.2026 fri', 'DD.MM.YYYY DY') AS d2 FROM dual;
-          d          |         d2          
----------------------+---------------------
- 2026-01-02 00:00:00 | 2026-01-02 00:00:00
+          d           |          d2          
+----------------------+----------------------
+  2026-01-02 00:00:00 |  2026-01-02 00:00:00
 (1 row)
 
 SELECT to_date('Monday 02 January 2026', 'Day DD Month YYYY') AS d FROM dual;
@@ -93,9 +93,9 @@ ERROR:  ORA-01846: not a valid day of the week
 -- its number depends on the territory
 ALTER SESSION SET NLS_TERRITORY = GERMANY NLS_DATE_FORMAT = 'SYYYY-MM-DD HH24:MI:SS';
 SELECT to_date('5 02.01.2026', 'D DD.MM.YYYY') AS d FROM dual;
-          d          
----------------------
- 2026-01-02 00:00:00
+          d           
+----------------------
+  2026-01-02 00:00:00
 (1 row)
 
 SELECT to_date('6 02.01.2026', 'D DD.MM.YYYY') AS d FROM dual;

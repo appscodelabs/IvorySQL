@@ -243,8 +243,8 @@ $far->safe_psql('postgres', q{
 	  (3, TIMESTAMP '2026-10-25 02:30:00 -08:00'),
 	  (4, TIMESTAMP '-0044-03-15 12:00:00 Europe/Rome');}, %ora);
 my $zones = q{SELECT id, to_char(z, 'SYYYY-MM-DD HH24:MI TZH:TZM TZR TZD', 'NLS_CALENDAR=GREGORIAN') FROM %s ORDER BY id;};
-my $expected_zones = "1|2026-10-25 02:30 +02:00 EUROPE/BERLIN CEST\n2|2026-10-25 02:30 +01:00 EUROPE/BERLIN CET\n"
-  . "3|2026-10-25 02:30 -08:00 -08:00 \n4|-0044-03-15 12:00 +00:49 EUROPE/ROME LMT";
+my $expected_zones = "1| 2026-10-25 02:30 +02:00 EUROPE/BERLIN CEST\n2| 2026-10-25 02:30 +01:00 EUROPE/BERLIN CET\n"
+  . "3| 2026-10-25 02:30 -08:00 -08:00 \n4|-0044-03-15 12:00 +00:49 EUROPE/ROME LMT";
 is($far->safe_psql('postgres', sprintf($zones, 'far_zones'), %ora), $expected_zones, 'time zones on the far server');
 $near->safe_psql('postgres', q{
 	CREATE FOREIGN TABLE near_zones (id int, z timestamp with time zone) SERVER far
@@ -347,7 +347,7 @@ $far->safe_psql('postgres', 'DELETE FROM far_zones WHERE id > 1; INSERT INTO far
 	INSERT INTO far_zones SELECT 3, z + 0 * INTERVAL \'1\' DAY FROM far_zones WHERE id = 1;', %ora);
 $far->wait_for_catchup('sub');
 is($near->safe_psql('postgres', sprintf($zones, 'public.far_zones'), %ora),
-	join("\n", map { "$_|2026-10-25 02:30 +02:00 EUROPE/BERLIN CEST" } 1 .. 3), 'time zones in changes');
+	join("\n", map { "$_| 2026-10-25 02:30 +02:00 EUROPE/BERLIN CEST" } 1 .. 3), 'time zones in changes');
 is($near->safe_psql('postgres', 'SELECT s FROM public.log ORDER BY s', %ora),
 	"1 04/03/2026 31/12/2025\n2 04/03/2026 31/12/2025", 'a trigger on the subscriber');
 $near->safe_psql('postgres', 'DROP SUBSCRIPTION sub');

@@ -34,6 +34,7 @@
 #include "catalog/pg_class_d.h"
 #include "catalog/pg_largeobject_metadata_d.h"
 #include "catalog/pg_shdepend_d.h"
+#include "common/connect.h"
 #include "common/string.h"
 #include "compress_io.h"
 #include "dumputils.h"
@@ -3559,6 +3560,14 @@ _doSetFixedOutputState(ArchiveHandle *AH)
 	ahprintf(AH, "SET lock_timeout = 0;\n");
 	ahprintf(AH, "SET idle_in_transaction_session_timeout = 0;\n");
 	ahprintf(AH, "SET transaction_timeout = 0;\n");
+
+	/*
+	 * Whoever runs a script decides whether its DDL statements commit, but
+	 * --single-transaction and --transaction-size are ours.  Other servers
+	 * don't have this setting.
+	 */
+	if (RestoringToDB(AH))
+		ahprintf(AH, "%s;\n", SET_DDL_COMMIT_OFF_SQL);
 
 	/* Select the grammar, and what else definitions in Oracle mode depend on */
 	if (AH->public.oraclemode)

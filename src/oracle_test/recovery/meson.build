@@ -74,6 +74,7 @@ tests += {
       't/061_recovery_target_prefetch.pl',
       't/062_plisql_savepoint.pl',
       't/063_statement_rollback.pl',
+      't/064_ddl_commit.pl',
     ],
   },
 }

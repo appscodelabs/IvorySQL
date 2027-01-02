@@ -47,6 +47,7 @@
 #include "catalog/storage.h"
 #include "commands/async.h"
 #include "commands/extension.h"
+#include "commands/ora_ddl_commit.h"
 #include "commands/ora_session.h"
 #include "commands/ora_trigger.h"
 #include "commands/event_trigger.h"

@@ -33,6 +33,7 @@ backend_sources += files(
   'lockcmds.c',
   'matview.c',
   'opclasscmds.c',
+  'ora_ddl_commit.c',
   'ora_interval_partition.c',
   'ora_partition.c',
   'operatorcmds.c',

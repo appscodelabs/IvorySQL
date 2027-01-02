@@ -17,6 +17,7 @@
 
 #include "command.h"
 #include "common.h"
+#include "common/connect.h"
 #include "common/logging.h"
 #include "common/string.h"
 #include "describe.h"
@@ -374,6 +375,10 @@ main(int argc, char *argv[])
 
 		if (options.single_txn)
 		{
+			/* DDL statements must not end the transaction */
+			if (PQparameterStatus(pset.db, IVORYSQL_PARAMETER) != NULL)
+				PQclear(PSQLexec(SET_DDL_COMMIT_OFF_SQL));
+
 			if ((res = PSQLexec("BEGIN")) == NULL)
 			{
 				if (pset.on_error_stop)

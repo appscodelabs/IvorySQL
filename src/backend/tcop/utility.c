@@ -43,6 +43,7 @@
 #include "commands/extension.h"
 #include "commands/lockcmds.h"
 #include "commands/matview.h"
+#include "commands/ora_ddl_commit.h"
 #include "commands/ora_partition.h"
 #include "commands/policy.h"
 #include "commands/ora_system_trigger.h"
@@ -582,6 +583,10 @@ standard_ProcessUtility(PlannedStmt *pstmt,
 	ParseState *pstate;
 	int			readonly_flags;
 	OraDDLEvent *ddl_event;
+	bool		commits;
+
+	/* A DDL statement of Oracle ends the transaction first */
+	commits = CommitBeforeDDL(pstmt, context);
 
 	/*
 	 * Can this statement end the transaction?  SPI has checked that already
@@ -1142,6 +1147,9 @@ standard_ProcessUtility(PlannedStmt *pstmt,
 
 	if (ddl_event != NULL)
 		EndDDLEvent(ddl_event);
+
+	if (commits)
+		CommitAfterDDL();
 
 	if (InAutonomousTransaction())
 	{

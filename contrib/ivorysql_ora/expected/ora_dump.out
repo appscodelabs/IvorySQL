@@ -1,0 +1,228 @@
+--
+-- DUMP, which shows the bytes that Oracle stores for a value, and ORA_HASH
+--
+SELECT DUMP('Kiwi') AS literal, DUMP(CAST('Kiwi' AS VARCHAR2(10))) AS v, DUMP(CAST('Kiwi' AS CHAR(6))) AS c FROM dual;
+           literal            |              v              |                 c                  
+------------------------------+-----------------------------+------------------------------------
+ Typ=96 Len=4: 75,105,119,105 | Typ=1 Len=4: 75,105,119,105 | Typ=96 Len=6: 75,105,119,105,32,32
+(1 row)
+
+SELECT DUMP('Kiwi', 8) AS oct, DUMP('Kiwi', 10) AS dec, DUMP('Kiwi', 16) AS hex, DUMP('Ki' || CHR(9) || CHR(127), 17) AS chars FROM dual;
+              oct              |             dec              |            hex            |         chars          
+-------------------------------+------------------------------+---------------------------+------------------------
+ Typ=96 Len=4: 113,151,167,151 | Typ=96 Len=4: 75,105,119,105 | Typ=96 Len=4: 4b,69,77,69 | Typ=1 Len=4: K,i,^I,7f
+(1 row)
+
+SELECT regexp_replace(DUMP('Kiwi', 1016), 'CharacterSet=\w+', 'CharacterSet=x') AS hex, DUMP(75, 1016) AS n,
+       CASE WHEN DUMP('Kiwi', 1017) LIKE '%CharacterSet=' || SUBSTR(SYS_CONTEXT('USERENV', 'LANGUAGE'), INSTR(SYS_CONTEXT('USERENV', 'LANGUAGE'), '.') + 1) || ': K,i,w,i' THEN 'same' END AS name FROM dual;
+                   hex                    |         n          | name 
+------------------------------------------+--------------------+------
+ Typ=96 Len=4 CharacterSet=x: 4b,69,77,69 | Typ=2 Len=2: c1,4c | same
+(1 row)
+
+-- a part: the length is still that of the value
+SELECT DUMP('mandarin', 17, 3, 2) AS a, DUMP('mandarin', 17, 7) AS b, DUMP('mandarin', 17, -3) AS c, DUMP('mandarin', 17, 7, 10) AS d, DUMP('mandarin', 17, 20) AS e FROM dual;
+         a         |         b         |          c          |         d         |       e        
+-------------------+-------------------+---------------------+-------------------+----------------
+ Typ=96 Len=8: n,d | Typ=96 Len=8: i,n | Typ=96 Len=8: r,i,n | Typ=96 Len=8: i,n | Typ=96 Len=8: 
+(1 row)
+
+SELECT DUMP('mandarin', 10, 1, -1) FROM dual;
+ERROR:  ORA-01428: argument '-1' is out of range
+SELECT NVL(DUMP(NULL), 'null') AS a, NVL(DUMP(''), 'null') AS b, NVL(DUMP(CAST(NULL AS NUMBER), 16), 'null') AS c, NVL(DUMP('x', NULL), 'null') AS d FROM dual;
+  a   |  b   |  c   |  d   
+------+------+------+------
+ NULL | NULL | NULL | null
+(1 row)
+
+-- numbers
+SELECT n, DUMP(n) AS d FROM (SELECT 0 AS n FROM dual UNION ALL SELECT 7 FROM dual UNION ALL SELECT -7 FROM dual UNION ALL SELECT 4200 FROM dual
+  UNION ALL SELECT 0.035 FROM dual UNION ALL SELECT -1234.5 FROM dual UNION ALL SELECT 1e100 FROM dual) ORDER BY n;
+                                                   n                                                   |              d               
+-------------------------------------------------------------------------------------------------------+------------------------------
+                                                                                               -1234.5 | Typ=2 Len=5: 61,89,67,51,102
+                                                                                                    -7 | Typ=2 Len=3: 62,94,102
+                                                                                                     0 | Typ=2 Len=1: 128
+                                                                                                 0.035 | Typ=2 Len=3: 192,4,51
+                                                                                                     7 | Typ=2 Len=2: 193,8
+                                                                                                  4200 | Typ=2 Len=2: 194,43
+ 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 | Typ=2 Len=2: 243,2
+(7 rows)
+
+SELECT DUMP(42) AS i, DUMP(42.0) AS n, DUMP(CAST(42 AS NUMBER(5,2))) AS p, DUMP(42::pg_catalog.int8) AS b FROM dual;
+          i          |          n          |          p          |          b          
+---------------------+---------------------+---------------------+---------------------
+ Typ=2 Len=2: 193,43 | Typ=2 Len=2: 193,43 | Typ=2 Len=2: 193,43 | Typ=2 Len=2: 193,43
+(1 row)
+
+SELECT DUMP(1/3) AS third, DUMP(CAST(42 AS NUMBER), 16) AS hex FROM dual;
+                                     third                                     |        hex         
+-------------------------------------------------------------------------------+--------------------
+ Typ=2 Len=21: 192,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34,34 | Typ=2 Len=2: c1,2b
+(1 row)
+
+SELECT DUMP(CAST(2.5 AS BINARY_FLOAT)) AS f, DUMP(CAST(-2.5 AS BINARY_FLOAT)) AS nf, DUMP(CAST(2.5 AS BINARY_DOUBLE)) AS d, DUMP(CAST(-2.5 AS BINARY_DOUBLE)) AS nd FROM dual;
+             f             |              nf               |                d                 |                      nd                       
+---------------------------+-------------------------------+----------------------------------+-----------------------------------------------
+ Typ=100 Len=4: 192,32,0,0 | Typ=100 Len=4: 63,223,255,255 | Typ=101 Len=8: 192,4,0,0,0,0,0,0 | Typ=101 Len=8: 63,251,255,255,255,255,255,255
+(1 row)
+
+SELECT DUMP(CAST(0 AS BINARY_FLOAT)) AS z, DUMP(CAST('-0' AS BINARY_FLOAT)) AS nz, DUMP(CAST('NaN' AS BINARY_DOUBLE)) AS nan FROM dual;
+            z             |            nz            |                nan                 
+--------------------------+--------------------------+------------------------------------
+ Typ=100 Len=4: 128,0,0,0 | Typ=100 Len=4: 128,0,0,0 | Typ=101 Len=8: 255,248,0,0,0,0,0,0
+(1 row)
+
+-- dates and intervals
+SELECT DUMP(TO_DATE('2031-08-09 17:05:59', 'YYYY-MM-DD HH24:MI:SS')) AS d, DUMP(DATE '-0044-03-15') AS bc FROM dual;
+                 d                 |               bc                
+-----------------------------------+---------------------------------
+ Typ=12 Len=7: 120,131,8,9,18,6,60 | Typ=12 Len=7: 100,56,3,15,1,1,1
+(1 row)
+
+SELECT DUMP(TIMESTAMP '2031-08-09 17:05:59') AS t, DUMP(TIMESTAMP '2031-08-09 17:05:59.000256') AS f FROM dual;
+                 t                  |                       f                       
+------------------------------------+-----------------------------------------------
+ Typ=180 Len=7: 120,131,8,9,18,6,60 | Typ=180 Len=11: 120,131,8,9,18,6,60,0,3,232,0
+(1 row)
+
+SELECT DUMP(TIMESTAMP '2031-08-09 17:05:59 +05:30') AS east, DUMP(TIMESTAMP '2031-08-09 17:05:59.5 -03:30') AS west FROM dual;
+                        east                        |                          west                           
+----------------------------------------------------+---------------------------------------------------------
+ Typ=181 Len=13: 120,131,8,9,12,36,60,0,0,0,0,25,90 | Typ=181 Len=13: 120,131,8,9,21,36,60,29,205,101,0,17,30
+(1 row)
+
+SELECT DUMP(CAST(TIMESTAMP '2031-08-09 17:05:59 +05:30' AS TIMESTAMP WITH LOCAL TIME ZONE)) AS ltz FROM dual;
+                 ltz                 
+-------------------------------------
+ Typ=231 Len=7: 120,131,8,9,12,36,60
+(1 row)
+
+SELECT DUMP(INTERVAL '3-4' YEAR TO MONTH) AS ym, DUMP(INTERVAL '-3-4' YEAR TO MONTH) AS nym FROM dual;
+             ym              |                nym                
+-----------------------------+-----------------------------------
+ Typ=182 Len=5: 128,0,0,3,64 | Typ=182 Len=5: 127,255,255,253,56
+(1 row)
+
+SELECT DUMP(INTERVAL '5 06:07:08.9' DAY TO SECOND) AS ds FROM dual;
+                        ds                        
+--------------------------------------------------
+ Typ=183 Len=11: 128,0,0,5,66,67,68,181,164,233,0
+(1 row)
+
+SELECT DUMP(INTERVAL '-5 06:07:08.9' DAY TO SECOND) AS nds FROM dual;
+                         nds                         
+-----------------------------------------------------
+ Typ=183 Len=11: 127,255,255,251,54,53,52,74,91,23,0
+(1 row)
+
+-- RAW and LOBs
+SELECT DUMP(HEXTORAW('00FF10')) AS r, DUMP(HEXTORAW('00FF10'), 16) AS h, DUMP(TO_CLOB('fig')) AS c FROM dual;
+           r            |           h           |            c             
+------------------------+-----------------------+--------------------------
+ Typ=23 Len=3: 0,255,16 | Typ=23 Len=3: 0,ff,10 | Typ=1 Len=3: 102,105,103
+(1 row)
+
+SELECT DUMP(TO_BLOB(HEXTORAW('00FF'))) FROM dual;
+ERROR:  ORA-00932: inconsistent datatypes: blob can't be used here
+-- columns
+CREATE TABLE dump_tab (id INTEGER, name VARCHAR2(20), code CHAR(3), born DATE, c CLOB);
+INSERT INTO dump_tab VALUES (1, 'Lemon', 'L', DATE '2030-02-28', 'x'), (2, NULL, 'M1', NULL, NULL);
+SELECT id, DUMP(name) AS name, DUMP(code) AS code, DUMP(born) AS born, DUMP(c) AS c FROM dump_tab ORDER BY id;
+ id |              name               |          code          |               born               |        c         
+----+---------------------------------+------------------------+----------------------------------+------------------
+ 1  | Typ=1 Len=5: 76,101,109,111,110 | Typ=96 Len=3: 76,32,32 | Typ=12 Len=7: 120,130,2,28,1,1,1 | Typ=1 Len=1: 120
+ 2  | NULL                            | Typ=96 Len=3: 77,49,32 | NULL                             | NULL
+(2 rows)
+
+SELECT id FROM dump_tab WHERE DUMP(code, 16) LIKE '%20%' ORDER BY id;
+ id 
+----
+ 1
+ 2
+(2 rows)
+
+DECLARE
+  s VARCHAR2(10) := 'Plum';
+  n NUMBER := 60;
+BEGIN
+  RAISE NOTICE '% / %', DUMP(s), DUMP(n);
+END;
+/
+NOTICE:  Typ=1 Len=4: 80,108,117,109 / Typ=2 Len=2: 193,61
+-- ORA_HASH: our own values, so show only what programs rely on
+SELECT COUNT(*) AS n, MIN(h) AS lo, MAX(h) AS hi, COUNT(DISTINCT h) AS buckets FROM (SELECT ORA_HASH(LEVEL, 7) AS h FROM dual CONNECT BY LEVEL <= 1000);
+  n   | lo | hi | buckets 
+------+----+----+---------
+ 1000 | 0  | 7  |       8
+(1 row)
+
+SELECT CASE WHEN MIN(c) > 60 AND MAX(c) < 190 THEN 'even' ELSE 'uneven' END AS spread FROM (SELECT ORA_HASH('row ' || LEVEL, 7) AS h, COUNT(*) AS c FROM dual CONNECT BY LEVEL <= 1000 GROUP BY ORA_HASH('row ' || LEVEL, 7));
+ spread 
+--------
+ even
+(1 row)
+
+SELECT COUNT(DISTINCT ORA_HASH(LEVEL)) AS distinct_values FROM dual CONNECT BY LEVEL <= 1000;
+ distinct_values 
+-----------------
+            1000
+(1 row)
+
+-- equal values have equal hashes, also with other types of numbers
+SELECT CASE WHEN ORA_HASH(5) = ORA_HASH(5.00) THEN 'ok' END AS a, CASE WHEN ORA_HASH(5) = ORA_HASH(CAST(5 AS NUMBER(9,3))) THEN 'ok' END AS b,
+       CASE WHEN ORA_HASH('fig') = ORA_HASH(CAST('fig' AS VARCHAR2(9))) THEN 'ok' END AS c,
+       CASE WHEN ORA_HASH('fig', 4294967295, 1) <> ORA_HASH('fig', 4294967295, 2) THEN 'ok' END AS seed,
+       CASE WHEN ORA_HASH('fig') = ORA_HASH('fig', 4294967295, 0) THEN 'ok' END AS defaults,
+       CASE WHEN ORA_HASH('fig', 99) = MOD(ORA_HASH('fig'), 100) THEN 'ok' END AS bucket FROM dual;
+ a  | b  | c  | seed | defaults | bucket 
+----+----+----+------+----------+--------
+ ok | ok | ok | ok   | ok       | ok
+(1 row)
+
+SELECT NVL(TO_CHAR(ORA_HASH(NULL)), 'null') AS a, NVL(TO_CHAR(ORA_HASH('', 9, 3)), 'null') AS b, ORA_HASH('x', 0) AS c, NVL(TO_CHAR(ORA_HASH('x', NULL)), 'null') AS d FROM dual;
+  a   |  b   | c |  d   
+------+------+---+------
+ null | null | 0 | null
+(1 row)
+
+SELECT COUNT(*) FROM dump_tab WHERE ORA_HASH(ROWID, 2) IN (0, 1, 2) AND NVL(ORA_HASH(born, 2), 0) <= 2 AND ORA_HASH(code) > 0;
+ count 
+-------
+     2
+(1 row)
+
+SELECT ORA_HASH('x', -1) FROM dual;
+ERROR:  ORA-01428: argument '-1' is out of range
+SELECT ORA_HASH('x', 4294967296) FROM dual;
+ERROR:  ORA-01428: argument '4294967296' is out of range
+SELECT ORA_HASH('x', 9, -1) FROM dual;
+ERROR:  ORA-01428: argument '-1' is out of range
+SELECT ORA_HASH(c) FROM dump_tab;
+ERROR:  ORA-00932: inconsistent datatypes: clob can't be used here
+SELECT DUMP(ROWID) FROM dump_tab;
+ERROR:  ORA-00932: inconsistent datatypes: rowid can't be used here
+SELECT ORA_HASH(CAST('123456789012345678901234567890123456789012345678901234567890' AS pg_catalog.numeric), 0) AS long FROM dual;
+ long 
+------
+ 0
+(1 row)
+
+CREATE TYPE dump_obj AS OBJECT (a NUMBER);
+SELECT ORA_HASH(dump_obj(1)) FROM dual;
+ERROR:  ORA-00932: inconsistent datatypes: dump_obj can't be used here
+SELECT DUMP(dump_obj(1)) FROM dual;
+ERROR:  ORA-00932: inconsistent datatypes: dump_obj can't be used here
+DROP TYPE dump_obj;
+-- an index and a view
+CREATE INDEX dump_idx ON dump_tab (ORA_HASH(name, 15));
+CREATE VIEW dump_view AS SELECT id, DUMP(name, 16) AS d FROM dump_tab;
+SELECT * FROM dump_view ORDER BY id;
+ id |              d              
+----+-----------------------------
+ 1  | Typ=1 Len=5: 4c,65,6d,6f,6e
+ 2  | NULL
+(2 rows)
+
+DROP VIEW dump_view;
+DROP TABLE dump_tab;

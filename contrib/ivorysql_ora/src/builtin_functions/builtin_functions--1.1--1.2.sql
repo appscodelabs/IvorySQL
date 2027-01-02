@@ -1685,6 +1685,24 @@ RETURNS sys.raw
 AS 'MODULE_PATHNAME', 'ora_standard_hash_date'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+/*
+ * DUMP shows the bytes that Oracle stores for a value.  The type is "any", whose
+ * case changes here as that of every name in quotes.
+ */
+CREATE FUNCTION sys.dump(pg_catalog."ANY", format pg_catalog.int4 DEFAULT 10,
+						 start_position pg_catalog.int4 DEFAULT 1,
+						 length pg_catalog.int4 DEFAULT 0)
+RETURNS sys.oravarcharchar
+AS 'MODULE_PATHNAME', 'ora_dump'
+LANGUAGE C IMMUTABLE PARALLEL SAFE;
+
+/* The values aren't those of Oracle. */
+CREATE FUNCTION sys.ora_hash(pg_catalog."ANY", max_bucket sys.number DEFAULT 4294967295,
+							 seed_value sys.number DEFAULT 0)
+RETURNS sys.number
+AS 'MODULE_PATHNAME', 'ora_hash'
+LANGUAGE C IMMUTABLE PARALLEL SAFE;
+
 /* character functions */
 CREATE FUNCTION sys.soundex(pg_catalog.text) RETURNS sys.oravarcharchar
 AS 'MODULE_PATHNAME', 'ora_soundex'

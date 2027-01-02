@@ -232,45 +232,40 @@ env_sessionid(const char *arg)
 					((int64) timestamptz_to_time_t(MyStartTimestamp) << 22) + MyProcPid);
 }
 
-static char *
-env_language(const char *arg)
+/* Oracle's name of the encoding, as in NLS_DATABASE_PARAMETERS */
+const char *
+ora_database_charset(void)
 {
 	int			encoding = GetDatabaseEncoding();
-	const char *charset;
 
-	/* as in NLS_DATABASE_PARAMETERS */
 	switch (encoding)
 	{
 		case PG_UTF8:
-			charset = "AL32UTF8";
-			break;
+			return "AL32UTF8";
 		case PG_LATIN1:
-			charset = "WE8ISO8859P1";
-			break;
+			return "WE8ISO8859P1";
 		case PG_LATIN9:
-			charset = "WE8ISO8859P15";
-			break;
+			return "WE8ISO8859P15";
 		case PG_WIN1252:
-			charset = "WE8MSWIN1252";
-			break;
+			return "WE8MSWIN1252";
 		case PG_EUC_CN:
-			charset = "ZHS16CGB231280";
-			break;
+			return "ZHS16CGB231280";
 		case PG_EUC_JP:
-			charset = "JA16EUC";
-			break;
+			return "JA16EUC";
 		case PG_EUC_KR:
-			charset = "KO16KSC5601";
-			break;
+			return "KO16KSC5601";
 		case PG_SQL_ASCII:
-			charset = "US7ASCII";
-			break;
+			return "US7ASCII";
 		default:
-			charset = pg_encoding_to_char(encoding);
-			break;
+			return pg_encoding_to_char(encoding);
 	}
+}
+
+static char *
+env_language(const char *arg)
+{
 	return psprintf("%s_%s.%s", GetConfigOption("nls_language", false, false),
-					GetConfigOption("nls_territory", false, false), charset);
+					GetConfigOption("nls_territory", false, false), ora_database_charset());
 }
 
 static char *

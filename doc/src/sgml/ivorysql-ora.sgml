@@ -4827,6 +4827,35 @@ VALIDATE_CONVERSION(s AS NUMBER)                         -- 1 or 0
      internal format of the value.  A number with more than 20 pairs of
      decimal digits raises an error.
     </para>
+
+  <para>
+   <function>DUMP</function> shows the number of the data type, the length and the
+   bytes of a value as <productname>Oracle</productname> stores it, not as this
+   server does.  A <type>DATE</type> is always shown in the form that a column has,
+   with seven bytes, also if it is the result of an expression.  In a
+   <type>TIMESTAMP WITH TIME ZONE</type>, a region is shown as its offset from
+   UTC, and a <type>TIMESTAMP WITH LOCAL TIME ZONE</type> is in UTC.
+   <productname>Oracle</productname> doesn't store a <type>ROWID</type> as this
+   server does, so it can't be dumped, and neither can types that
+   <productname>Oracle</productname> doesn't have.  A <type>CLOB</type> is shown
+   as a <type>VARCHAR2</type>, a <type>BLOB</type> is an error.  For a null value, the
+   result is the word <literal>NULL</literal>.
+  </para>
+
+  <warning>
+   <para>
+    <function>ORA_HASH</function> returns <emphasis>other values than
+    Oracle</emphasis>, whose algorithm isn't public.  The function is good for
+    dividing rows into buckets, for random samples with a seed and for comparing
+    values within this database.  Don't compare its values with those that were
+    calculated in <productname>Oracle</productname>: if a table or a file contains
+    such values, calculate them again after the migration.  An equal value of a
+    number has the same hash with every precision, while the blanks at the end of a
+    <type>CHAR</type> count.  The hash of
+    <literal>NULL</literal> is <literal>NULL</literal>, so these rows are in no
+    bucket.
+   </para>
+  </warning>
    </listitem>
    <listitem>
     <para>

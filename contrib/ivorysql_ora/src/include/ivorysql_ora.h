@@ -59,6 +59,9 @@ extern char *ora_session_context_value(const char *ns, const char *attr);
 extern char *ora_session_info(const char *name, bool or_program);
 extern void ora_session_info_reset(void);
 
+/* sys_context.c */
+extern const char *ora_database_charset(void);
+
 /* DBMS_RANDOM */
 extern void ora_dbms_random_reset(void);
 

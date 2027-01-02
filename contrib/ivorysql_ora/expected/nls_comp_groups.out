@@ -349,7 +349,7 @@ SELECT pg_get_viewdef('regress_group_v') AS def FROM dual;
                   def                   
 ----------------------------------------
   SELECT name,                         +
-     count(*) AS n,                    +
+     (count(*))::number AS n,          +
      max(name) AS m,                   +
      GREATEST('a'::varchar2, name) AS g+
     FROM regress_group                 +

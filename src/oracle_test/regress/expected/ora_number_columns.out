@@ -1,0 +1,783 @@
+--
+-- The columns of CREATE TABLE AS, views and cursors are NUMBERs in Oracle
+--
+SET ivorysql.integer_types = oracle;
+CREATE SCHEMA ora_number_columns;
+SET search_path = ora_number_columns, public;
+CREATE TABLE nc (id int4 PRIMARY KEY, b bigint, s SMALLINT, i INTEGER, n NUMBER(5,2), v VARCHAR2(10), d numeric(5,2));
+INSERT INTO nc VALUES (1, 10, 2, 3, 1.5, 'abc', 2.5);
+INSERT INTO nc VALUES (2, 20, 3, 4, 2.5, 'de', 3.5);
+CREATE SEQUENCE nc_seq;
+CREATE FUNCTION nc_pls RETURN PLS_INTEGER IS BEGIN RETURN 7; END;
+/
+CREATE TYPE nc_obj AS OBJECT (a int4, b INTEGER);
+/
+-- expressions are NUMBERs
+CREATE TABLE nc1 AS SELECT 0 AS total, COUNT(*) AS n, -1 AS neg, 2.50 AS dec, LENGTH('abc') AS len, SUM(id) AS su,
+  MAX(id) AS mx, AVG(id) AS av, nc_pls() AS pls, CASE WHEN 1 = 1 THEN 0 ELSE 1 END AS ca,
+  (SELECT COUNT(*) FROM nc) AS sub, NVL(NULL, 0) AS nv, INSTR('abc', 'c') AS ins FROM nc;
+\d nc1
+          Table "ora_number_columns.nc1"
+ Column |  Type  | Collation | Nullable | Default 
+--------+--------+-----------+----------+---------
+ total  | number |           |          | 
+ n      | number |           |          | 
+ neg    | number |           |          | 
+ dec    | number |           |          | 
+ len    | number |           |          | 
+ su     | number |           |          | 
+ mx     | number |           |          | 
+ av     | number |           |          | 
+ pls    | number |           |          | 
+ ca     | number |           |          | 
+ sub    | number |           |          | 
+ nv     | number |           |          | 
+ ins    | number |           |          | 
+
+UPDATE nc1 SET total = 0.4, n = 2.5;
+SELECT total, n, dec FROM nc1;
+ total |  n  | dec 
+-------+-----+-----
+ 0.4   | 2.5 | 2.5
+(1 row)
+
+CREATE TABLE nc2 AS SELECT ROWNUM AS rn, LEVEL AS lv, nc_seq.NEXTVAL AS nv, ROW_NUMBER() OVER (ORDER BY LEVEL) AS ro
+  FROM dual CONNECT BY LEVEL <= 2;
+\d nc2
+          Table "ora_number_columns.nc2"
+ Column |  Type  | Collation | Nullable | Default 
+--------+--------+-----------+----------+---------
+ rn     | number |           |          | 
+ lv     | number |           |          | 
+ nv     | number |           |          | 
+ ro     | number |           |          | 
+
+-- what has a declared type keeps it
+CREATE TABLE nc3 AS SELECT id, b, s, i, n, d, CAST(0 AS int4) AS c1, 1::bigint AS c2, '2'::int4 AS c3, id::bigint AS c4,
+  CAST(0 AS INTEGER) AS c5, (SELECT id FROM nc x WHERE x.id = 1) AS c6, nc_obj(1, 2).a AS c7, nc_obj(1, 2).b AS c8 FROM nc;
+\d nc3
+              Table "ora_number_columns.nc3"
+ Column |      Type       | Collation | Nullable | Default 
+--------+-----------------+-----------+----------+---------
+ id     | pg_catalog.int4 |           |          | 
+ b      | pg_catalog.int8 |           |          | 
+ s      | number(38,0)    |           |          | 
+ i      | number(38,0)    |           |          | 
+ n      | number(5,2)     |           |          | 
+ d      | number(5,2)     |           |          | 
+ c1     | pg_catalog.int4 |           |          | 
+ c2     | pg_catalog.int8 |           |          | 
+ c3     | pg_catalog.int4 |           |          | 
+ c4     | pg_catalog.int8 |           |          | 
+ c5     | number(38,0)    |           |          | 
+ c6     | pg_catalog.int4 |           |          | 
+ c7     | pg_catalog.int4 |           |          | 
+ c8     | number(38,0)    |           |          | 
+
+CREATE TABLE nc4 AS SELECT * FROM nc;
+\d nc4
+              Table "ora_number_columns.nc4"
+ Column |      Type       | Collation | Nullable | Default 
+--------+-----------------+-----------+----------+---------
+ id     | pg_catalog.int4 |           |          | 
+ b      | pg_catalog.int8 |           |          | 
+ s      | number(38,0)    |           |          | 
+ i      | number(38,0)    |           |          | 
+ n      | number(5,2)     |           |          | 
+ v      | varchar2(10)    |           |          | 
+ d      | number(5,2)     |           |          | 
+
+-- through subqueries, WITH, joins and groups
+CREATE TABLE nc5 AS
+  WITH w AS (SELECT id, 0 AS zero, 1::int4 AS one FROM nc), w2 AS (SELECT w.*, COUNT(*) OVER () AS cnt FROM w)
+  SELECT s.id, s.zero, s.one, w2.id AS id2, w2.cnt, w2.one AS one2, g.id AS id3, g.n AS n3
+  FROM (SELECT * FROM w) s JOIN w2 ON s.id = w2.id JOIN (SELECT id, COUNT(*) AS n FROM nc GROUP BY id) g ON g.id = s.id;
+\d nc5
+              Table "ora_number_columns.nc5"
+ Column |      Type       | Collation | Nullable | Default 
+--------+-----------------+-----------+----------+---------
+ id     | pg_catalog.int4 |           |          | 
+ zero   | number          |           |          | 
+ one    | pg_catalog.int4 |           |          | 
+ id2    | pg_catalog.int4 |           |          | 
+ cnt    | number          |           |          | 
+ one2   | pg_catalog.int4 |           |          | 
+ id3    | pg_catalog.int4 |           |          | 
+ n3     | number          |           |          | 
+
+CREATE TABLE nc6 AS SELECT id, a.b, c FROM nc a JOIN (SELECT id, 1 AS c FROM nc) x USING (id);
+\d nc6
+              Table "ora_number_columns.nc6"
+ Column |      Type       | Collation | Nullable | Default 
+--------+-----------------+-----------+----------+---------
+ id     | pg_catalog.int4 |           |          | 
+ b      | pg_catalog.int8 |           |          | 
+ c      | number          |           |          | 
+
+CREATE TABLE nc7 AS SELECT id, c FROM nc a JOIN (SELECT LENGTH(v) AS id, 1 AS c FROM nc) x USING (id);
+\d nc7
+              Table "ora_number_columns.nc7"
+ Column |      Type       | Collation | Nullable | Default 
+--------+-----------------+-----------+----------+---------
+ id     | pg_catalog.int4 |           |          | 
+ c      | number          |           |          | 
+
+CREATE TABLE nc8 AS SELECT * FROM JSON_TABLE('[1,2]', '$[*]' COLUMNS (o FOR ORDINALITY, a int4 PATH '$', c NUMBER PATH '$'));
+\d nc8
+              Table "ora_number_columns.nc8"
+ Column |      Type       | Collation | Nullable | Default 
+--------+-----------------+-----------+----------+---------
+ o      | number          |           |          | 
+ a      | pg_catalog.int4 |           |          | 
+ c      | number          |           |          | 
+
+-- set operations
+CREATE TABLE nc9 AS SELECT 0 AS a, id AS c, id AS d, 0::int4 AS e, 'x' AS f, NULL AS g, COUNT(*) AS h FROM nc GROUP BY id
+  UNION SELECT 1, 5, id, 1::int4, 'y', 1, 2.5 FROM nc UNION ALL SELECT 2, id, id, 2::int4, 'z', 2, 1 FROM nc ORDER BY 1, 2, 3;
+\d nc9
+              Table "ora_number_columns.nc9"
+ Column |      Type       | Collation | Nullable | Default 
+--------+-----------------+-----------+----------+---------
+ a      | number          |           |          | 
+ c      | number          |           |          | 
+ d      | pg_catalog.int4 |           |          | 
+ e      | pg_catalog.int4 |           |          | 
+ f      | text            |           |          | 
+ g      | number          |           |          | 
+ h      | number          |           |          | 
+
+SELECT * FROM nc9 ORDER BY a, c, d;
+ a | c | d | e | f | g |  h  
+---+---+---+---+---+---+-----
+ 0 | 1 | 1 | 0 | x |   | 1
+ 0 | 2 | 2 | 0 | x |   | 1
+ 1 | 5 | 1 | 1 | y | 1 | 2.5
+ 1 | 5 | 2 | 1 | y | 1 | 2.5
+ 2 | 1 | 1 | 2 | z | 2 | 1
+ 2 | 2 | 2 | 2 | z | 2 | 1
+(6 rows)
+
+-- DISTINCT, GROUP BY and ORDER BY refer to the converted columns
+CREATE TABLE nc10 AS SELECT DISTINCT LENGTH(v) AS l, id FROM nc ORDER BY LENGTH(v) DESC, id;
+SELECT * FROM nc10;
+ l | id 
+---+----
+ 3 |  1
+ 2 |  2
+(2 rows)
+
+CREATE TABLE nc11 AS SELECT LENGTH(v) AS l, COUNT(*) AS n, LENGTH(v) + 1 AS l1 FROM nc GROUP BY LENGTH(v)
+  HAVING COUNT(*) > 0 ORDER BY COUNT(*), LENGTH(v) DESC;
+\d nc11
+         Table "ora_number_columns.nc11"
+ Column |  Type  | Collation | Nullable | Default 
+--------+--------+-----------+----------+---------
+ l      | number |           |          | 
+ n      | number |           |          | 
+ l1     | number |           |          | 
+
+SELECT * FROM nc11;
+ l | n | l1 
+---+---+----
+ 3 | 1 | 4
+ 2 | 1 | 3
+(2 rows)
+
+CREATE TABLE nc12 AS SELECT DISTINCT LENGTH(v) AS l, COUNT(*) AS n FROM nc GROUP BY LENGTH(v), id ORDER BY l DESC, n;
+SELECT * FROM nc12;
+ l | n 
+---+---
+ 3 | 1
+ 2 | 1
+(2 rows)
+
+CREATE TABLE nc13 AS SELECT LENGTH(v) AS l, GROUPING(LENGTH(v)) AS g, COUNT(*) AS n FROM nc
+  GROUP BY ROLLUP(LENGTH(v)) ORDER BY LENGTH(v) NULLS FIRST;
+SELECT * FROM nc13;
+ l | g | n 
+---+---+---
+   | 1 | 2
+ 2 | 0 | 1
+ 3 | 0 | 1
+(3 rows)
+
+CREATE TABLE nc14 AS SELECT LENGTH(v) AS l, RANK() OVER (ORDER BY LENGTH(v)) AS r FROM nc ORDER BY 1;
+SELECT * FROM nc14;
+ l | r 
+---+---
+ 2 | 1
+ 3 | 2
+(2 rows)
+
+CREATE TABLE nc15 AS SELECT DISTINCT ON (LENGTH(v)) LENGTH(v) AS l, id FROM nc ORDER BY LENGTH(v), id;
+SELECT * FROM nc15;
+ l | id 
+---+----
+ 2 |  2
+ 3 |  1
+(2 rows)
+
+CREATE TABLE nc16 AS SELECT 0 AS total, COUNT(*) AS n FROM nc WITH NO DATA;
+\d nc16
+         Table "ora_number_columns.nc16"
+ Column |  Type  | Collation | Nullable | Default 
+--------+--------+-----------+----------+---------
+ total  | number |           |          | 
+ n      | number |           |          | 
+
+SELECT * FROM nc16;
+ total | n 
+-------+---
+(0 rows)
+
+CREATE MATERIALIZED VIEW nc_mv AS SELECT COUNT(*) AS n, 0 AS zero FROM nc;
+\d nc_mv
+   Materialized view "ora_number_columns.nc_mv"
+ Column |  Type  | Collation | Nullable | Default 
+--------+--------+-----------+----------+---------
+ n      | number |           |          | 
+ zero   | number |           |          | 
+
+INSERT INTO nc (id) VALUES (3);
+REFRESH MATERIALIZED VIEW nc_mv;
+SELECT * FROM nc_mv;
+ n | zero 
+---+------
+ 3 | 0
+(1 row)
+
+DELETE FROM nc WHERE id = 3;
+-- with a bind variable
+CREATE TABLE nc17 AS SELECT 0 AS total, $1 AS p, COUNT(*) AS n FROM nc \bind 5 \g
+\d nc17
+          Table "ora_number_columns.nc17"
+ Column |   Type   | Collation | Nullable | Default 
+--------+----------+-----------+----------+---------
+ total  | number   |           |          | 
+ p      | varchar2 |           |          | 
+ n      | number   |           |          | 
+
+-- these don't define a column
+SELECT pg_typeof(0) AS a, pg_typeof(COUNT(*)) AS b, pg_typeof(x.z) AS c FROM (SELECT 0 AS z FROM dual) x GROUP BY x.z;
+        a        |        b        |        c        
+-----------------+-----------------+-----------------
+ pg_catalog.int4 | pg_catalog.int8 | pg_catalog.int4
+(1 row)
+
+CREATE TABLE nc18 (a int4, b INTEGER);
+EXPLAIN (VERBOSE, COSTS OFF) INSERT INTO nc18 SELECT 0, 1 FROM nc;
+               QUERY PLAN                
+-----------------------------------------
+ Insert on ora_number_columns.nc18
+   ->  Seq Scan on ora_number_columns.nc
+         Output: 0, '1'::number(38,0)
+(3 rows)
+
+-- views
+CREATE VIEW nc_v AS SELECT 0 AS total, COUNT(*) AS n, id FROM nc GROUP BY id;
+\d+ nc_v
+                          View "ora_number_columns.nc_v"
+ Column |      Type       | Collation | Nullable | Default | Storage | Description 
+--------+-----------------+-----------+----------+---------+---------+-------------
+ total  | number          |           |          |         | main    | 
+ n      | number          |           |          |         | main    | 
+ id     | pg_catalog.int4 |           |          |         | plain   | 
+View definition:
+ SELECT 0::number AS total,
+    count(*)::number AS n,
+    id
+   FROM nc
+  GROUP BY id;
+
+CREATE VIEW nc_v2 AS SELECT total, n, id, LENGTH('x') AS l FROM nc_v;
+\d+ nc_v2
+                          View "ora_number_columns.nc_v2"
+ Column |      Type       | Collation | Nullable | Default | Storage | Description 
+--------+-----------------+-----------+----------+---------+---------+-------------
+ total  | number          |           |          |         | main    | 
+ n      | number          |           |          |         | main    | 
+ id     | pg_catalog.int4 |           |          |         | plain   | 
+ l      | number          |           |          |         | main    | 
+View definition:
+ SELECT total,
+    n,
+    id,
+    length('x'::text)::number AS l
+   FROM nc_v;
+
+CREATE VIEW nc_v3 AS SELECT id AS a FROM nc UNION ALL SELECT 0 FROM dual;
+\d+ nc_v3
+                     View "ora_number_columns.nc_v3"
+ Column |  Type  | Collation | Nullable | Default | Storage | Description 
+--------+--------+-----------+----------+---------+---------+-------------
+ a      | number |           |          |         | main    | 
+View definition:
+ SELECT nc.id::number AS a
+   FROM nc
+UNION ALL
+ SELECT 0::number AS a
+   FROM dual;
+
+CREATE VIEW nc_v5 AS SELECT LENGTH(v) AS a, 1 AS b, id AS c, 2.5 AS d FROM nc GROUP BY LENGTH(v), id
+  UNION SELECT DISTINCT id, 2.5, 7, 1 FROM nc INTERSECT SELECT 1, NULL, id, n FROM nc ORDER BY 1, 2;
+\d+ nc_v5
+                     View "ora_number_columns.nc_v5"
+ Column |  Type  | Collation | Nullable | Default | Storage | Description 
+--------+--------+-----------+----------+---------+---------+-------------
+ a      | number |           |          |         | main    | 
+ b      | number |           |          |         | main    | 
+ c      | number |           |          |         | main    | 
+ d      | number |           |          |         | main    | 
+View definition:
+ SELECT length(nc.v)::number AS a,
+    1::number AS b,
+    nc.id::number AS c,
+    2.5::number AS d
+   FROM nc
+  GROUP BY (length(nc.v)::number), (nc.id::number)
+UNION (
+         SELECT DISTINCT nc.id::number AS a,
+            2.5::number AS b,
+            7::number AS c,
+            1::number AS d
+           FROM nc
+        INTERSECT
+         SELECT 1::number AS a,
+            NULL::pg_catalog.numeric::number AS b,
+            nc.id::number AS c,
+            nc.n AS d
+           FROM nc
+)
+  ORDER BY 1, 2;
+
+CREATE VIEW nc_v4 AS SELECT DISTINCT LENGTH(v) AS l FROM nc ORDER BY LENGTH(v);
+\d+ nc_v4
+                     View "ora_number_columns.nc_v4"
+ Column |  Type  | Collation | Nullable | Default | Storage | Description 
+--------+--------+-----------+----------+---------+---------+-------------
+ l      | number |           |          |         | main    | 
+View definition:
+ SELECT DISTINCT length(v)::number AS l
+   FROM nc
+  ORDER BY (length(v)::number);
+
+SELECT * FROM nc_v4;
+ l 
+---
+ 2
+ 3
+(2 rows)
+
+SELECT total, n, id FROM nc_v WHERE n = 1 ORDER BY id;
+ total | n | id 
+-------+---+----
+ 0     | 1 |  1
+ 0     | 1 |  2
+(2 rows)
+
+-- a second time
+CREATE OR REPLACE VIEW nc_v AS SELECT 0 AS total, COUNT(*) AS n, id FROM nc GROUP BY id;
+-- an INSTEAD OF trigger gets what was written
+CREATE TRIGGER nc_ins INSTEAD OF INSERT ON nc_v FOR EACH ROW BEGIN RAISE NOTICE 'total %, n %', :new.total, :new.n; END;
+/
+INSERT INTO nc_v (total, n) VALUES (0.4, 2.5);
+NOTICE:  total 0.4, n 2.5
+DROP TRIGGER nc_ins ON nc_v;
+-- shows whether the text of a view defines the same view
+CREATE PROCEDURE nc_copy(name VARCHAR2) AS
+  old VARCHAR2(4000) := pg_get_viewdef(name::regclass);
+  new VARCHAR2(4000);
+BEGIN
+  EXECUTE IMMEDIATE 'CREATE VIEW nc_copied AS ' || RTRIM(old, ';');
+  new := pg_get_viewdef('nc_copied'::regclass);
+  FOR r IN (SELECT COUNT(*) AS n FROM pg_attribute a JOIN pg_attribute c ON a.attnum = c.attnum
+      WHERE a.attrelid = name::regclass AND c.attrelid = 'nc_copied'::regclass AND a.atttypid = c.atttypid) LOOP
+    RAISE NOTICE '%: %, % columns', name, CASE WHEN old = new THEN 'same' ELSE new END, r.n;
+  END LOOP;
+  EXECUTE IMMEDIATE 'DROP VIEW nc_copied';
+END;
+/
+-- a view from a time without this rule keeps its types
+SET ivorysql.integer_types = postgres;
+CREATE VIEW nc_old AS SELECT 0 AS total, COUNT(*) AS n, 2.5 AS d, id FROM nc GROUP BY id;
+CREATE VIEW nc_old2 AS SELECT 0 AS a FROM dual UNION SELECT LENGTH('x') FROM dual;
+SELECT pg_get_viewdef('nc_old'::regclass);
+   pg_get_viewdef    
+---------------------
+  SELECT 0 AS total,+
+     count(*) AS n, +
+     2.5 AS d,      +
+     id             +
+    FROM nc         +
+   GROUP BY id;
+(1 row)
+
+SELECT pg_get_viewdef('nc_v'::regclass);
+        pg_get_viewdef         
+-------------------------------
+  SELECT (0)::number AS total,+
+     (count(*))::number AS n, +
+     id                       +
+    FROM nc                   +
+   GROUP BY id;
+(1 row)
+
+SELECT pg_get_viewdef('nc_v3'::regclass);
+        pg_get_viewdef        
+------------------------------
+  SELECT (nc.id)::number AS a+
+    FROM nc                  +
+ UNION ALL                   +
+  SELECT (0)::number AS a    +
+    FROM dual;
+(1 row)
+
+CALL nc_copy('nc_v');
+NOTICE:  nc_v: same, 3 columns
+CALL nc_copy('nc_v3');
+NOTICE:  nc_v3: same, 1 columns
+CALL nc_copy('nc_v4');
+NOTICE:  nc_v4: same, 1 columns
+CALL nc_copy('nc_v5');
+NOTICE:  nc_v5: same, 4 columns
+SET ivorysql.integer_types = oracle;
+\d+ nc_old
+                           View "ora_number_columns.nc_old"
+ Column |        Type        | Collation | Nullable | Default | Storage | Description 
+--------+--------------------+-----------+----------+---------+---------+-------------
+ total  | pg_catalog.int4    |           |          |         | plain   | 
+ n      | pg_catalog.int8    |           |          |         | plain   | 
+ d      | pg_catalog.numeric |           |          |         | main    | 
+ id     | pg_catalog.int4    |           |          |         | plain   | 
+View definition:
+ SELECT 0::pg_catalog.int4 AS total,
+    count(*)::pg_catalog.int8 AS n,
+    2.5::pg_catalog.numeric AS d,
+    id
+   FROM nc
+  GROUP BY id;
+
+\d+ nc_old2
+                         View "ora_number_columns.nc_old2"
+ Column |      Type       | Collation | Nullable | Default | Storage | Description 
+--------+-----------------+-----------+----------+---------+---------+-------------
+ a      | pg_catalog.int4 |           |          |         | plain   | 
+View definition:
+ SELECT 0::pg_catalog.int4 AS a
+   FROM dual
+UNION
+ SELECT length('x'::text)::pg_catalog.int4 AS a
+   FROM dual;
+
+CREATE VIEW nc_on_old AS SELECT total, n FROM nc_old;
+\d nc_on_old
+            View "ora_number_columns.nc_on_old"
+ Column |      Type       | Collation | Nullable | Default 
+--------+-----------------+-----------+----------+---------
+ total  | pg_catalog.int4 |           |          | 
+ n      | pg_catalog.int8 |           |          | 
+
+CREATE OR REPLACE VIEW nc_old AS SELECT 0 AS total, COUNT(*) AS n, 2.5 AS d, id, COUNT(*) AS n2 FROM nc GROUP BY id;
+\d nc_old
+               View "ora_number_columns.nc_old"
+ Column |        Type        | Collation | Nullable | Default 
+--------+--------------------+-----------+----------+---------
+ total  | pg_catalog.int4    |           |          | 
+ n      | pg_catalog.int8    |           |          | 
+ d      | pg_catalog.numeric |           |          | 
+ id     | pg_catalog.int4    |           |          | 
+ n2     | number             |           |          | 
+
+CREATE OR REPLACE VIEW nc_old2 AS SELECT 5 AS a FROM dual UNION SELECT LENGTH('x') FROM dual;
+\d nc_old2
+             View "ora_number_columns.nc_old2"
+ Column |      Type       | Collation | Nullable | Default 
+--------+-----------------+-----------+----------+---------
+ a      | pg_catalog.int4 |           |          | 
+
+-- the text defines the same views
+CALL nc_copy('nc_v');
+NOTICE:  nc_v: same, 3 columns
+CALL nc_copy('nc_v2');
+NOTICE:  nc_v2: same, 4 columns
+CALL nc_copy('nc_v3');
+NOTICE:  nc_v3: same, 1 columns
+CALL nc_copy('nc_v4');
+NOTICE:  nc_v4: same, 1 columns
+CALL nc_copy('nc_v5');
+NOTICE:  nc_v5: same, 4 columns
+CALL nc_copy('nc_old');
+NOTICE:  nc_old: same, 5 columns
+CALL nc_copy('nc_old2');
+NOTICE:  nc_old2: same, 1 columns
+-- also through PostgreSQL's port
+SET ivorysql.compatible_mode = pg;
+SELECT pg_get_viewdef('nc_v'::regclass);
+          pg_get_viewdef           
+-----------------------------------
+  SELECT (0)::sys.number AS total,+
+     (count(*))::sys.number AS n, +
+     id                           +
+    FROM nc                       +
+   GROUP BY id;
+(1 row)
+
+SET ivorysql.compatible_mode = oracle;
+-- a view that is compiled again follows the type of a function
+CREATE FUNCTION nc_f RETURN PLS_INTEGER IS BEGIN RETURN 7; END;
+/
+CREATE VIEW nc_vf AS SELECT nc_f() AS a, 1 AS b FROM dual UNION ALL SELECT nc_f(), 2 FROM dual;
+CREATE VIEW nc_vg AS SELECT nc_f() AS a, 1 AS b FROM dual;
+\d nc_vg
+         View "ora_number_columns.nc_vg"
+ Column |  Type  | Collation | Nullable | Default 
+--------+--------+-----------+----------+---------
+ a      | number |           |          | 
+ b      | number |           |          | 
+
+DROP FUNCTION nc_f;
+CREATE FUNCTION nc_f RETURN VARCHAR2 IS BEGIN RETURN 'seven'; END;
+/
+SELECT * FROM nc_vf;
+   a   | b 
+-------+---
+ seven | 1
+ seven | 2
+(2 rows)
+
+SELECT * FROM nc_vg;
+   a   | b 
+-------+---
+ seven | 1
+(1 row)
+
+\d nc_vg
+          View "ora_number_columns.nc_vg"
+ Column |   Type   | Collation | Nullable | Default 
+--------+----------+-----------+----------+---------
+ a      | varchar2 |           |          | 
+ b      | number   |           |          | 
+
+-- and doesn't depend on the setting of the session that does this
+DROP FUNCTION nc_f;
+CREATE FUNCTION nc_f RETURN PLS_INTEGER IS BEGIN RETURN 8; END;
+/
+SET ivorysql.integer_types = postgres;
+SELECT * FROM nc_vg;
+ a | b 
+---+---
+ 8 | 1
+(1 row)
+
+\d nc_vg
+         View "ora_number_columns.nc_vg"
+ Column |  Type  | Collation | Nullable | Default 
+--------+--------+-----------+----------+---------
+ a      | number |           |          | 
+ b      | number |           |          | 
+
+SET ivorysql.integer_types = oracle;
+-- PL/iSQL
+CREATE PACKAGE nc_pk IS CURSOR pc IS SELECT 0 AS z, COUNT(*) AS n FROM nc; r pc%ROWTYPE; END;
+/
+DECLARE
+  CURSOR c(p NUMBER) IS SELECT 0 AS z, COUNT(*) AS n, MAX(id) AS m FROM nc WHERE id <= p;
+  CURSOR u IS SELECT id AS a FROM nc UNION SELECT 0 FROM dual ORDER BY 1;
+  r c%ROWTYPE;
+  ur u%ROWTYPE;
+  TYPE tt IS TABLE OF c%ROWTYPE;
+  x tt;
+  t nc_v.total%TYPE;
+  rc SYS_REFCURSOR;
+  TYPE rt IS REF CURSOR RETURN nc_v%ROWTYPE;
+  rv nc_v%ROWTYPE;
+  nr nc1%ROWTYPE;
+BEGIN
+  r.z := 2.5; r.n := 0.4; t := 1.5;
+  RAISE NOTICE 'rowtype % %, %', r.z, r.n, t;
+  OPEN c(1); FETCH c INTO r; CLOSE c;
+  RAISE NOTICE 'fetch % % %', r.z, r.n, r.m;
+  OPEN c(2); FETCH c BULK COLLECT INTO x; CLOSE c;
+  x(1).z := 2.5; x(1).m := x(1).m / 4;
+  RAISE NOTICE 'bulk % % %', x(1).z, x(1).n, x(1).m;
+  FOR q IN c(2) LOOP q.z := 2.5; q.n := q.n / 4; RAISE NOTICE 'cursor loop % %', q.z, q.n; END LOOP;
+  FOR q IN (SELECT 0 AS z, id, id AS m FROM nc ORDER BY id) LOOP
+    q.z := 2.5; q.id := 2.5; RAISE NOTICE 'loop % %', q.z, q.id;
+  END LOOP;
+  OPEN u; FETCH u INTO ur; ur.a := 0.5; CLOSE u; RAISE NOTICE 'union %', ur.a;
+  OPEN rc FOR SELECT 0, COUNT(*), 5 FROM nc; FETCH rc INTO rv; CLOSE rc;
+  rv.total := 0.5; RAISE NOTICE 'ref cursor % % %', rv.total, rv.n, rv.id;
+  nc_pk.r.z := 2.5; OPEN nc_pk.pc; RAISE NOTICE 'package %', nc_pk.r.z;
+  FETCH nc_pk.pc INTO nc_pk.r; CLOSE nc_pk.pc; RAISE NOTICE 'package %', nc_pk.r.n;
+  SELECT * INTO nr FROM nc1; nr.len := 1.5; RAISE NOTICE 'select into % %', nr.total, nr.len;
+  UPDATE nc1 SET total = total + 0.1 RETURNING total INTO t; RAISE NOTICE 'returning %', t;
+  FOR q IN 1 .. 2 LOOP RAISE NOTICE 'integer loop %', q; END LOOP;
+END;
+/
+NOTICE:  rowtype 2.5 0.4, 1.5
+NOTICE:  fetch 0 1 1
+NOTICE:  bulk 2.5 2 0.5
+NOTICE:  cursor loop 2.5 0.5
+NOTICE:  loop 2.5 3
+NOTICE:  loop 2.5 3
+NOTICE:  union 0.5
+NOTICE:  ref cursor 0.5 2 5
+NOTICE:  package 2.5
+NOTICE:  package 2
+NOTICE:  select into 0.4 1.5
+NOTICE:  returning 0.5
+NOTICE:  integer loop 1
+NOTICE:  integer loop 2
+-- a comparison with an integer column can use the index
+INSERT INTO nc (id) SELECT LEVEL + 10 FROM dual CONNECT BY LEVEL <= 2000;
+ANALYZE nc;
+CREATE VIEW nc_one AS SELECT COUNT(*) AS n FROM dual;
+EXPLAIN (COSTS OFF) SELECT * FROM nc JOIN nc_one ON nc.id = nc_one.n;
+                             QUERY PLAN                             
+--------------------------------------------------------------------
+ Nested Loop
+   ->  Aggregate
+         ->  Seq Scan on dual
+   ->  Index Scan using nc_pkey on nc
+         Index Cond: (id = number_int8_exact(((count(*))::number)))
+         Filter: ((id)::number = ((count(*))::number))
+(6 rows)
+
+EXPLAIN (COSTS OFF) SELECT * FROM nc WHERE id = (SELECT n FROM nc_one);
+                           QUERY PLAN                           
+----------------------------------------------------------------
+ Index Scan using nc_pkey on nc
+   Index Cond: (id = number_int8_exact((InitPlan expr_1).col1))
+   InitPlan expr_1
+     ->  Aggregate
+           ->  Seq Scan on dual
+(5 rows)
+
+-- a condition on the number of a row can still stop early
+CREATE VIEW nc_rows AS SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS rn FROM nc;
+EXPLAIN (COSTS OFF) SELECT id FROM nc_rows WHERE rn <= 2;
+                              QUERY PLAN                               
+-----------------------------------------------------------------------
+ Subquery Scan on nc_rows
+   Filter: (nc_rows.rn <= '2'::number)
+   ->  WindowAgg
+         Window: w1 AS (ORDER BY nc.id ROWS UNBOUNDED PRECEDING)
+         Run Condition: (row_number() OVER w1 <= '2'::pg_catalog.int8)
+         ->  Index Only Scan using nc_pkey on nc
+(6 rows)
+
+SELECT id, rn FROM nc_rows WHERE rn <= 2 ORDER BY id;
+ id | rn 
+----+----
+  1 | 1
+  2 | 2
+(2 rows)
+
+EXPLAIN (COSTS OFF) SELECT id FROM nc_rows WHERE 2.5 > rn;
+                              QUERY PLAN                               
+-----------------------------------------------------------------------
+ Subquery Scan on nc_rows
+   Filter: ('2.5'::number > nc_rows.rn)
+   ->  WindowAgg
+         Window: w1 AS (ORDER BY nc.id ROWS UNBOUNDED PRECEDING)
+         Run Condition: (row_number() OVER w1 <= '3'::pg_catalog.int8)
+         ->  Index Only Scan using nc_pkey on nc
+(6 rows)
+
+SELECT id, rn FROM nc_rows WHERE 2.5 > rn ORDER BY id;
+ id | rn 
+----+----
+  1 | 1
+  2 | 2
+(2 rows)
+
+SELECT id, rn FROM nc_rows WHERE rn < 2 ORDER BY id;
+ id | rn 
+----+----
+  1 | 1
+(1 row)
+
+SELECT id, rn FROM nc_rows WHERE rn BETWEEN 2 AND 3 ORDER BY id;
+ id | rn 
+----+----
+  2 | 2
+ 11 | 3
+(2 rows)
+
+SELECT COUNT(*) FROM nc_rows WHERE rn = 2.5;
+ count 
+-------
+     0
+(1 row)
+
+SELECT COUNT(*) FROM nc_rows WHERE rn < 1E30;
+ count 
+-------
+  2002
+(1 row)
+
+SELECT COUNT(*) FROM nc_rows WHERE rn > 2000;
+ count 
+-------
+     2
+(1 row)
+
+CREATE VIEW nc_rows2 AS SELECT id, n, RANK() OVER (ORDER BY id DESC) AS r, ROW_NUMBER() OVER (ORDER BY id) AS rn, COUNT(*) OVER () AS c FROM nc;
+EXPLAIN (COSTS OFF) SELECT c, r FROM nc_rows2 WHERE rn <= 3 AND rn > 1 AND r >= 5 ORDER BY r;
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Sort
+   Sort Key: nc_rows2.r
+   ->  Subquery Scan on nc_rows2
+         Filter: ((nc_rows2.rn <= '3'::number) AND (nc_rows2.rn > '1'::number) AND (nc_rows2.r >= '5'::number))
+         ->  WindowAgg
+               Window: w3 AS ()
+               Filter: ((row_number() OVER w2) <= '3'::pg_catalog.int8)
+               ->  WindowAgg
+                     Window: w2 AS (ORDER BY nc.id ROWS UNBOUNDED PRECEDING)
+                     Run Condition: (row_number() OVER w2 <= '3'::pg_catalog.int8)
+                     ->  Sort
+                           Sort Key: nc.id
+                           ->  WindowAgg
+                                 Window: w1 AS (ORDER BY nc.id ROWS UNBOUNDED PRECEDING)
+                                 ->  Index Only Scan Backward using nc_pkey on nc
+(15 rows)
+
+SELECT c, r FROM nc_rows2 WHERE rn <= 3 AND rn > 1 AND r >= 5 ORDER BY r;
+  c   |  r   
+------+------
+ 2002 | 2000
+ 2002 | 2001
+(2 rows)
+
+PREPARE nc_page(NUMBER) AS SELECT id FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS rn FROM nc) WHERE rn <= $1;
+SET plan_cache_mode = force_generic_plan;
+EXPLAIN (COSTS OFF) EXECUTE nc_page(2);
+                               QUERY PLAN                               
+------------------------------------------------------------------------
+ Subquery Scan on unnamed_subquery
+   Filter: ((unnamed_subquery.rn)::number <= $1)
+   ->  WindowAgg
+         Window: w1 AS (ORDER BY nc.id ROWS UNBOUNDED PRECEDING)
+         Run Condition: (row_number() OVER w1 <= number_int8_floor($1))
+         ->  Index Only Scan using nc_pkey on nc
+(6 rows)
+
+EXPLAIN (COSTS OFF, ANALYZE, TIMING OFF, SUMMARY OFF, BUFFERS OFF) EXECUTE nc_page(2);
+                                 QUERY PLAN                                 
+----------------------------------------------------------------------------
+ Subquery Scan on unnamed_subquery (actual rows=2.00 loops=1)
+   Filter: ((unnamed_subquery.rn)::number <= $1)
+   ->  WindowAgg (actual rows=2.00 loops=1)
+         Window: w1 AS (ORDER BY nc.id ROWS UNBOUNDED PRECEDING)
+         Run Condition: (row_number() OVER w1 <= number_int8_floor($1))
+         Storage: Memory  Maximum Storage: 17kB
+         ->  Index Only Scan using nc_pkey on nc (actual rows=3.00 loops=1)
+               Heap Fetches: 4
+               Index Searches: 1
+(9 rows)
+
+RESET plan_cache_mode;
+DEALLOCATE nc_page;
+SET client_min_messages = warning;
+DROP SCHEMA ora_number_columns CASCADE;

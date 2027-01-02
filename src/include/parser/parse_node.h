@@ -262,6 +262,9 @@ struct ParseState
 	bool		p_cursor_expr_ok;	/* CURSOR(SELECT ...) is allowed in the
 									 * select list */
 	bool		p_pg_number_text;	/* see OraIsPostgresNumberText() */
+	bool		p_number_columns;	/* see OraChangeColumnTypes() */
+	Oid			p_replaced_view;	/* ... the view that gets a new query */
+	List	   *p_column_casts; /* ... see OraRememberCasts() */
 	bool		p_hasSubLinks;
 	bool		p_hasModifyingCTE;
 

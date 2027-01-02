@@ -956,3 +956,13 @@ INSERT INTO app.int_int4 VALUES (1, 2, 3);
 RESET ivorysql.integer_types;
 CREATE TABLE app.int_fk (i INTEGER REFERENCES app.int_int4, j int4);
 INSERT INTO app.int_fk VALUES (1, 1);
+
+-- The columns of views are NUMBERs, or integers because of the setting
+CREATE VIEW app.col_number AS SELECT 0 AS total, COUNT(*) AS n, LENGTH('abc') AS len, 2.5 AS d, CAST(1 AS int4) AS i FROM dual;
+CREATE VIEW app.col_number_union AS SELECT j AS a, 1 AS b FROM app.int_fk UNION ALL SELECT 5, 2.5 FROM dual;
+CREATE VIEW app.col_number_on AS SELECT total, n + 1 AS n1, u.a FROM app.col_number, app.col_number_union u;
+CREATE MATERIALIZED VIEW app.col_number_mat AS SELECT 0 AS total, COUNT(*) AS n FROM dual UNION SELECT 1, 2 FROM dual;
+SET ivorysql.integer_types = postgres;
+CREATE VIEW app.col_integer AS SELECT 0 AS total, COUNT(*) AS n, 2.5 AS d FROM dual;
+CREATE VIEW app.col_integer_union AS SELECT j AS a, 1 AS b FROM app.int_fk UNION ALL SELECT 5, 2.5 FROM dual;
+RESET ivorysql.integer_types;

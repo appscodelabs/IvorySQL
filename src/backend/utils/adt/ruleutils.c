@@ -61,6 +61,7 @@
 #include "parser/parse_expr.h"
 #include "parser/parse_func.h"
 #include "parser/parse_oper.h"
+#include "parser/parse_ora_columns.h"
 #include "parser/parse_relation.h"
 #include "parser/parser.h"
 #include "parser/parsetree.h"
@@ -370,7 +371,7 @@ bool		quote_all_identifiers = false;
 static char *deparse_expression_pretty(Node *expr, List *dpcontext,
 									   bool forceprefix, bool showimplicit,
 									   int prettyFlags, int startIndent);
-static char *pg_get_viewdef_worker(Oid viewoid,
+static char *pg_get_viewdef_worker(Oid viewoid, bool columnTypes,
 								   int prettyFlags, int wrapColumn);
 static char *get_inline_trigger_body(Oid funcid, char **newname,
 									 char **oldname);
@@ -434,7 +435,7 @@ static void pop_ancestor_plan(deparse_namespace *dpns,
 static void make_ruledef(StringInfo buf, HeapTuple ruletup, TupleDesc rulettc,
 						 int prettyFlags);
 static void make_viewdef(StringInfo buf, HeapTuple ruletup, TupleDesc rulettc,
-						 int prettyFlags, int wrapColumn);
+						 bool columnTypes, int prettyFlags, int wrapColumn);
 static void get_query_def(Query *query, StringInfo buf, List *parentnamespace,
 						  TupleDesc resultDesc, bool colNamesVisible,
 						  int prettyFlags, int wrapColumn, int startIndent);
@@ -736,7 +737,7 @@ pg_get_viewdef(PG_FUNCTION_ARGS)
 
 	prettyFlags = PRETTYFLAG_INDENT;
 
-	res = pg_get_viewdef_worker(viewoid, prettyFlags, WRAP_COLUMN_DEFAULT);
+	res = pg_get_viewdef_worker(viewoid, true, prettyFlags, WRAP_COLUMN_DEFAULT);
 
 	if (res == NULL)
 		PG_RETURN_NULL();
@@ -756,7 +757,7 @@ pg_get_viewdef_ext(PG_FUNCTION_ARGS)
 
 	prettyFlags = GET_PRETTY_FLAGS(pretty);
 
-	res = pg_get_viewdef_worker(viewoid, prettyFlags, WRAP_COLUMN_DEFAULT);
+	res = pg_get_viewdef_worker(viewoid, true, prettyFlags, WRAP_COLUMN_DEFAULT);
 
 	if (res == NULL)
 		PG_RETURN_NULL();
@@ -776,7 +777,7 @@ pg_get_viewdef_wrap(PG_FUNCTION_ARGS)
 	/* calling this implies we want pretty printing */
 	prettyFlags = GET_PRETTY_FLAGS(true);
 
-	res = pg_get_viewdef_worker(viewoid, prettyFlags, wrap);
+	res = pg_get_viewdef_worker(viewoid, true, prettyFlags, wrap);
 
 	if (res == NULL)
 		PG_RETURN_NULL();
@@ -800,7 +801,7 @@ pg_get_viewdef_name(PG_FUNCTION_ARGS)
 	viewrel = makeRangeVarFromNameList(textToQualifiedNameList(viewname));
 	viewoid = RangeVarGetRelid(viewrel, NoLock, false);
 
-	res = pg_get_viewdef_worker(viewoid, prettyFlags, WRAP_COLUMN_DEFAULT);
+	res = pg_get_viewdef_worker(viewoid, true, prettyFlags, WRAP_COLUMN_DEFAULT);
 
 	if (res == NULL)
 		PG_RETURN_NULL();
@@ -826,7 +827,7 @@ pg_get_viewdef_name_ext(PG_FUNCTION_ARGS)
 	viewrel = makeRangeVarFromNameList(textToQualifiedNameList(viewname));
 	viewoid = RangeVarGetRelid(viewrel, NoLock, false);
 
-	res = pg_get_viewdef_worker(viewoid, prettyFlags, WRAP_COLUMN_DEFAULT);
+	res = pg_get_viewdef_worker(viewoid, true, prettyFlags, WRAP_COLUMN_DEFAULT);
 
 	if (res == NULL)
 		PG_RETURN_NULL();
@@ -835,10 +836,25 @@ pg_get_viewdef_name_ext(PG_FUNCTION_ARGS)
 }
 
 /*
+ * get_viewdef_to_compile
+ *		The definition that an invalid view is compiled from
+ *
+ * The types of its columns follow from those of the tables and functions, which
+ * can be other ones then.
+ */
+char *
+get_viewdef_to_compile(Oid viewoid)
+{
+	return pg_get_viewdef_worker(viewoid, false, PRETTYFLAG_INDENT,
+								 WRAP_COLUMN_DEFAULT);
+}
+
+/*
  * Common code for by-OID and by-name variants of pg_get_viewdef
  */
 static char *
-pg_get_viewdef_worker(Oid viewoid, int prettyFlags, int wrapColumn)
+pg_get_viewdef_worker(Oid viewoid, bool columnTypes, int prettyFlags,
+					  int wrapColumn)
 {
 	Datum		args[2];
 	char		nulls[2];
@@ -905,7 +921,8 @@ pg_get_viewdef_worker(Oid viewoid, int prettyFlags, int wrapColumn)
 		 */
 		ruletup = SPI_tuptable->vals[0];
 		rulettc = SPI_tuptable->tupdesc;
-		make_viewdef(&buf, ruletup, rulettc, prettyFlags, wrapColumn);
+		make_viewdef(&buf, ruletup, rulettc, columnTypes, prettyFlags,
+					 wrapColumn);
 	}
 
 	/*
@@ -6347,7 +6364,7 @@ make_ruledef(StringInfo buf, HeapTuple ruletup, TupleDesc rulettc,
  */
 static void
 make_viewdef(StringInfo buf, HeapTuple ruletup, TupleDesc rulettc,
-			 int prettyFlags, int wrapColumn)
+			 bool columnTypes, int prettyFlags, int wrapColumn)
 {
 	Query	   *query;
 	char		ev_type;
@@ -6405,6 +6422,7 @@ make_viewdef(StringInfo buf, HeapTuple ruletup, TupleDesc rulettc,
 
 	ev_relation = table_open(ev_class, AccessShareLock);
 
+	OraWriteColumnTypes(query, !columnTypes);
 	get_query_def(query, buf, NIL, RelationGetDescr(ev_relation), true,
 				  prettyFlags, wrapColumn, 0);
 	appendStringInfoChar(buf, ';');

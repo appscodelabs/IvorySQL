@@ -33,6 +33,7 @@
 #include "nodes/makefuncs.h"
 #include "parser/parse_param.h"
 #include "parser/parse_coerce.h"
+#include "parser/parse_ora_columns.h"
 #include "parser/parse_type.h"
 #include "plisql.h"
 #include "pl_subproc_function.h"
@@ -1858,6 +1859,7 @@ plisql_parser_setup(struct ParseState *pstate, PLiSQL_expr * expr)
 	pstate->p_pre_indirection_hook = plisql_pre_indirection;
 	pstate->p_nested_table_hook = plisql_is_nested_table;
 	pstate->p_plisql_expr = (expr->parseMode != RAW_PARSE_DEFAULT);
+	pstate->p_number_columns = expr->defines_number_columns;
 
 	if (expr != NULL && expr->func != NULL && expr->func->cur_estate != NULL)
 		expr->coll_param_base = expr->func->cur_estate->ndatums;

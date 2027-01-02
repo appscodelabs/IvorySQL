@@ -79,6 +79,8 @@ extern void generate_partitionwise_join_paths(PlannerInfo *root,
  * indxpath.c
  *	  routines to generate index paths
  */
+extern Expr *OraIntegerComparison(PlannerInfo *root, OpExpr *clause, int argno,
+								  Node *integer, Oid opfamily, Oid type);
 extern void create_index_paths(PlannerInfo *root, RelOptInfo *rel);
 extern bool relation_has_unique_index_for(PlannerInfo *root, RelOptInfo *rel,
 										  List *restrictlist,

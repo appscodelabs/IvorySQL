@@ -12169,7 +12169,10 @@ dynamic_library_path = '/usr/local/lib/postgresql:$libdir'
         <type>SMALLINT</type> are names of <type>NUMBER(38,0)</type>, see
         <xref linkend="ivorysql-ora-float"/>, and the sum, the difference and the
         product of two integers in SQL are of type <type>NUMBER</type>, see
-        <xref linkend="ivorysql-ora-integer-arithmetic"/>.
+        <xref linkend="ivorysql-ora-integer-arithmetic"/>.  So are the columns
+        that <command>CREATE TABLE AS</command>, a view or a cursor defines with an
+        expression, such as <literal>0 AS total</literal>, see
+        <xref linkend="ivorysql-ora-result-columns"/>.
        </para>
        <para>
         With <literal>postgres</literal>, <type>INTEGER</type> and

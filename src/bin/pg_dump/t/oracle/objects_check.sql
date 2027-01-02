@@ -395,3 +395,13 @@ SELECT app.int_int4_o(2147483647).f(1) FROM dual;
 SELECT app.int_int4_l(1, 2147483648) FROM dual;
 \d app.int_fk
 INSERT INTO app.int_fk VALUES (2, 1);
+
+\d+ app.col_number
+\d+ app.col_number_union
+\d+ app.col_number_on
+\d+ app.col_number_mat
+\d+ app.col_integer
+\d+ app.col_integer_union
+SELECT * FROM app.col_number_on ORDER BY a;
+SELECT * FROM app.col_number_mat ORDER BY total;
+REFRESH MATERIALIZED VIEW app.col_number_mat;

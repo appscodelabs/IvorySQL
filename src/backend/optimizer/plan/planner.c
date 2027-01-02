@@ -5580,6 +5580,11 @@ create_one_window_path(PlannerInfo *root,
 									   InvalidOid,
 									   wfuncrc->inputcollid);
 
+				/* See ora_push_window_number_qual() for why it's there twice */
+				if (compatible_db == ORA_PARSER &&
+					list_member(runcondition, opexpr))
+					continue;
+
 				runcondition = lappend(runcondition, opexpr);
 
 				if (!topwindow)

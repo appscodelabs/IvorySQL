@@ -391,13 +391,13 @@ SELECT pg_get_viewdef('ia_old');
 RESET ivorysql.integer_types;
 SET ivorysql.integer_types = oracle;
 SELECT pg_get_viewdef('ia_old');
-               pg_get_viewdef                
----------------------------------------------
-  SELECT (id OPERATOR(pg_catalog.+) 1) AS a,+
-     (OPERATOR(pg_catalog.-) id) AS b,      +
-     (id OPERATOR(pg_catalog.-) b) AS c,    +
-     (id OPERATOR(pg_catalog.*) 2) AS d,    +
-     pg_catalog.abs(id) AS e                +
+                         pg_get_viewdef                         
+----------------------------------------------------------------
+  SELECT ((id OPERATOR(pg_catalog.+) 1))::pg_catalog.int4 AS a,+
+     ((OPERATOR(pg_catalog.-) id))::pg_catalog.int4 AS b,      +
+     ((id OPERATOR(pg_catalog.-) b))::pg_catalog.int8 AS c,    +
+     ((id OPERATOR(pg_catalog.*) 2))::pg_catalog.int4 AS d,    +
+     (pg_catalog.abs(id))::pg_catalog.int4 AS e                +
     FROM ia;
 (1 row)
 

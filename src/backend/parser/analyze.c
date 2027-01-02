@@ -52,6 +52,7 @@
 #include "parser/parse_ora_pivot.h"
 #include "parser/parse_ora_view.h"
 #include "parser/parse_oper.h"
+#include "parser/parse_ora_columns.h"
 #include "parser/parse_param.h"
 #include "parser/parse_relation.h"
 #include "parser/parse_target.h"
@@ -177,6 +178,40 @@ parse_analyze_fixedparams(RawStmt *parseTree, const char *sourceText,
 		setup_parse_fixed_parameters(pstate, paramTypes, numParams);
 
 	pstate->p_queryEnv = queryEnv;
+
+	query = transformTopLevelStmt(pstate, parseTree);
+
+	if (IsQueryIdEnabled())
+		jstate = JumbleQuery(query);
+
+	if (post_parse_analyze_hook)
+		(*post_parse_analyze_hook) (pstate, query, jstate);
+
+	free_parsestate(pstate);
+
+	pgstat_report_query_id(query->queryId, false);
+
+	return query;
+}
+
+/*
+ * parse_analyze_view
+ *
+ * This variant is for the query of a view.  In Oracle mode it also decides on
+ * the types of the columns; replacedView is the view that gets a new query, or
+ * InvalidOid.
+ */
+Query *
+parse_analyze_view(RawStmt *parseTree, const char *sourceText, Oid replacedView)
+{
+	ParseState *pstate = make_parsestate(NULL);
+	Query	   *query;
+	JumbleState *jstate = NULL;
+
+	pstate->p_sourcetext = sourceText;
+	pstate->p_number_columns = OraDefinesNumberColumns() ||
+		(compatible_db == ORA_PARSER && OidIsValid(replacedView));
+	pstate->p_replaced_view = replacedView;
 
 	query = transformTopLevelStmt(pstate, parseTree);
 
@@ -2171,6 +2206,8 @@ transformSelectStmt(ParseState *pstate, SelectStmt *stmt,
 	else
 		qry->targetList = transformTargetList(pstate, stmt->targetList,
 											  EXPR_KIND_SELECT_TARGET);
+	if (compatible_db == ORA_PARSER)
+		OraRememberCasts(pstate, qry, stmt->targetList);
 
 	/*
 	 * If we're within a PLAssignStmt, do further transformation of the
@@ -2271,6 +2308,10 @@ transformSelectStmt(ParseState *pstate, SelectStmt *stmt,
 	/* resolve any still-unresolved output columns as being type text */
 	if (pstate->p_resolve_unknowns)
 		resolveTargetListUnknowns(pstate, qry->targetList);
+
+	/* in Oracle mode, the columns of a new table or view are NUMBERs */
+	if (pstate->p_number_columns)
+		OraChangeColumnTypes(pstate, qry);
 
 	qry->rtable = pstate->p_rtable;
 	qry->rteperminfos = pstate->p_rteperminfos;
@@ -3073,6 +3114,12 @@ constructSetOpTargetlist(ParseState *pstate, SetOperationStmt *op,
 										context,
 										&bestexpr);
 		bestlocation = exprLocation(bestexpr);
+
+		/* the outermost one can define the columns of a table or view */
+		if (targetlist == NULL && pstate->p_number_columns)
+			rescoltype = OraSetOperationColumnType(pstate, op,
+												   foreach_current_index(ltl) + 1,
+												   rescoltype);
 
 		/*
 		 * Verify the coercions are actually possible.  If not, we'd fail
@@ -4647,6 +4694,7 @@ transformCreateTableAsStmt(ParseState *pstate, CreateTableAsStmt *stmt)
 
 	/* transform contained query, not allowing SELECT INTO */
 	pstate->p_cursor_expr_ok = false;
+	pstate->p_number_columns = OraDefinesNumberColumns();
 	query = transformStmt(pstate, stmt->query);
 	stmt->query = (Node *) query;
 	truncateExpressionNames(query->targetList);

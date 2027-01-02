@@ -343,6 +343,13 @@ typedef struct PLiSQL_expr
 	bool		target_is_local;	/* is it within nearest exception block? */
 
 	/*
+	 * Is this the query of a cursor or loop, whose columns are NUMBERs?  See
+	 * parse_ora_columns.c.  This is decided when the routine is compiled, since
+	 * the records get their types then.
+	 */
+	bool		defines_number_columns;
+
+	/*
 	 * The collection types of what the result columns are assigned to, with
 	 * NULL for anything else, or NIL if there is no collection among them
 	 */

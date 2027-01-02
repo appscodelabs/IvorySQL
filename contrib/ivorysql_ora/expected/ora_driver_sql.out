@@ -129,11 +129,11 @@ SELECT deptno FROM drv_dept WHERE deptno IN (SELECT UNIQUE deptno FROM drv_emp)
 CREATE VIEW drv_unique AS SELECT UNIQUE deptno, (SELECT COUNT(UNIQUE sal) FROM drv_emp) AS n
   FROM drv_emp;
 SELECT definition FROM pg_views WHERE viewname = 'drv_unique';
-                     definition                      
------------------------------------------------------
-  SELECT DISTINCT deptno,                           +
-     ( SELECT count(DISTINCT drv_emp_1.sal) AS count+
-            FROM drv_emp drv_emp_1) AS n            +
+                      definition                      
+------------------------------------------------------
+  SELECT DISTINCT deptno,                            +
+     (( SELECT count(DISTINCT drv_emp_1.sal) AS count+
+            FROM drv_emp drv_emp_1))::number AS n    +
     FROM drv_emp;
 (1 row)
 

@@ -5307,6 +5307,61 @@ SELECT 100000 * 100000, LENGTH('abc') * 1000000000 FROM dual;
   </para>
  </sect2>
 
+ <sect2 id="ivorysql-ora-result-columns">
+  <title>Columns of New Tables, Views and Cursors</title>
+
+  <para>
+   Literals such as <literal>0</literal>, <function>COUNT</function>,
+   <function>LENGTH</function>, <literal>ROWNUM</literal> and others give
+   integers, which makes no difference in most queries.  Where a query defines
+   columns, something else can be stored in them later.  So these columns are of
+   type <type>NUMBER</type>, as in <productname>Oracle</productname>:
+<programlisting>
+CREATE TABLE sums AS SELECT 0 AS total, COUNT(*) AS n FROM emp;
+UPDATE sums SET total = 2.5;
+</programlisting>
+   This applies to <command>CREATE TABLE AS</command>, materialized and ordinary
+   views, and in PL/iSQL to cursors, with their <literal>%ROWTYPE</literal>, and
+   to the record of a loop over a query.
+  </para>
+
+  <itemizedlist>
+   <listitem>
+    <para>
+     Columns of tables and views keep their types, also through subqueries.  So do
+     casts: <literal>CAST(0 AS int4)</literal> and <literal>0::int4</literal> are
+     an <type>int4</type>.  Expressions of type <type>numeric</type> become
+     <type>NUMBER</type>.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     The definition of a view shows the conversion, for example
+     <literal>(count(*))::number</literal>.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <command>CREATE OR REPLACE VIEW</command> doesn't change the type of a column
+     that is an integer already, for example because the view was created with an
+     older version.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     The result of a query that a client executes is not changed.
+     <literal>CREATE TABLE ... AS EXECUTE</literal> uses the types of such a
+     result.
+    </para>
+   </listitem>
+  </itemizedlist>
+
+  <para>
+   With <xref linkend="guc-ivorysql-integer-types"/> = <literal>postgres</literal>
+   all these columns are integers.
+  </para>
+ </sect2>
+
  <sect2 id="ivorysql-ora-aggregates">
   <title>Aggregate and Analytic Functions</title>
 

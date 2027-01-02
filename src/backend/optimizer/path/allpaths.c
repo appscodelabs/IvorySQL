@@ -20,9 +20,12 @@
 
 #include "access/sysattr.h"
 #include "access/tsmapi.h"
+#include "catalog/pg_am.h"
 #include "catalog/pg_class.h"
 #include "catalog/pg_operator.h"
 #include "catalog/pg_proc.h"
+#include "catalog/pg_type.h"
+#include "commands/defrem.h"
 #include "foreign/fdwapi.h"
 #include "miscadmin.h"
 #include "nodes/makefuncs.h"
@@ -43,6 +46,7 @@
 #include "optimizer/prep.h"
 #include "optimizer/tlist.h"
 #include "parser/parse_clause.h"
+#include "parser/parse_ora_args.h"
 #include "parser/parsetree.h"
 #include "partitioning/partbounds.h"
 #include "port/pg_bitutils.h"
@@ -2621,6 +2625,75 @@ find_window_run_conditions(Query *subquery, AttrNumber attno,
 }
 
 /*
+ * ora_push_window_number_qual
+ *		The same for a comparison of NUMBERs, one of which was an integer
+ *
+ * In Oracle mode, the number of a row in a view is a NUMBER, and so is the
+ * number that an application compares it with.  The result of the window function
+ * is a bigint nevertheless.  The original clause has to be checked in any case,
+ * see OraIntegerComparison().
+ */
+static void
+ora_push_window_number_qual(Query *subquery, OpExpr *opexpr,
+							Bitmapset **run_cond_attrs)
+{
+	Oid			opclass;
+
+	if (exprType(linitial(opexpr->args)) != NUMBEROID ||
+		exprType(lsecond(opexpr->args)) != NUMBEROID)
+		return;
+	opclass = GetDefaultOpClass(INT8OID, BTREE_AM_OID);
+
+	for (int i = 0; i < 2; i++)
+	{
+		Node	   *var = list_nth(opexpr->args, i);
+		bool		converted = !IsA(var, Var);
+		TargetEntry *tle;
+		Node	   *wfunc;
+		Expr	   *clause;
+		bool		keep_original;
+
+		if (converted)
+			var = OraNumberToInteger(var);
+		if (var == NULL || !IsA(var, Var) || ((Var *) var)->varattno <= 0)
+			continue;
+		tle = list_nth(subquery->targetList, ((Var *) var)->varattno - 1);
+		wfunc = (Node *) tle->expr;
+		if (!converted)
+			wfunc = OraNumberToInteger(wfunc);
+		if (wfunc == NULL || !IsA(wfunc, WindowFunc) || exprType(wfunc) != INT8OID)
+			continue;
+
+		clause = OraIntegerComparison(NULL, opexpr, i, wfunc,
+									  get_opclass_family(opclass), INT8OID);
+		if (clause == NULL ||
+			!find_window_run_conditions(subquery, tle->resno, (WindowFunc *) wfunc,
+										(OpExpr *) clause, true, &keep_original,
+										run_cond_attrs))
+			continue;
+
+		/*
+		 * The executor checks the condition with the output of the WindowAgg,
+		 * which has to include the result of the function itself then.  It is the
+		 * same node, so that another condition applies to both.
+		 */
+		if (!converted)
+		{
+			bool		found = false;
+
+			foreach_node(TargetEntry, other, subquery->targetList)
+				found = found || (Node *) other->expr == wfunc;
+			if (!found)
+				subquery->targetList = lappend(subquery->targetList,
+											   makeTargetEntry((Expr *) wfunc,
+															   list_length(subquery->targetList) + 1,
+															   NULL, true));
+		}
+		return;
+	}
+}
+
+/*
  * check_and_push_window_quals
  *		Check if 'clause' is a qual that can be pushed into a WindowFunc
  *		as a 'runCondition' qual.  These, when present, allow some unnecessary
@@ -2691,6 +2764,9 @@ check_and_push_window_quals(Query *subquery, Node *clause,
 									   false, &keep_original, run_cond_attrs))
 			return keep_original;
 	}
+
+	/* The result can have been converted to a NUMBER, or is compared with one */
+	ora_push_window_number_qual(subquery, opexpr, run_cond_attrs);
 
 	return true;
 }

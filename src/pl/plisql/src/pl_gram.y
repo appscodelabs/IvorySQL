@@ -22,6 +22,7 @@
 #include "catalog/pg_type.h"
 #include "nodes/nodeFuncs.h"
 #include "parser/parser.h"
+#include "parser/parse_ora_columns.h"
 #include "parser/parse_type.h"
 #include "oracle_parser/ora_scanner.h"
 #include "parser/scansup.h"
@@ -2832,6 +2833,8 @@ for_control		: for_variable K_IN
 								}
 
 								new->query = expr1;
+								expr1->defines_number_columns =
+									$1.row != NULL && OraDefinesNumberColumns();
 								$$ = (PLiSQL_stmt *) new;
 							}
 						}
@@ -4315,6 +4318,7 @@ declare_explicit_cursor(const char *name, int lineno, PLiSQL_datum *args,
 	type = plisql_build_datatype(REFCURSOROID, -1, InvalidOid, NULL);
 	cursor = (PLiSQL_var *) plisql_build_variable(name, lineno, type, true);
 	cursor->cursor_explicit_expr = query;
+	query->defines_number_columns = OraDefinesNumberColumns();
 	cursor->cursor_explicit_argrow = args == NULL ? -1 : args->dno;
 	cursor->cursor_options = CURSOR_OPT_FAST_PLAN | options;
 	/* A package-level cursor's arguments belong to the package namespace. */

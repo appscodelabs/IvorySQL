@@ -3129,6 +3129,75 @@ match_integer_index_to_number(Node *operand, int indexcol, IndexOptInfo *index)
 }
 
 /*
+ * OraIntegerComparison
+ *		Turn a comparison of a converted integer with a NUMBER into one of integers
+ *
+ * "integer" is the expression whose value was converted to the argument number
+ * "argno" (0 or 1) of the clause, "type" its type, and "opfamily" has the
+ * operators to use.  The functions in number.c of ivorysql_ora return the end of
+ * the range for numbers beyond it, so the clause still has to be checked.
+ * Returns "integer" on the left side of the new clause, or NULL.
+ */
+Expr *
+OraIntegerComparison(PlannerInfo *root, OpExpr *clause, int argno,
+					 Node *integer, Oid opfamily, Oid type)
+{
+	Node	   *value = list_nth(clause->args, 1 - argno);
+	Oid			argtype = NUMBEROID;
+	Oid			opclass;
+	Oid			opno;
+	Oid			funcid;
+	int			strategy;
+	char	   *convert;
+	Expr	   *expr;
+
+	/* Which comparison of NUMBERs is it? */
+	opclass = GetDefaultOpClass(NUMBEROID, BTREE_AM_OID);
+	if (!OidIsValid(opclass))
+		return NULL;
+	opno = argno == 0 ? clause->opno : get_commutator(clause->opno);
+	if (!OidIsValid(opno))
+		return NULL;
+	strategy = get_op_opfamily_strategy(opno, get_opclass_family(opclass));
+	switch (strategy)
+	{
+		case BTLessStrategyNumber:
+			strategy = BTLessEqualStrategyNumber;
+			convert = "number_int8_ceil";
+			break;
+		case BTLessEqualStrategyNumber:
+			convert = "number_int8_floor";
+			break;
+		case BTEqualStrategyNumber:
+			convert = "number_int8_exact";
+			break;
+		case BTGreaterEqualStrategyNumber:
+			convert = "number_int8_ceil";
+			break;
+		case BTGreaterStrategyNumber:
+			strategy = BTGreaterEqualStrategyNumber;
+			convert = "number_int8_floor";
+			break;
+		default:
+			return NULL;
+	}
+
+	opno = get_opfamily_member_for_cmptype(opfamily, type, INT8OID, strategy);
+	funcid = LookupFuncName(list_make2(makeString("sys"), makeString(convert)),
+							1, &argtype, true);
+	if (!OidIsValid(opno) || !OidIsValid(funcid))
+		return NULL;
+
+	expr = (Expr *) makeFuncExpr(funcid, INT8OID, list_make1(copyObject(value)),
+								 InvalidOid, InvalidOid, COERCE_EXPLICIT_CALL);
+	expr = (Expr *) eval_const_expressions(root, (Node *) expr);
+	expr = make_opclause(opno, BOOLOID, false, (Expr *) integer, expr,
+						 InvalidOid, InvalidOid);
+	set_opfuncid((OpExpr *) expr);
+	return expr;
+}
+
+/*
  * match_number_opclause_to_indexcol()
  *	  Use an index on integers for a comparison of NUMBERs.
  *
@@ -3145,9 +3214,6 @@ match_number_opclause_to_indexcol(PlannerInfo *root, RestrictInfo *rinfo,
 								  int indexcol, IndexOptInfo *index)
 {
 	OpExpr	   *clause = (OpExpr *) rinfo->clause;
-	Oid			argtype = NUMBEROID;
-	Oid			opclass;
-	int			strategy;
 
 	if (exprType(linitial(clause->args)) != NUMBEROID ||
 		exprType(lsecond(clause->args)) != NUMBEROID)
@@ -3157,10 +3223,6 @@ match_number_opclause_to_indexcol(PlannerInfo *root, RestrictInfo *rinfo,
 	{
 		Node	   *value = list_nth(clause->args, 1 - i);
 		Node	   *integer;
-		char	   *convert;
-		Oid			funcid;
-		Oid			opno;
-		Oid			type;
 		Expr	   *expr;
 		IndexClause *iclause;
 
@@ -3173,54 +3235,11 @@ match_number_opclause_to_indexcol(PlannerInfo *root, RestrictInfo *rinfo,
 		if (integer == NULL)
 			continue;
 
-		/* Which comparison of NUMBERs is it? */
-		opclass = GetDefaultOpClass(NUMBEROID, BTREE_AM_OID);
-		if (!OidIsValid(opclass))
+		expr = OraIntegerComparison(root, clause, i, integer,
+									index->opfamily[indexcol],
+									index->opcintype[indexcol]);
+		if (expr == NULL)
 			return NULL;
-		opno = i == 0 ? clause->opno : get_commutator(clause->opno);
-		if (!OidIsValid(opno))
-			return NULL;
-		strategy = get_op_opfamily_strategy(opno, get_opclass_family(opclass));
-		switch (strategy)
-		{
-			case BTLessStrategyNumber:
-				strategy = BTLessEqualStrategyNumber;
-				convert = "number_int8_ceil";
-				break;
-			case BTLessEqualStrategyNumber:
-				convert = "number_int8_floor";
-				break;
-			case BTEqualStrategyNumber:
-				convert = "number_int8_exact";
-				break;
-			case BTGreaterEqualStrategyNumber:
-				convert = "number_int8_ceil";
-				break;
-			case BTGreaterStrategyNumber:
-				strategy = BTGreaterEqualStrategyNumber;
-				convert = "number_int8_floor";
-				break;
-			default:
-				return NULL;
-		}
-
-		type = index->opcintype[indexcol];
-		opno = get_opfamily_member_for_cmptype(index->opfamily[indexcol],
-											   type, INT8OID, strategy);
-		funcid = LookupFuncName(list_make2(makeString("sys"),
-										   makeString(convert)),
-								1, &argtype, true);
-		if (!OidIsValid(opno) || !OidIsValid(funcid))
-			return NULL;
-
-		expr = (Expr *) makeFuncExpr(funcid, INT8OID,
-									 list_make1(copyObject(value)),
-									 InvalidOid, InvalidOid,
-									 COERCE_EXPLICIT_CALL);
-		expr = (Expr *) eval_const_expressions(root, (Node *) expr);
-		expr = make_opclause(opno, BOOLOID, false, (Expr *) integer, expr,
-							 InvalidOid, InvalidOid);
-		set_opfuncid((OpExpr *) expr);
 
 		iclause = makeNode(IndexClause);
 		iclause->rinfo = rinfo;

@@ -64,6 +64,7 @@
 #include "utils/ora_compatible.h"
 #include "utils/ora_errnum.h"
 #include "utils/rel.h"
+#include "utils/ruleutils.h"
 #include "utils/regproc.h"
 #include "utils/resowner.h"
 #include "utils/snapmgr.h"
@@ -576,6 +577,18 @@ DefineView(ViewStmt *stmt, const char *queryString,
 	bool		compile_failed = false;
 	ObjectAddress address;
 	ObjectAddress temp_object;
+	Oid			replaced = InvalidOid;
+
+	/* Columns that exist already can keep their types */
+	if (stmt->replace && compatible_db == ORA_PARSER)
+	{
+		RangeVar   *name = copyObject(stmt->view);
+
+		replaced = get_relname_relid(name->relname,
+									 RangeVarGetCreationNamespace(name));
+		if (OidIsValid(replaced) && get_rel_relkind(replaced) != RELKIND_VIEW)
+			replaced = InvalidOid;
+	}
 
 	/*
 	 * Run parse analysis to convert the raw parse tree to a Query.  Note this
@@ -590,7 +603,7 @@ DefineView(ViewStmt *stmt, const char *queryString,
 	{
 		if (stmt->aliases == NIL)
 			checkExpressionAliases(stmt->query, queryString);
-		viewParse = parse_analyze_fixedparams(rawstmt, queryString, NULL, 0, NULL);
+		viewParse = parse_analyze_view(rawstmt, queryString, replaced);
 		truncateExpressionNames(viewParse->targetList);
 	}
 	PG_CATCH();
@@ -1144,7 +1157,7 @@ compile_force_view_internal(ViewStmt *stmt, const char *queryString, Oid viewoid
 
 	if (stmt->aliases == NIL)
 		checkExpressionAliases(stmt->query, queryString);
-	viewParse = parse_analyze_fixedparams(rawstmt, queryString, NULL, 0, NULL);
+	viewParse = parse_analyze_view(rawstmt, queryString, viewoid);
 	truncateExpressionNames(viewParse->targetList);
 
 	/*
@@ -2405,7 +2418,7 @@ make_view_invalid(Oid viewid)
 	PG_TRY();
 	{
 		no_view_compilation = true;
-		viewdef = DirectFunctionCall1(pg_get_viewdef, ObjectIdGetDatum(viewid));
+		viewdef = CStringGetTextDatum(get_viewdef_to_compile(viewid));
 	}
 	PG_FINALLY();
 	{

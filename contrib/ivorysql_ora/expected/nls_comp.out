@@ -523,14 +523,14 @@ CREATE MATERIALIZED VIEW regress_comp_mv AS SELECT COUNT(*) AS n0 FROM regress_c
 SELECT n0 FROM regress_comp_mv;
  n0 
 ----
-  0
+ 0
 (1 row)
 
 REFRESH MATERIALIZED VIEW regress_comp_mv;
 SELECT n0 FROM regress_comp_mv;
  n0 
 ----
-  0
+ 0
 (1 row)
 
 -- a view has the setting of the session that uses it, and nothing of it is stored

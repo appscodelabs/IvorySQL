@@ -337,23 +337,23 @@ SELECT REGEXP_LIKE('A' COLLATE pg_catalog."C", 'a') AS f, 'A' ~ 'a' AS f, 'A' ~ 
 
 CREATE VIEW regress_regexp_v AS SELECT REGEXP_COUNT('aA', 'a', 1) AS n FROM dual;
 SELECT pg_get_viewdef('regress_regexp_v') AS def FROM dual;
-                         def                         
------------------------------------------------------
-  SELECT regexp_count('aA'::text, 'a'::text, 1) AS n+
+                              def                              
+---------------------------------------------------------------
+  SELECT (regexp_count('aA'::text, 'a'::text, 1))::number AS n+
     FROM dual;
 (1 row)
 
 SELECT n AS n2 FROM regress_regexp_v;
  n2 
 ----
-  2
+ 2
 (1 row)
 
 ALTER SESSION SET NLS_SORT = BINARY NLS_COMP = BINARY;
 SELECT n AS n1 FROM regress_regexp_v;
  n1 
 ----
-  1
+ 1
 (1 row)
 
 -- a range of characters that the sorts don't order

@@ -238,19 +238,19 @@ SELECT to_char(to_date('2026-03-01', 'yyyy-mm-dd') + 1/24, 'hh24:mi:ss'), to_cha
 -- a stored expression keeps its operator, and is shown so that it can be restored
 CREATE VIEW div_v AS SELECT i/2 AS h, i OPERATOR(pg_catalog./) 2 AS p FROM div_t ORDER BY i LIMIT 5/2;
 SELECT * FROM div_v;
-  h   |          p          
-------+---------------------
- -3.5 | -3.5000000000000000
- 3.5  |  3.5000000000000000
+  h   |  p   
+------+------
+ -3.5 | -3.5
+ 3.5  | 3.5
 (2 rows)
 
 SELECT pg_get_viewdef('div_v'::regclass);
-                                  pg_get_viewdef                                   
------------------------------------------------------------------------------------
-  SELECT (i / (2)::number) AS h,                                                  +
-     ((i)::pg_catalog.numeric OPERATOR(pg_catalog./) (2)::pg_catalog.numeric) AS p+
-    FROM div_t                                                                    +
-   ORDER BY i                                                                     +
+                                       pg_get_viewdef                                        
+---------------------------------------------------------------------------------------------
+  SELECT (i / (2)::number) AS h,                                                            +
+     (((i)::pg_catalog.numeric OPERATOR(pg_catalog./) (2)::pg_catalog.numeric))::number AS p+
+    FROM div_t                                                                              +
+   ORDER BY i                                                                               +
   LIMIT trunc(((5 / 2))::pg_catalog.numeric);
 (1 row)
 

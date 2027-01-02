@@ -362,7 +362,7 @@ pg_get_viewdef
     (ora_raw_to_char((r)::bytea) ~~ 'A%'::text) AS li,
     (ora_char_to_raw((v)::text))::raw(4) AS cv,
     COALESCE(r, ('\x11'::bytea)::raw) AS n,
-    length(ora_raw_to_char((r)::bytea)) AS len,
+    (length(ora_raw_to_char((r)::bytea)))::number AS len,
     (((r)::bytea || (r)::bytea))::raw AS rr,
     (max((r)::bytea) OVER ())::raw AS m
    FROM rx

@@ -466,6 +466,17 @@
 -NOTICE: table "concur_reindex_tab4" has no indexes that can be reindexed concurrently
 === create_view
 @@
+-i|integer||||plain|
+-num|pg_catalog.numeric||||main|
++i|number||||main|
++num|number||||main|
+@@
+-c|pg_catalog.numeric||||main|
++c|number||||main|
+@@
+-c,
++c AS c,
+@@
 -SELECT tt2.b,
 -tt3.c,
 +SELECT b,
@@ -1177,11 +1188,43 @@
 +c1p|number||||main|
 === matview
 @@
+-totamt|pg_catalog.numeric||||main||
++totamt|number||||main||
+@@
+-totamt|pg_catalog.numeric||||main||
++totamt|number||||main||
+@@
+-grandtot|pg_catalog.numeric||||main||
++grandtot|number||||main||
+@@
+-grandtot|pg_catalog.numeric||||main||
++grandtot|number||||main||
+@@
+-grandtot|pg_catalog.numeric||||main||
++grandtot|number||||main||
+@@
+-"mvtest_tvmm_expr" UNIQUE, btree grandtot > 0::pg_catalog.numeric
+-"mvtest_tvmm_pred" UNIQUE, btree grandtot WHERE grandtot < 0::pg_catalog.numeric
++"mvtest_tvmm_expr" UNIQUE, btree grandtot > 0
++"mvtest_tvmm_pred" UNIQUE, btree grandtot WHERE grandtot < 0
+@@
+-totamt|pg_catalog.numeric||||main||
++totamt|number||||main||
+@@
+-moo|integer||||plain|
 -?column?|integer||||plain|
++moo|number||||main|
 +?column?|number||||main|
 @@
+-moo|integer||||plain||
 -?column?|integer||||plain||
++moo|number||||main||
 +?column?|number||||main||
+@@
+-i|integer||||plain||
+-num|pg_catalog.numeric||||main||
++i|number||||main||
++num|number||||main||
 === rowsecurity
 @@
 -NOTICE: SELECT USING on rls_test_tgt.1,"tgt a","TGT A"
@@ -1476,6 +1519,10 @@
 +ERROR: cannot compare dissimilar column types number and integer at record column 1
 === rules
 @@
++
+@@
++
+@@
 +ERROR: column "id" has a type conflict
 +DETAIL: integer versus integer
 @@
@@ -1533,6 +1580,28 @@
 -drop cascades to table test_3
 -drop cascades to view id_ordered
 +NOTICE: drop cascades to view id_ordered
+@@
+-SELECT column1,
++SELECT column1 AS column1,
+@@
+-column2
++column2 AS column2
+@@
+-x|integer||||plain|
+-column2|integer||||plain|
++x|number||||main|
++column2|number||||main|
+@@
+-column2
++column2 AS column2
+@@
+-x|integer||||plain|
+-w|integer||||plain|
++x|number||||main|
++w|number||||main|
+@@
+-w
++w AS w
 === psql
 @@
 -tableam_display|mat_view_heap_psql|materialized view|regress_display_role|permanent|heap_psql|0 bytes|
@@ -2211,6 +2280,10 @@
 +ERROR: cannot cast type number to int8alias1
 +LINE 3: join ec1 p on p.f1::int8 = m.ff + n.ff::int8alias1;
 +^
+=== sqljson
+@@
+-SELECT a
++SELECT a AS a
 === sqljson_queryfuncs
 @@
 -
@@ -2315,6 +2388,9 @@
 +LINE 1: SELECT a, a::bool FROM JSON_TABLEjsonb '{"a":1}', '$' COLUM...
 +^
 @@
+-SELECT id,
++SELECT id AS id,
+@@
 -a
 ---
 -0
@@ -2389,6 +2465,13 @@
 @@
 -regression|public|things|integer|||||||||32|2|0|||||regression|pg_catalog|int4|||||1
 +regression|public|things|USER-DEFINED|||||||||38|10|0|||||regression|sys|number|||||1
+=== rangefuncs
+@@
+-SELECT v.n,
++SELECT v.n AS n,
+@@
+-SELECT v.n,
++SELECT v.n AS n,
 === truncate
 @@
 -pktb|pkval|fktb|fkval
@@ -2581,6 +2664,11 @@
 @@
 -ERROR: function dfuncinteger does not exist
 +ERROR: function dfuncnumber does not exist
+@@
+-c3|pg_catalog.int8||||plain|
+-c4|pg_catalog.int8||||plain|
++c3|number||||main|
++c4|number||||main|
 === rowtypes
 @@
 -ERROR: column "f1" is of type integer but expression is of type compos
@@ -3162,6 +3250,10 @@
 +1|2|arc 1 -> 2
 @@
 +2|3|arc 2 -> 3
+=== xml
+@@
+-"xmltable"._id,
++"xmltable"._id AS _id,
 === rowtypes_alter
 @@
 -ERROR: row type of datum tuple was altered after the datum's creation
@@ -3862,6 +3954,9 @@
 @@
 -Filter: key1 = N AND key2 = number_int8_exact$N
 +Filter: key1 = 'N' AND key2 = $N
+@@
+-Output: N
++Output: 'N'
 === predicate
 @@
 -
@@ -3996,6 +4091,11 @@
 +p1|number||||main|
 +p2|number||||main|
 @@
+-p5|integer||||plain|
+-n|pg_catalog.int8||||plain|
++p5|number||||main|
++n|number||||main|
+@@
 -a|integer||||plain|
 -b|integer||||plain|
 -c|integer||||plain|
@@ -4117,7 +4217,7 @@
 +DETAIL: Failing row contains 0.4, 5.
 @@
 -int|6|6|6|8|6|6|6|bcdef|2.50|2.5|2024-01-02
-+int|5|5|5|8|5|5|5|bcdef|2.50|2.5|2024-01-02
++int|5|5|5|8|5|5|5|bcdef|2.5|2.5|2024-01-02
 @@
 +ERROR: function "best" already exists with same argument types
 @@
@@ -4125,13 +4225,20 @@
 +int
 @@
 -int|6|6|6|8|6|6|6|bcdef|2.50|2.5|2024-01-02
-+int|5|5|5|8|5|5|5|bcdef|2.50|2.5|2024-01-02
++int|5|5|5|8|5|5|5|bcdef|2.5|2.5|2024-01-02
 @@
 -1.5|6
 +1.5|5
 @@
 -6
 +5
+=== ora_number_candidates
+@@
+-|absb::pg_catalog.numeric AS c
++|absb::pg_catalog.numeric::pg_catalog.numeric AS c
+@@
+-|sumb::pg_catalog.numeric AS c
++|sumb::pg_catalog.numeric::pg_catalog.numeric AS c
 === ora_rowid_tables
 @@
 -Tid Scan on t
@@ -4174,6 +4281,36 @@
 @@
 -ERROR: column "id" is of type integer but expression is of type ov_person
 +ERROR: column "id" is of type number but expression is of type ov_person
+=== ora_decode
+@@
+-e|integer||||plain|
++e|number||||main|
+=== ora_aggregates
+@@
+-b|pg_catalog.int8||||plain|
++b|number||||main|
+@@
+-g|integer||||plain|
++g|number||||main|
+@@
+-b|pg_catalog.int8||||plain|
++b|number||||main|
+@@
+-l|pg_catalog.int8||||plain|
++l|number||||main|
+=== ora_pivot
+@@
+-"'CLERK'",
++"'CLERK'" AS "'CLERK'",
+@@
+-bo,
++bo AS bo,
+@@
+-n
++n AS n
+@@
+-m,
++m AS m,
 === ora_unreached
 @@
 -CONTEXT: PL/iSQL function unr_failinteger line 1 at RAISE
@@ -4184,6 +4321,11 @@
 @@
 -C|1||the column C|
 +C|1||the column C|'def'::varchar2
+@@
+-WARNING: default for column "b" of view "v_all" is removed, because it cannot be cast to type integer
+@@
+-b|1|regress_view_prop1:UPDATE:true|the column b|
++b|1|regress_view_prop1:UPDATE:true|the column b|42
 === ora_view_column_types
 @@
 -NOTICE: type reference p2.b%TYPE converted to integer
@@ -4213,6 +4355,10 @@
 @@
 -PL/iSQL function gt_auto_pinteger,pg_catalog.bool line 4 at SQL statement
 +PL/iSQL function gt_auto_pnumber,pg_catalog.bool line 4 at SQL statement
+=== ora_recursive_with
+@@
+-c|pg_catalog.int8||||plain|
++c|number||||main|
 === ora_integer_arithmetic
 @@
 -postgres

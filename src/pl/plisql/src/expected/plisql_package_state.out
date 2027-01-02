@@ -192,14 +192,14 @@ CALL pstate_cur_user();
 SELECT * FROM pstate_cursors;
  open_cursors 
 --------------
-            3
+ 3
 (1 row)
 
 DISCARD PACKAGE;
 SELECT * FROM pstate_cursors;
  open_cursors 
 --------------
-            0
+ 0
 (1 row)
 
 CALL pstate_cur_user();
@@ -207,14 +207,14 @@ CALL pstate_cur_body(20);
 SELECT * FROM pstate_cursors;
  open_cursors 
 --------------
-            1
+ 1
 (1 row)
 
 CALL pstate_cur_user();
 SELECT * FROM pstate_cursors;
  open_cursors 
 --------------
-            3
+ 3
 (1 row)
 
 CREATE OR REPLACE PACKAGE pstate_cur IS
@@ -226,7 +226,7 @@ END;
 SELECT * FROM pstate_cursors;
  open_cursors 
 --------------
-            1
+ 1
 (1 row)
 
 COMMIT;
@@ -255,7 +255,7 @@ DISCARD PACKAGE;
 SELECT * FROM pstate_cursors;
  open_cursors 
 --------------
-            0
+ 0
 (1 row)
 
 -- an autonomous transaction replaces it
@@ -263,14 +263,14 @@ CALL pstate_cur_user();
 SELECT * FROM pstate_cursors;
  open_cursors 
 --------------
-            3
+ 3
 (1 row)
 
 CALL pstate_cur_auto('DISCARD PACKAGE');
 SELECT * FROM pstate_cursors;
  open_cursors 
 --------------
-            0
+ 0
 (1 row)
 
 CALL pstate_cur_user();
@@ -278,7 +278,7 @@ CALL pstate_cur_auto('BEGIN pstate_cur_body(30); pstate_cur.open_it; END;');
 SELECT * FROM pstate_cursors;
  open_cursors 
 --------------
-            2
+ 2
 (1 row)
 
 CALL pstate_cur_user();
@@ -286,7 +286,7 @@ DROP PACKAGE pstate_cur;
 SELECT * FROM pstate_cursors;
  open_cursors 
 --------------
-            1
+ 1
 (1 row)
 
 ROLLBACK;
@@ -296,7 +296,7 @@ DROP PACKAGE BODY pstate_cur;
 SELECT * FROM pstate_cursors;
  open_cursors 
 --------------
-            1
+ 1
 (1 row)
 
 COMMIT;

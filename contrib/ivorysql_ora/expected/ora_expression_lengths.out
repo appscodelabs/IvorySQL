@@ -85,9 +85,9 @@ SELECT el_columns('el_7') FROM dual;
 CREATE TABLE el_7a AS SELECT id, max(r) a, nullif(min(r2), hextoraw('00')) b, row_number() OVER (ORDER BY id) c,
   lag(max(r2)) OVER (ORDER BY id) d, nvl(max(r2), max(r)) e FROM el_t GROUP BY id;
 SELECT el_columns('el_7a') FROM dual;
-                                  el_columns                                  
-------------------------------------------------------------------------------
- id number(38,0), a raw(10), b raw(4), c pg_catalog.int8, d raw(4), e raw(10)
+                             el_columns                              
+---------------------------------------------------------------------
+ id number(38,0), a raw(10), b raw(4), c number, d raw(4), e raw(10)
 (1 row)
 
 CREATE TABLE el_8 AS SELECT r2 a, r b FROM el_t UNION SELECT r, hextoraw('77') FROM el_t;

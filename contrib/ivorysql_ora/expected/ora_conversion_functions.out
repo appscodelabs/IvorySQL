@@ -266,15 +266,15 @@ select * from conv_view;
 (1 row)
 
 select pg_get_viewdef('conv_view'::regclass);
-                             pg_get_viewdef                             
-------------------------------------------------------------------------
-  SELECT ora_to_number_or_default(to_char(s), (to_char(0))::text) AS a,+
-     ora_to_date_or_default(to_char(s), NULL::text, 'YYYY'::text) AS b,+
-     'x'::text AS c,                                                   +
-     mod(5, 2) AS d,                                                   +
-     to_char(5, '$9'::text) AS e,                                      +
-     ora_validate_conversion('to_number'::text, to_char(s)) AS f       +
-    FROM ( SELECT 'a'::text AS s                                       +
+                              pg_get_viewdef                               
+---------------------------------------------------------------------------
+  SELECT ora_to_number_or_default(to_char(s), (to_char(0))::text) AS a,   +
+     ora_to_date_or_default(to_char(s), NULL::text, 'YYYY'::text) AS b,   +
+     'x'::text AS c,                                                      +
+     (mod(5, 2))::number AS d,                                            +
+     to_char(5, '$9'::text) AS e,                                         +
+     (ora_validate_conversion('to_number'::text, to_char(s)))::number AS f+
+    FROM ( SELECT 'a'::text AS s                                          +
             FROM dual) unnamed_subquery;
 (1 row)
 

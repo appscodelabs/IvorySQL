@@ -1332,6 +1332,10 @@ setup_config(void)
 	conflines = replace_guc_value(conflines, "max_connections",
 								  repltok, false);
 
+	/* Distributed transactions of Oracle's drivers are prepared ones here */
+	if (database_mode == DB_ORACLE)
+		conflines = replace_guc_value(conflines, "max_prepared_transactions",
+									  repltok, false);
 
 	if (database_mode == DB_PG)
 		conflines = replace_token(conflines,

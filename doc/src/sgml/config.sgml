@@ -1978,7 +1978,10 @@ include_dir 'conf.d'
         <quote>prepared</quote> state simultaneously (see <xref
         linkend="sql-prepare-transaction"/>).
         Setting this parameter to zero (which is the default)
-        disables the prepared-transaction feature.
+        disables the prepared-transaction feature.  In Oracle mode,
+        <application>initdb</application> sets it to the value of
+        <xref linkend="guc-max-connections"/>, see
+        <xref linkend="ivorysql-ora-prepared-transactions"/>.
         This parameter can only be set at server start.
        </para>
 

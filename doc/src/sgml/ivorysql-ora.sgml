@@ -2553,6 +2553,60 @@ ROLLBACK;                     -- only 2 is undone
   </para>
  </sect2>
 
+ <sect2 id="ivorysql-ora-prepared-transactions">
+  <title>Distributed Transactions</title>
+
+  <para>
+   In a distributed transaction (XA), a transaction manager ends the transactions of
+   several databases together.  It needs transactions that are prepared first, see
+   <xref linkend="sql-prepare-transaction"/>.  So in Oracle mode,
+   <application>initdb</application> sets
+   <xref linkend="guc-max-prepared-transactions"/> in
+   <filename>postgresql.conf</filename> to the same value as
+   <xref linkend="guc-max-connections"/>.  Clusters that were made with an older
+   version, and those in <productname>PostgreSQL</productname> mode, have the value 0,
+   which means that transactions can't be prepared.  If you change
+   <varname>max_connections</varname>, change this setting as well.  If no
+   application uses distributed transactions, you can set it to 0.
+  </para>
+
+  <para>
+   A prepared transaction doesn't belong to a session anymore.  If the transaction
+   manager never ends it, for example because it was removed, it stays, also after a
+   restart of the server.  It keeps its locks, and <command>VACUUM</command> can't
+   remove rows that were deleted since it began.  In the end the server stops to
+   accept commands that change data, to prevent transaction ID wraparound.  So look
+   for old ones regularly:
+<programlisting>
+SELECT gid, prepared, owner, database FROM pg_prepared_xacts ORDER BY prepared;
+</programlisting>
+   If you know that the transaction manager doesn't end it anymore, do that as the
+   user who prepared it or as a superuser, connected to its database:
+<programlisting>
+ROLLBACK PREPARED '<replaceable>gid</replaceable>';
+COMMIT PREPARED '<replaceable>gid</replaceable>';
+</programlisting>
+   Use <command>COMMIT PREPARED</command> only if the other databases have committed
+   their part.
+  </para>
+
+  <para>
+   Transaction managers look for unfinished transactions in the view
+   <literal>DBA_PENDING_TRANSACTIONS</literal>.  In <productname>Oracle</productname>
+   a user needs a privilege to read it, and then sees all of them.  Here every user
+   can read it, but only sees the own transactions, and a superuser sees those of all
+   users.  It has the transactions of the current database that were begun through
+   <productname>Oracle</productname>'s drivers, and none that another program has
+   prepared with a name of its own.
+  </para>
+
+  <para>
+   A standby needs at least the same value as the primary server, otherwise it
+   doesn't accept queries.  <application>pg_upgrade</application> refuses an old
+   cluster that has prepared transactions.
+  </para>
+ </sect2>
+
  <sect2 id="ivorysql-ora-statement-rollback">
   <title>Errors in a Transaction</title>
 

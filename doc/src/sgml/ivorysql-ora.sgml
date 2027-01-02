@@ -1963,6 +1963,10 @@ SELECT COUNT(DISTINCT departure) FROM flights;               -- 1
      offset for regions that have no abbreviation with letters, such as
      <literal>+0545</literal> for <literal>Asia/Kathmandu</literal>.  It is empty for
      a value with an offset.
+     Older versions showed <literal>UTC</literal> for <literal>UTC</literal>, and
+     <function>EXTRACT</function> showed <literal>UNK</literal> for regions whose
+     abbreviation has no letters.  <xref linkend="pgupgrade"/> handles this together
+     with <link linkend="ivorysql-ora-number-text">the strings from numbers</link>.
     </para>
    </listitem>
    <listitem>

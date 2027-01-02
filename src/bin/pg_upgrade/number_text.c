@@ -13,6 +13,9 @@
  *	If it returns one of Oracle's types for dates or intervals, the formats of the
  *	session decided what the string means.
  *
+ *	The abbreviations of time zones, which TO_CHAR shows for TZD and EXTRACT for
+ *	TIMEZONE_ABBR, have changed for UTC and for regions without letters.
+ *
  *	Copyright (c) 2026-2027, IvorySQL Global Development Team
  *	src/bin/pg_upgrade/number_text.c
  */
@@ -79,6 +82,7 @@ typedef struct ExpressionInfo
 	OidList		strings;		/* of Oracle */
 	OidList		dates;			/* of Oracle, and intervals */
 	OidList		functions;		/* of the system, which make a string of them */
+	OidList		zone_functions; /* and those that can show a time zone */
 	OidList		user_functions;
 	OidList		user_operators;
 	NumberText	found;
@@ -90,6 +94,7 @@ static NumberTextDb *affected_dbs = NULL;
 static bool old_number_text = false;
 static bool old_json_text = false;
 static bool old_json_dates = false;
+static bool old_zone_abbr = false;
 
 /*
  * The first rows have the OIDs that ExpressionInfo needs, the others the
@@ -138,6 +143,12 @@ static const char *const number_text_query =
 "    WHERE p.pronamespace = 'sys'::pg_catalog.regnamespace AND "
 "          p.proname IN ('to_char', 'to_nchar', 'substr') AND "
 "          p.proargtypes[0] IN (SELECT oid FROM number_types) "
+"  UNION ALL "
+"    SELECT 'Z', 1, p.oid, 0, NULL, NULL, NULL FROM pg_catalog.pg_proc p "
+"    JOIN pg_catalog.pg_type t ON t.oid = p.proargtypes[CASE p.proname WHEN 'to_char' THEN 0 ELSE 1 END] "
+"    WHERE p.pronamespace = 'sys'::pg_catalog.regnamespace AND "
+"          p.proname IN ('to_char', '_extract_timezone') AND p.pronargs >= 2 AND "
+"          t.typname IN ('oratimestamptz', 'oratimestampltz') "
 "  UNION ALL "
 "    SELECT 'U', 1, oid, 0, NULL, NULL, NULL FROM user_functions "
 "  UNION ALL "
@@ -201,6 +212,46 @@ has_oid(const OidList *list, Oid oid)
 		if (list->oids[i] == oid)
 			return true;
 	return false;
+}
+
+/*
+ * Does a part of the text form of an expression ask for the abbreviation of a time
+ * zone?  The bytes of a constant are numbers there, between brackets.
+ */
+static NumberText
+find_zone_abbr(const char *p, const char *end)
+{
+	static const char *const words[] = {"tzd", "timezone_abbr"};
+	NumberText	result = NUMBER_TEXT_MAYBE;
+
+	while ((p = memchr(p, '[', end - p)) != NULL)
+	{
+		char		str[1024];
+		int			len = 0;
+
+		for (p++; p < end && *p != ']' && len < (int) sizeof(str) - 1;)
+		{
+			char	   *next;
+			long		byte = strtol(p, &next, 10);
+
+			if (next == p)
+				break;
+			p = next;
+			/* the length before the string doesn't matter */
+			if (byte > 0)
+				str[len++] = pg_tolower((unsigned char) byte);
+			while (*p == ' ')
+				p++;
+		}
+		str[len] = '\0';
+		for (int i = 0; i < lengthof(words); i++)
+			if (strstr(str, words[i]) != NULL)
+				return NUMBER_TEXT_YES;
+		/* a constant without them: another format or field */
+		if (len > 0)
+			result = NUMBER_TEXT_NONE;
+	}
+	return result;
 }
 
 /*
@@ -313,6 +364,8 @@ scan_node(const char *p, ExpressionInfo *info, Oid *type)
 		/* most formats give the same result as before */
 		if (old_number_text && has_oid(&info->functions, function))
 			found = nargs == 1 ? NUMBER_TEXT_YES : NUMBER_TEXT_MAYBE;
+		else if (old_zone_abbr && has_oid(&info->zone_functions, function))
+			found = find_zone_abbr(tag, p);
 		else if (has_oid(&info->user_functions, function))
 			found = NUMBER_TEXT_MAYBE;
 	}
@@ -346,6 +399,9 @@ process_number_text(DbInfo *dbinfo, PGresult *res, void *arg)
 				continue;
 			case 'F':
 				add_oid(&info.functions, oid);
+				continue;
+			case 'Z':
+				add_oid(&info.zone_functions, oid);
 				continue;
 			case 'U':
 				add_oid(&info.user_functions, oid);
@@ -392,6 +448,7 @@ process_number_text(DbInfo *dbinfo, PGresult *res, void *arg)
 	pg_free(info.strings.oids);
 	pg_free(info.dates.oids);
 	pg_free(info.functions.oids);
+	pg_free(info.zone_functions.oids);
 	pg_free(info.user_functions.oids);
 	pg_free(info.user_operators.oids);
 }
@@ -420,9 +477,11 @@ has_old_text(ClusterInfo *cluster)
 	old_json_text = strcmp(PQgetvalue(res, 0, 1), "0") == 0;
 	old_json_dates = old_json_text ||
 		cluster->controldata.cat_ver < JSON_DATES_CAT_VER;
+	old_zone_abbr = old_json_text ||
+		cluster->controldata.cat_ver < TIMEZONE_ABBR_CAT_VER;
 	PQclear(res);
 	PQfinish(conn);
-	return old_number_text || old_json_text || old_json_dates;
+	return old_number_text || old_json_text || old_json_dates || old_zone_abbr;
 }
 
 /*

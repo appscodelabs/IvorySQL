@@ -99,6 +99,7 @@ tests += {
       't/oracle/010_ref_versions.pl',
       't/oracle/011_argument_defaults.pl',
       't/oracle/012_former_sorts.pl',
+      't/oracle/013_zone_abbreviations.pl',
     ],
   },
 }

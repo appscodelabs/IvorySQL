@@ -171,6 +171,12 @@ extern bool pg_cluster_within_oracle_mode;
 #define JSON_DATES_CAT_VER 202701102
 
 /*
+ * The abbreviation of the time zone UTC is GMT, and that of a region without
+ * letters is its offset, since this catalog version, see number_text.c
+ */
+#define TIMEZONE_ABBR_CAT_VER 202701106
+
+/*
  * Each relation is represented by a relinfo structure.
  */
 typedef struct

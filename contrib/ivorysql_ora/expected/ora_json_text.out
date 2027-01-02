@@ -162,6 +162,64 @@ SELECT * FROM js_into ORDER BY v;
 (2 rows)
 
 DROP TABLE js_into;
+-- EXISTS, WRAPPER before PATH, and any expression as key
+SELECT t.* FROM js, JSON_TABLE(j, '$' COLUMNS (e NUMBER EXISTS PATH '$.a', f NUMBER(1) EXISTS PATH '$.b', g INTEGER EXISTS PATH '$.a', h VARCHAR2(5) EXISTS PATH '$.b', i NUMBER EXISTS PATH 'lax $.a.size()')) t ORDER BY js.id;
+ e | f | g |   h   | i 
+---+---+---+-------+---
+ 1 | 0 | 1 | false | 1
+ 1 | 0 | 1 | false | 1
+(2 rows)
+
+SELECT SUM(e) AS s FROM js, JSON_TABLE(j, '$' COLUMNS (e NUMBER EXISTS PATH '$.a ? (@ == true)')) t;
+ s 
+---
+ 1
+(1 row)
+
+SELECT t.* FROM JSON_TABLE('{"a":[1,2],"b":3}', '$' COLUMNS (w VARCHAR2(20) FORMAT JSON WITH WRAPPER PATH '$.a[*]', x VARCHAR2(20) FORMAT JSON PATH '$.a[*]' WITH ARRAY WRAPPER, y JSON WITH CONDITIONAL WRAPPER PATH '$.b',
+  z VARCHAR2(20) FORMAT JSON WITHOUT WRAPPER PATH '$.b', b VARCHAR2(20) FORMAT JSON WITH WRAPPER, n VARCHAR2(20) FORMAT JSON WITH WRAPPER PATH '$.c' NULL ON EMPTY)) t;
+   w   |   x   | y | z |  b  | n 
+-------+-------+---+---+-----+---
+ [1,2] | [1,2] | 3 | 3 | [3] | 
+(1 row)
+
+SELECT JSON_OBJECTAGG('k' || id VALUE v) AS a, JSON_OBJECTAGG(id + 1 VALUE id) AS b FROM js;
+                        a                        |       b       
+-------------------------------------------------+---------------
+ {"k1":"{\"a\" : false}","k2":"{\"a\" : \"t\"}"} | {"2":1,"3":2}
+(1 row)
+
+SELECT JSON_OBJECT('a' || 'b' VALUE 1, UPPER('c') VALUE 2, 'd' : 3, 4 * 2 VALUE 5, CASE WHEN 1 = 1 THEN 'x' END VALUE 6) AS o FROM dual;
+                o                 
+----------------------------------
+ {"ab":1,"C":2,"d":3,"8":5,"x":6}
+(1 row)
+
+CREATE VIEW js_more AS SELECT t.*, JSON_OBJECT('a' || js.id VALUE 1) AS o FROM js, JSON_TABLE(j, '$' COLUMNS (e NUMBER EXISTS PATH '$.a', w VARCHAR2(20) FORMAT JSON WITH WRAPPER PATH '$.n')) t;
+SELECT * FROM js_more ORDER BY w;
+ e |   w    |    o     
+---+--------+----------
+ 1 | [1.5]  | {"a1":1}
+ 1 | [null] | {"a2":1}
+(2 rows)
+
+SELECT pg_get_viewdef('js_more'::regclass);
+                                         pg_get_viewdef                                         
+------------------------------------------------------------------------------------------------
+  SELECT t.e,                                                                                  +
+     t.w,                                                                                      +
+     JSON_OBJECT(('a'::text || (js.id)::text) : 1 RETURNING json) AS o                         +
+    FROM js,                                                                                   +
+     LATERAL JSON_TABLE(                                                                       +
+             js.j, '$' AS json_table_path_0                                                    +
+             COLUMNS (                                                                         +
+                 e number EXISTS PATH '$."a"',                                                 +
+                 w varchar2(20) FORMAT JSON PATH '$."n"' WITH UNCONDITIONAL WRAPPER KEEP QUOTES+
+             )                                                                                 +
+         ) t;
+(1 row)
+
+DROP VIEW js_more;
 -- PostgreSQL's way
 SELECT JSON_QUERY('{"a": [1, 2]}', '$.a' RETURNING text) AS t, JSON_QUERY('{"a": [1, 2]}', '$.a' RETURNING JSONB) AS b, JSON_QUERY('{"a": [1, 2]}', '$.a' RETURNING JSON FORMAT JSON) AS j FROM dual;
    t    |   b    |   j    

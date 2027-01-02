@@ -792,6 +792,7 @@ typedef struct ExprEvalStep
 			/* exists_* fields only relevant for JSON_EXISTS_OP. */
 			bool		exists_coerce;
 			bool		exists_cast_to_int;
+			bool		exists_cast_to_number;
 			bool		exists_check_domain;
 			void	   *json_coercion_cache;
 			ErrorSaveContext *escontext;

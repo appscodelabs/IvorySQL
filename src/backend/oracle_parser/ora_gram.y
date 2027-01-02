@@ -871,6 +871,8 @@ static char *expression_name(Node *expr, int start, int end, ora_core_yyscan_t y
 				json_on_error_clause_opt
 				json_table
 				json_table_column_definition
+				json_table_column_path_clause
+				json_table_column_path_and_wrapper
 				json_table_column_path_clause_opt
 
 %type <list>		json_name_and_value_list
@@ -885,6 +887,7 @@ static char *expression_name(Node *expr, int start, int end, ora_core_yyscan_t y
 				json_date_time_opt
 				json_predicate_type_constraint
 				json_quotes_clause_opt
+				json_wrapper_clause
 				json_wrapper_behavior
 
 %type <boolean>		json_key_uniqueness_constraint_opt
@@ -19593,43 +19596,37 @@ json_table_column_definition:
 					$$ = (Node *) n;
 				}
 			| ColId Typename json_date_time_opt
-				json_table_column_path_clause_opt
-				json_wrapper_behavior
+				json_table_column_path_and_wrapper
 				json_quotes_clause_opt
 				json_behavior_clause_opt
 				{
-					JsonTableColumn *n = makeNode(JsonTableColumn);
+					JsonTableColumn *n = (JsonTableColumn *) $4;
 
 					n->coltype = JTC_REGULAR;
 					n->name = $1;
 					n->typeName = $2;
 					n->date_time = $3;
 					n->format = makeJsonFormat(JS_FORMAT_DEFAULT, JS_ENC_DEFAULT, -1);
-					n->pathspec = (JsonTablePathSpec *) $4;
-					n->wrapper = $5;
-					n->quotes = $6;
-					n->on_empty = (JsonBehavior *) linitial($7);
-					n->on_error = (JsonBehavior *) lsecond($7);
+					n->quotes = $5;
+					n->on_empty = (JsonBehavior *) linitial($6);
+					n->on_error = (JsonBehavior *) lsecond($6);
 					n->location = @1;
 					$$ = (Node *) n;
 				}
 			| ColId Typename json_format_clause
-				json_table_column_path_clause_opt
-				json_wrapper_behavior
+				json_table_column_path_and_wrapper
 				json_quotes_clause_opt
 				json_behavior_clause_opt
 				{
-					JsonTableColumn *n = makeNode(JsonTableColumn);
+					JsonTableColumn *n = (JsonTableColumn *) $4;
 
 					n->coltype = JTC_FORMATTED;
 					n->name = $1;
 					n->typeName = $2;
 					n->format = (JsonFormat *) $3;
-					n->pathspec = (JsonTablePathSpec *) $4;
-					n->wrapper = $5;
-					n->quotes = $6;
-					n->on_empty = (JsonBehavior *) linitial($7);
-					n->on_error = (JsonBehavior *) lsecond($7);
+					n->quotes = $5;
+					n->on_empty = (JsonBehavior *) linitial($6);
+					n->on_error = (JsonBehavior *) lsecond($6);
 					n->location = @1;
 					$$ = (Node *) n;
 				}
@@ -19682,9 +19679,14 @@ path_opt:
 			| /* EMPTY */
 		;
 
-json_table_column_path_clause_opt:
+json_table_column_path_clause:
 			PATH Sconst
 				{ $$ = (Node *) makeJsonTablePathSpec($2, NULL, @2, -1); }
+		;
+
+json_table_column_path_clause_opt:
+			json_table_column_path_clause
+				{ $$ = $1; }
 			| /* EMPTY */
 				{ $$ = NULL; }
 		;
@@ -23916,8 +23918,40 @@ json_argument:
 			}
 		;
 
-/* ARRAY is a noise word */
+/* In Oracle, WRAPPER is before PATH.  This only sets the two fields of the node. */
+json_table_column_path_and_wrapper:
+			json_table_column_path_clause json_wrapper_behavior
+				{
+					JsonTableColumn *n = makeNode(JsonTableColumn);
+
+					n->pathspec = (JsonTablePathSpec *) $1;
+					n->wrapper = $2;
+					$$ = (Node *) n;
+				}
+			| json_wrapper_clause json_table_column_path_clause
+				{
+					JsonTableColumn *n = makeNode(JsonTableColumn);
+
+					n->pathspec = (JsonTablePathSpec *) $2;
+					n->wrapper = $1;
+					$$ = (Node *) n;
+				}
+			| json_wrapper_behavior
+				{
+					JsonTableColumn *n = makeNode(JsonTableColumn);
+
+					n->wrapper = $1;
+					$$ = (Node *) n;
+				}
+		;
+
 json_wrapper_behavior:
+			json_wrapper_clause					{ $$ = $1; }
+			| /* empty */						{ $$ = JSW_UNSPEC; }
+		;
+
+/* ARRAY is a noise word */
+json_wrapper_clause:
 			  WITHOUT WRAPPER					{ $$ = JSW_NONE; }
 			| WITHOUT ARRAY	WRAPPER				{ $$ = JSW_NONE; }
 			| WITH WRAPPER						{ $$ = JSW_UNCONDITIONAL; }
@@ -23926,7 +23960,6 @@ json_wrapper_behavior:
 			| WITH UNCONDITIONAL ARRAY WRAPPER	{ $$ = JSW_UNCONDITIONAL; }
 			| WITH CONDITIONAL WRAPPER			{ $$ = JSW_CONDITIONAL; }
 			| WITH UNCONDITIONAL WRAPPER		{ $$ = JSW_UNCONDITIONAL; }
-			| /* empty */						{ $$ = JSW_UNSPEC; }
 		;
 
 json_behavior:
@@ -24083,7 +24116,7 @@ json_name_and_value:
 				{ $$ = makeJsonKeyValue($2, $4); }
 			|
 */
-			c_expr VALUE_P json_value_expr
+			a_expr VALUE_P json_value_expr
 				{ $$ = makeJsonKeyValue($1, $3); }
 			|
 			a_expr ':' json_value_expr

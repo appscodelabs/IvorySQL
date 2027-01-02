@@ -5408,6 +5408,15 @@ ExecEvalJsonCoercion(ExprState *state, ExprEvalStep *op,
 			return;
 		}
 
+		/* In Oracle, a NUMBER is 1 or 0. */
+		if (op->d.jsonexpr_coercion.exists_cast_to_number)
+		{
+			*op->resvalue = DirectFunctionCall1(int4_numeric,
+												DirectFunctionCall1(bool_int4,
+																	*op->resvalue));
+			return;
+		}
+
 		*op->resvalue = DirectFunctionCall1(jsonb_in,
 											DatumGetBool(*op->resvalue) ?
 											CStringGetDatum("true") :

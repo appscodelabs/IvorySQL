@@ -81,7 +81,7 @@ write_timestamptz(OraTimestampTz value)
 	if (TIMESTAMP_NOT_FINITE(value.moment))
 		return write_timestamp(value.moment, true, "");
 
-	/* The offsets of some regions in the 19th century have seconds */
+	/* ISO 8601 has no seconds in an offset, but one can be entered with them */
 	offset = ora_timestamptz_offset(value, NULL);
 	if (offset == 0 || offset % SECS_PER_MINUTE != 0)
 		return write_timestamp(value.moment, true, "Z");

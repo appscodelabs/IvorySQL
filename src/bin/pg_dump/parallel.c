@@ -1308,8 +1308,9 @@ lockTableForWorker(ArchiveHandle *AH, TocEntry *te)
 	PQExpBuffer query;
 	PGresult   *res;
 
-	/* Nothing to do for BLOBS */
-	if (strcmp(te->desc, "BLOBS") == 0)
+	/* Nothing to do for BLOBS, and for the log of DBMS_SCHEDULER */
+	if (strcmp(te->desc, "BLOBS") == 0 ||
+		strcmp(te->desc, "SCHEDULER LOG") == 0)
 		return;
 
 	query = createPQExpBuffer();

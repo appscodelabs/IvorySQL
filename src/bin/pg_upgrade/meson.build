@@ -95,6 +95,7 @@ tests += {
       't/oracle/006_identifier_names.pl',
       't/oracle/007_expressions.pl',
       't/oracle/008_json_text.pl',
+      't/oracle/009_scheduler_jobs.pl',
       't/oracle/011_argument_defaults.pl',
     ],
   },

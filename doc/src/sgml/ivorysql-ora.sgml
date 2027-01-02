@@ -3113,6 +3113,86 @@ SYS_CONTEXT(<replaceable>namespace</replaceable>, <replaceable>attribute</replac
   </variablelist>
  </sect2>
 
+ <sect2 id="ivorysql-ora-scheduler-dump">
+  <title>Jobs of <literal>DBMS_SCHEDULER</literal> in Dumps and Upgrades</title>
+
+  <indexterm>
+   <primary>DBMS_SCHEDULER</primary>
+   <secondary>dump and restore</secondary>
+  </indexterm>
+
+  <para>
+   <application>pg_dump</application>, <application>pg_dumpall</application> and
+   <application>pg_upgrade</application> include the jobs, programs and schedules of
+   <literal>DBMS_SCHEDULER</literal> with their arguments, and the log of the runs.
+   Dumps made with an older version of these programs don't have them.  (The server
+   can be an older one.)
+  </para>
+
+  <itemizedlist>
+   <listitem>
+    <para>
+     Jobs, programs and schedules are definitions, so
+     <option>--schema-only</option> includes them and <option>--data-only</option>
+     doesn't.  The log is data.  They aren't in a schema, so a dump with
+     <option>--schema</option>, <option>--table</option> or
+     <option>--extension</option> has none of them.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     Only a superuser can dump them.  For other users,
+     <application>pg_dump</application> warns that they are missing.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     A job runs with the rights of its owner.  So the owner is a part of the job, and
+     <option>--no-owner</option> and <option>--role</option> don't change it.  Only a
+     superuser can restore jobs of other users; for others, each of these jobs
+     is an error that names it.  The same happens if the owner doesn't exist.
+     <application>pg_restore</application> goes on after such an error, except with
+     <option>--exit-on-error</option> or <option>--single-transaction</option>.  Then
+     leave out the jobs with <option>--use-list</option>.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     If the database has a job, program or schedule of the same name, that is an
+     error, too, and the existing one stays.  With <option>--clean</option> it is
+     replaced.  Entries of the log that are there already are not added again.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     The numbers of jobs and of entries in the log stay the same, unless they are
+     taken, and new ones go on after the highest.  A job that was running is waiting
+     for its next run in the copy, and the log shows that run as interrupted.
+    </para>
+   </listitem>
+  </itemizedlist>
+
+  <caution>
+   <para>
+    Enabled jobs are enabled in the copy, too.  If the scheduler is on for that
+    database, they run there as soon as they are restored, and those whose time has
+    passed run at once.  If that isn't wanted, for example in a copy for tests, set
+    <literal>ivorysql.scheduler = off</literal> in
+    <filename>postgresql.conf</filename>, or leave the database out of
+    <literal>ivorysql.scheduler_databases</literal>, before restoring the dump or
+    starting a copy of the files that <application>pg_basebackup</application> made.
+    After that, jobs can be disabled one by one with
+    <literal>DBMS_SCHEDULER.DISABLE</literal>.
+   </para>
+  </caution>
+
+  <para>
+   <application>pg_upgrade</application> starts both servers with the scheduler off, so
+   that no job runs during the upgrade.  It doesn't change the configuration
+   files.  Jobs whose owner was dropped are taken over as they are.
+  </para>
+ </sect2>
+
  <sect2 id="ivorysql-ora-argument-defaults">
   <title>Defaults of Arguments Followed by <literal>OUT</literal> Arguments</title>
 

@@ -152,6 +152,9 @@ SchedulerLauncherRegister(void)
 		return;
 	if (!scheduler_enabled)
 		return;
+	/* no job may run while pg_upgrade works */
+	if (IsBinaryUpgrade)
+		return;
 
 	MemSet(&worker, 0, sizeof(worker));
 	worker.bgw_flags = BGWORKER_SHMEM_ACCESS;

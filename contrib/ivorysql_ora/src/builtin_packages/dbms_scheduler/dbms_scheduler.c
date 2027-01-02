@@ -91,6 +91,9 @@ PG_FUNCTION_INFO_V1(ora_dbms_scheduler_set_job_argument_value_name);
 PG_FUNCTION_INFO_V1(ora_dbms_scheduler_get_bg_job_id);
 PG_FUNCTION_INFO_V1(ora_dbms_scheduler_get_fg_job_id);
 PG_FUNCTION_INFO_V1(ora_dbms_scheduler_get_scheduler_job);
+PG_FUNCTION_INFO_V1(ora_dbms_scheduler_restore);
+PG_FUNCTION_INFO_V1(ora_dbms_scheduler_drop);
+PG_FUNCTION_INFO_V1(ora_dbms_scheduler_restore_log);
 
 /* ------------------------------------------------------------------
  * Small helpers
@@ -2656,4 +2659,321 @@ ora_dbms_scheduler_get_scheduler_job(PG_FUNCTION_ARGS)
 	if (sched_job_name[0] == '\0')
 		PG_RETURN_NULL();
 	PG_RETURN_TEXT_P(cstring_to_text(sched_job_name));
+}
+
+/* ------------------------------------------------------------------
+ * Dump and restore
+ * ------------------------------------------------------------------
+ */
+
+/*
+ * Check the arguments that name a scheduler object in a dump, and the right of
+ * the caller to make or drop it.  The names are exact, unlike those that
+ * sched_parse_name() reads.
+ *
+ * A job runs with the rights of its owner, so the rule is that of CREATE_JOB:
+ * only a superuser can have objects of somebody else.
+ */
+static char
+sched_dump_args(FunctionCallInfo fcinfo, bool restore, SchedName *result)
+{
+	char	   *kind = text_arg_or_null(fcinfo, 0);
+	Oid			roleid;
+
+	result->owner = text_arg_or_null(fcinfo, 1);
+	result->name = text_arg_or_null(fcinfo, 2);
+	if (kind == NULL || result->owner == NULL || result->name == NULL ||
+		(strcmp(kind, "job") != 0 && strcmp(kind, "program") != 0 &&
+		 strcmp(kind, "schedule") != 0))
+		ereport(ERROR,
+				(errcode(ERRCODE_INVALID_PARAMETER_VALUE),
+				 errmsg("invalid description of a scheduler object")));
+
+	if (superuser())
+	{
+		/*
+		 * DROP USER doesn't look at scheduler objects.  pg_upgrade takes over
+		 * what the old cluster has, but in other cases the owner must exist.
+		 */
+		if (restore && !IsBinaryUpgrade &&
+			!OidIsValid(get_role_oid(result->owner, true)))
+			ereport(ERROR,
+					(errcode(ERRCODE_UNDEFINED_OBJECT),
+					 errmsg("could not restore the %s \"%s\".\"%s\" of DBMS_SCHEDULER",
+							kind, result->owner, result->name),
+					 errdetail("The user \"%s\" does not exist.", result->owner),
+					 errhint("Create the user first, or leave out this entry with --use-list of pg_restore.")));
+	}
+	else
+	{
+		roleid = get_role_oid(result->owner, true);
+		if (roleid != GetUserId())
+			ereport(ERROR,
+					(errcode(ERRCODE_INSUFFICIENT_PRIVILEGE),
+					 errmsg("could not %s the %s \"%s\".\"%s\" of DBMS_SCHEDULER",
+							restore ? "restore" : "drop",
+							kind, result->owner, result->name),
+					 errdetail("It belongs to another user, so only a superuser can do that."),
+					 restore ? errhint("Restore the dump as a superuser, or leave out this entry with --use-list of pg_restore.") : 0));
+	}
+
+	return kind[0] == 'j' ? SCHED_KIND_JOB :
+		kind[0] == 'p' ? SCHED_KIND_PROGRAM : SCHED_KIND_SCHEDULE;
+}
+
+/* A column of the row of a scheduler object in a dump, or NULL */
+static char *
+sched_restored_column(Datum definition, const char *column)
+{
+	Oid			argtypes[2] = {JSONBOID, TEXTOID};
+	Datum		values[2];
+
+	values[0] = definition;
+	values[1] = CStringGetTextDatum(column);
+	if (sched_meta_select("SELECT pg_catalog.jsonb_extract_path_text($1, $2)",
+						  2, argtypes, values, NULL) != 1)
+		elog(ERROR, "could not read the definition of a scheduler object");
+	return sched_getstring(0, 1);
+}
+
+/* The program and schedule of a job must belong to the owner of the job. */
+static void
+sched_check_restored_reference(Datum definition, const char *column, const SchedName *job)
+{
+	char	   *owner = sched_restored_column(definition, column);
+
+	if (owner != NULL && strcmp(owner, job->owner) != 0)
+		ereport(ERROR,
+				(errcode(ERRCODE_INSUFFICIENT_PRIVILEGE),
+				 errmsg("could not restore the job \"%s\".\"%s\" of DBMS_SCHEDULER",
+						job->owner, job->name),
+				 errdetail("It uses a program or schedule of the user \"%s\", so only a superuser can do that.",
+						   owner),
+				 errhint("Restore the dump as a superuser, or leave out this entry with --use-list of pg_restore.")));
+}
+
+/* Make a sequence go on after a number. */
+static void
+sched_advance_sequence(const char *sequence, Datum number)
+{
+	Oid			argtypes[2] = {TEXTOID, INT8OID};
+	Datum		values[2];
+
+	values[0] = CStringGetTextDatum(sequence);
+	values[1] = number;
+	sched_meta_select(psprintf("SELECT pg_catalog.setval($1::pg_catalog.regclass, $2)"
+							   " FROM %s s WHERE s.last_value < $2 OR NOT s.is_called",
+							   sequence),
+					  2, argtypes, values, NULL);
+}
+
+/*
+ * Restore a job, program or schedule from its row, and its arguments
+ */
+Datum
+ora_dbms_scheduler_restore(PG_FUNCTION_ARGS)
+{
+	SchedName	obj;
+	char		kind = sched_dump_args(fcinfo, true, &obj);
+	Oid			argtypes[4] = {JSONBOID, TEXTOID, TEXTOID, INT8OID};
+	Datum		values[4];
+
+	if (PG_ARGISNULL(3))
+		ereport(ERROR,
+				(errcode(ERRCODE_INVALID_PARAMETER_VALUE),
+				 errmsg("invalid description of a scheduler object")));
+
+	SPI_connect();
+
+	sched_check_name_free(&obj);
+
+	values[0] = PG_GETARG_DATUM(3);
+	values[1] = CStringGetTextDatum(obj.owner);
+	values[2] = CStringGetTextDatum(obj.name);
+
+	if (kind != SCHED_KIND_PROGRAM && !IsBinaryUpgrade)
+	{
+		char	   *calendar = sched_restored_column(values[0], "repeat_interval");
+
+		if (calendar != NULL)
+			sched_calendar_validate(calendar);
+	}
+
+	if (kind == SCHED_KIND_PROGRAM)
+		sched_meta_dml("INSERT INTO sys.scheduler_programs SELECT r.*"
+					   " FROM pg_catalog.jsonb_populate_record(NULL::sys.scheduler_programs,"
+					   "  $1 || pg_catalog.jsonb_build_object('program_owner', $2, 'program_name', $3)) r",
+					   3, argtypes, values, NULL);
+	else if (kind == SCHED_KIND_SCHEDULE)
+		sched_meta_dml("INSERT INTO sys.scheduler_schedules SELECT r.*"
+					   " FROM pg_catalog.jsonb_populate_record(NULL::sys.scheduler_schedules,"
+					   "  $1 || pg_catalog.jsonb_build_object('schedule_owner', $2, 'schedule_name', $3)) r",
+					   3, argtypes, values, NULL);
+	else
+	{
+		bool		isnull;
+		bool		keep_id = superuser();
+
+		if (!keep_id)
+		{
+			sched_check_restored_reference(values[0], "program_owner", &obj);
+			sched_check_restored_reference(values[0], "schedule_owner", &obj);
+		}
+
+		/*
+		 * Keep the number of the job, which is also in the log, if it isn't
+		 * taken.  Other users can't choose the number.
+		 */
+		if (keep_id)
+		{
+			if (sched_meta_select("SELECT n FROM (SELECT (pg_catalog.jsonb_extract_path_text($1, 'job_id'))::pg_catalog.int8 AS n) s"
+								  " WHERE n IS NOT NULL"
+								  " AND NOT EXISTS (SELECT 1 FROM sys.scheduler_jobs j WHERE j.job_id = s.n)",
+								  1, argtypes, values, NULL) == 1)
+			{
+				values[3] = sched_getdatum(0, 1, &isnull);
+				sched_advance_sequence("sys.scheduler_job_id_seq", values[3]);
+			}
+			else
+				keep_id = false;
+		}
+		if (!keep_id)
+		{
+			if (sched_meta_select("SELECT pg_catalog.nextval('sys.scheduler_job_id_seq'::pg_catalog.regclass)",
+								  0, NULL, NULL, NULL) != 1)
+				elog(ERROR, "could not get a number for a job");
+			values[3] = sched_getdatum(0, 1, &isnull);
+		}
+
+		/* A job that was running when the dump was made isn't anymore. */
+		sched_meta_dml("INSERT INTO sys.scheduler_jobs SELECT r.*"
+					   " FROM pg_catalog.jsonb_populate_record(NULL::sys.scheduler_jobs,"
+					   "  $1 || pg_catalog.jsonb_build_object('job_owner', $2, 'job_name', $3, 'job_id', $4)) r",
+					   4, argtypes, values, NULL);
+		sched_meta_dml("UPDATE sys.scheduler_jobs"
+					   " SET state = CASE WHEN enabled THEN 'SCHEDULED' ELSE 'DISABLED' END"
+					   " WHERE job_owner = $2 AND job_name = $3 AND state = 'RUNNING' AND $1 IS NOT NULL",
+					   3, argtypes, values, NULL);
+	}
+
+	if (!PG_ARGISNULL(4) && kind != SCHED_KIND_SCHEDULE)
+	{
+		values[0] = PG_GETARG_DATUM(4);
+		sched_meta_dml(kind == SCHED_KIND_PROGRAM ?
+					   "INSERT INTO sys.scheduler_program_args SELECT r.*"
+					   " FROM pg_catalog.jsonb_array_elements($1) a,"
+					   " pg_catalog.jsonb_populate_record(NULL::sys.scheduler_program_args,"
+					   "  a.value || pg_catalog.jsonb_build_object('program_owner', $2, 'program_name', $3)) r" :
+					   "INSERT INTO sys.scheduler_job_args SELECT r.*"
+					   " FROM pg_catalog.jsonb_array_elements($1) a,"
+					   " pg_catalog.jsonb_populate_record(NULL::sys.scheduler_job_args,"
+					   "  a.value || pg_catalog.jsonb_build_object('job_owner', $2, 'job_name', $3)) r",
+					   3, argtypes, values, NULL);
+	}
+
+	if (kind == SCHED_KIND_JOB && !IsBinaryUpgrade)
+		sched_request_scheduler_wakeup();
+
+	SPI_finish();
+	PG_RETURN_VOID();
+}
+
+/*
+ * Drop an object that a dump made with --clean is about to restore
+ */
+Datum
+ora_dbms_scheduler_drop(PG_FUNCTION_ARGS)
+{
+	SchedName	obj;
+	char		kind = sched_dump_args(fcinfo, false, &obj);
+	Oid			argtypes[2] = {TEXTOID, TEXTOID};
+	Datum		values[2];
+
+	values[0] = CStringGetTextDatum(obj.owner);
+	values[1] = CStringGetTextDatum(obj.name);
+
+	SPI_connect();
+	sched_meta_dml(kind == SCHED_KIND_JOB ?
+				   "DELETE FROM sys.scheduler_jobs WHERE job_owner = $1 AND job_name = $2" :
+				   kind == SCHED_KIND_PROGRAM ?
+				   "DELETE FROM sys.scheduler_programs WHERE program_owner = $1 AND program_name = $2" :
+				   "DELETE FROM sys.scheduler_schedules WHERE schedule_owner = $1 AND schedule_name = $2",
+				   2, argtypes, values, NULL);
+	SPI_finish();
+	PG_RETURN_VOID();
+}
+
+/*
+ * Restore rows of the log of the runs
+ *
+ * Numbers that are taken are replaced by new ones, and rows that are there
+ * already are left out.  Nothing in the log may refer to a process: STOP_JOB
+ * would signal it.
+ */
+Datum
+ora_dbms_scheduler_restore_log(PG_FUNCTION_ARGS)
+{
+	Oid			argtypes[3] = {JSONBOID, BOOLOID, TEXTOID};
+	Datum		values[3];
+	bool		all_users = superuser();
+	bool		isnull;
+
+	values[0] = PG_GETARG_DATUM(0);
+	values[1] = BoolGetDatum(all_users);
+	values[2] = CStringGetTextDatum(GetUserNameFromId(GetUserId(), false));
+
+	SPI_connect();
+
+	if (all_users)
+	{
+		static const char *const columns[] = {"log_id", "job_id"};
+		static const char *const sequences[] = {"sys.scheduler_log_id_seq", "sys.scheduler_job_id_seq"};
+
+		for (int i = 0; i < lengthof(columns); i++)
+		{
+			Datum		highest;
+
+			if (sched_meta_select(psprintf("SELECT pg_catalog.max(r.%s)"
+										   " FROM pg_catalog.jsonb_populate_recordset(NULL::sys.scheduler_job_run_details, $1) r",
+										   columns[i]),
+								  1, argtypes, values, NULL) != 1)
+				elog(ERROR, "could not read the log of the scheduler");
+			highest = sched_getdatum(0, 1, &isnull);
+			if (!isnull)
+				sched_advance_sequence(sequences[i], highest);
+		}
+	}
+	else
+	{
+		if (sched_meta_select("SELECT r.job_owner"
+							  " FROM pg_catalog.jsonb_populate_recordset(NULL::sys.scheduler_job_run_details, $1) r"
+							  " WHERE r.job_owner <> $3 AND $2 IS NOT NULL LIMIT 1",
+							  3, argtypes, values, NULL) != 0)
+			ereport(ERROR,
+					(errcode(ERRCODE_INSUFFICIENT_PRIVILEGE),
+					 errmsg("could not restore the log of jobs of the user \"%s\" of DBMS_SCHEDULER",
+							sched_getstring(0, 1)),
+					 errdetail("They belong to another user, so only a superuser can do that."),
+					 errhint("Restore the dump as a superuser, or leave out this entry with --use-list of pg_restore.")));
+	}
+
+	sched_meta_dml("INSERT INTO sys.scheduler_job_run_details"
+				   " (log_id, log_date, job_owner, job_name, job_id, status, error_no, error_message,"
+				   "  req_start_date, actual_start_date, worker_pid, run_duration)"
+				   " SELECT CASE WHEN $2 AND NOT EXISTS (SELECT 1 FROM sys.scheduler_job_run_details d WHERE d.log_id = r.log_id)"
+				   "   THEN r.log_id ELSE pg_catalog.nextval('sys.scheduler_log_id_seq'::pg_catalog.regclass) END,"
+				   "  r.log_date, r.job_owner, r.job_name, r.job_id,"
+				   "  CASE WHEN r.status = 'r' THEN 'f' ELSE r.status END, r.error_no,"
+				   "  CASE WHEN r.status = 'r' THEN 'job execution was interrupted (server or scheduler restart)'"
+				   "   ELSE r.error_message END,"
+				   "  r.req_start_date, r.actual_start_date, r.worker_pid, r.run_duration"
+				   " FROM pg_catalog.jsonb_populate_recordset(NULL::sys.scheduler_job_run_details, $1) r"
+				   " WHERE $3 IS NOT NULL"
+				   " AND NOT EXISTS (SELECT 1 FROM sys.scheduler_job_run_details d"
+				   "  WHERE d.log_id = r.log_id AND d.log_date = r.log_date"
+				   "  AND d.job_owner = r.job_owner AND d.job_name = r.job_name)",
+				   3, argtypes, values, NULL);
+
+	SPI_finish();
+	PG_RETURN_VOID();
 }

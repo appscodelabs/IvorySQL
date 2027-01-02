@@ -1074,6 +1074,30 @@ SELECT pg_catalog.pg_extension_config_dump('my_config', 'WHERE NOT standard_entr
     </para>
 
     <para>
+     In Oracle mode an empty string is null, so there a null condition has the same
+     meaning as an empty one.  Older versions ignored the call in Oracle mode, and
+     so dumps lack the contents of these tables if the extension was created in
+     that mode.  <structfield>extconfig</structfield> in
+     <link linkend="catalog-pg-extension"><structname>pg_extension</structname></link>
+     lists the tables that are marked.  An existing extension can be repaired with an
+     update script that calls the function again, since it can only be called in the
+     script of an extension.  For example, a file
+     <filename>my_ext--1.0--1.0.1.sql</filename> with
+<programlisting>
+SELECT pg_catalog.pg_extension_config_dump('my_config', '');
+</programlisting>
+     in the directory of the other scripts of the extension, and then in each database
+<programlisting>
+ALTER EXTENSION my_ext UPDATE TO '1.0.1';
+</programlisting>
+     In a server of an older version, this works only in
+     <productname>PostgreSQL</productname> mode, so connect to the
+     <productname>PostgreSQL</productname> port there.
+     The server that a dump is restored to also needs that version of the extension,
+     with a script that creates it, or <literal>1.0</literal> as its default version.
+    </para>
+
+    <para>
      For sequences, the second argument of <function>pg_extension_config_dump</function>
      has no effect.
     </para>

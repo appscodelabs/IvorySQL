@@ -665,7 +665,9 @@ RestoreArchive(Archive *AHX)
 							 *
 							 * If we used CREATE OR REPLACE VIEW as a means of
 							 * quasi-dropping an ON SELECT rule, that should
-							 * be emitted unchanged as well.
+							 * be emitted unchanged as well.  So is the
+							 * function that drops a job of DBMS_SCHEDULER if
+							 * it exists.
 							 *
 							 * For other object types, we need to extract the
 							 * first part of the DROP which includes the
@@ -676,6 +678,7 @@ RestoreArchive(Archive *AHX)
 							 */
 							if (strcmp(te->desc, "DEFAULT") == 0 ||
 								strcmp(te->desc, "DATABASE PROPERTIES") == 0 ||
+								strncmp(te->desc, "SCHEDULER ", 10) == 0 ||
 								strncmp(dropStmt, "CREATE OR REPLACE VIEW", 22) == 0)
 								appendPQExpBufferStr(ftStmt, dropStmt);
 							else
@@ -1027,14 +1030,18 @@ restore_toc_entry(ArchiveHandle *AH, TocEntry *te, bool is_parallel)
 				_printTocEntry(AH, te, TOC_PREFIX_DATA);
 
 				if (strcmp(te->desc, "BLOBS") == 0 ||
-					strcmp(te->desc, "BLOB COMMENTS") == 0)
+					strcmp(te->desc, "BLOB COMMENTS") == 0 ||
+					strcmp(te->desc, "SCHEDULER LOG") == 0)
 				{
 					pg_log_info("processing %s", te->desc);
 
 					_selectOutputSchema(AH, "pg_catalog");
 
-					/* Send BLOB COMMENTS data to ExecuteSimpleCommands() */
-					if (strcmp(te->desc, "BLOB COMMENTS") == 0)
+					/*
+					 * Send BLOB COMMENTS and SCHEDULER LOG data to
+					 * ExecuteSimpleCommands()
+					 */
+					if (strcmp(te->desc, "BLOBS") != 0)
 						AH->outputKind = OUTPUT_OTHERDATA;
 
 					AH->PrintTocDataPtr(AH, te);
@@ -3430,6 +3437,7 @@ _tocEntryRequired(TocEntry *te, teSection curSection, ArchiveHandle *AH)
 			!(ropt->binary_upgrade &&
 			  (strcmp(te->desc, "BLOB") == 0 ||
 			   strcmp(te->desc, "BLOB METADATA") == 0 ||
+			   strcmp(te->desc, "SCHEDULER LOG") == 0 ||
 			   (strcmp(te->desc, "ACL") == 0 &&
 				strncmp(te->tag, "LARGE OBJECT", 12) == 0) ||
 			   (strcmp(te->desc, "COMMENT") == 0 &&
@@ -3475,6 +3483,15 @@ _tocEntryRestorePass(TocEntry *te)
 	if ((strcmp(te->desc, "COMMENT") == 0 ||
 		 strcmp(te->desc, "SECURITY LABEL") == 0) &&
 		strncmp(te->tag, "EVENT TRIGGER ", 14) == 0)
+		return RESTORE_PASS_POST_ACL;
+
+	/*
+	 * A job of DBMS_SCHEDULER can run as soon as it is there, so that is
+	 * after everything else, including the privileges.
+	 */
+	if (strcmp(te->desc, "SCHEDULER PROGRAM") == 0 ||
+		strcmp(te->desc, "SCHEDULER SCHEDULE") == 0 ||
+		strcmp(te->desc, "SCHEDULER JOB") == 0)
 		return RESTORE_PASS_POST_ACL;
 
 	/*

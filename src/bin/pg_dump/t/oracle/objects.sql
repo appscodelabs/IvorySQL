@@ -855,4 +855,17 @@ CREATE PROCEDURE app.defaults_out (a IN NUMBER, c NUMBER DEFAULT 1, d NUMBER DEF
 /
 CREATE FUNCTION app.defaults_func (a IN NUMBER, o OUT NUMBER, c NUMBER DEFAULT 1, p OUT NUMBER, d NUMBER DEFAULT 2) RETURN NUMBER IS BEGIN o := 0; p := 0; RETURN a * 100 + c * 10 + d; END;
 /
+
+-- Jobs of DBMS_SCHEDULER
+SET ROLE ora_app;
+SET client_min_messages = error;
+BEGIN
+  DBMS_SCHEDULER.CREATE_PROGRAM('sj_program', 'PLSQL_BLOCK', 'BEGIN NULL; END;', 0, TRUE, 'a "program"');
+  DBMS_SCHEDULER.CREATE_SCHEDULE('sj_schedule', TIMESTAMP '2090-10-25 02:30:00 Europe/Berlin', 'FREQ=DAILY; BYHOUR=2', NULL, 'every night');
+  DBMS_SCHEDULER.CREATE_JOB(job_name => 'sj_job', program_name => 'sj_program', schedule_name => 'sj_schedule', enabled => TRUE);
+  DBMS_SCHEDULER.RUN_JOB('sj_job');
+  DBMS_SCHEDULER.CREATE_JOB(job_name => 'sj_disabled', job_type => 'PLSQL_BLOCK', job_action => 'BEGIN NULL; END;');
+END;
+/
+RESET client_min_messages;
 RESET ROLE;

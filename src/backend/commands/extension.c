@@ -3072,8 +3072,8 @@ pg_extension_update_paths(PG_FUNCTION_ARGS)
 Datum
 pg_extension_config_dump(PG_FUNCTION_ARGS)
 {
-	Oid			tableoid = PG_GETARG_OID(0);
-	text	   *wherecond = PG_GETARG_TEXT_PP(1);
+	Oid			tableoid;
+	text	   *wherecond;
 	char	   *tablename;
 	Relation	extRel;
 	ScanKeyData key[1];
@@ -3088,6 +3088,21 @@ pg_extension_config_dump(PG_FUNCTION_ARGS)
 	bool		repl_null[Natts_pg_extension];
 	bool		repl_repl[Natts_pg_extension];
 	ArrayType  *a;
+
+	/*
+	 * In Oracle mode an empty string is NULL, so there a condition that is
+	 * NULL means the same as ''.  Otherwise nothing happens if an argument is
+	 * NULL, as for a strict function.
+	 */
+	if (PG_ARGISNULL(0))
+		PG_RETURN_NULL();
+	tableoid = PG_GETARG_OID(0);
+	if (!PG_ARGISNULL(1))
+		wherecond = PG_GETARG_TEXT_PP(1);
+	else if (compatible_db == ORA_PARSER)
+		wherecond = cstring_to_text("");
+	else
+		PG_RETURN_NULL();
 
 	/*
 	 * We only allow this to be called from an extension's SQL script. We

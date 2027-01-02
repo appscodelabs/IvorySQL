@@ -10875,7 +10875,8 @@
   prosrc => 'pg_extension_update_paths' },
 { oid => '3086',
   descr => 'flag an extension\'s table contents to be emitted by pg_dump',
-  proname => 'pg_extension_config_dump', provolatile => 'v', proparallel => 'u',
+  proname => 'pg_extension_config_dump', proisstrict => 'f',
+  provolatile => 'v', proparallel => 'u',
   prorettype => 'void', proargtypes => 'regclass text',
   prosrc => 'pg_extension_config_dump' },
 

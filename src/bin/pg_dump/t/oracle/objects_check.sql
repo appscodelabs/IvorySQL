@@ -360,3 +360,9 @@ INSERT INTO pipe_tab (id) VALUES (4) RETURNING l;
 SELECT proname, pg_get_function_arguments(oid) FROM pg_proc WHERE proname LIKE 'defaults_%' ORDER BY proname;
 DECLARE n NUMBER; m NUMBER; BEGIN app.defaults_out(5, d => 9, e => n); RAISE NOTICE '%', n; n := app.defaults_func(5, m, p => m, d => 9); RAISE NOTICE '%', n; END;
 /
+
+-- Jobs of DBMS_SCHEDULER
+SELECT program_owner, program_name, program_action, enabled, comments FROM sys.scheduler_programs ORDER BY program_name;
+SELECT schedule_owner, schedule_name, start_date, repeat_interval, comments FROM sys.scheduler_schedules ORDER BY schedule_name;
+SELECT job_owner, job_name, job_id, program_name, schedule_name, enabled, state, run_count FROM sys.scheduler_jobs ORDER BY job_name;
+SELECT log_id, job_owner, job_name, job_id, status FROM sys.scheduler_job_run_details ORDER BY log_id;

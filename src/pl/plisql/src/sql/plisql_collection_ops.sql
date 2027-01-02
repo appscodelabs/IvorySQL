@@ -387,3 +387,42 @@ DROP PACKAGE coll_store;
 
 DROP TYPE coll_ops_row;
 DROP PACKAGE coll_ops;
+
+-- the functions behind the methods, called with other arguments than PL/iSQL has
+CREATE FUNCTION coll_of(kind VARCHAR2) RETURN pg_catalog.plisql_collection IS
+BEGIN
+  RETURN pg_catalog.plisql_coll_from_array_internal(pg_catalog.string_to_array('a,b', ','), kind::pg_catalog."char", 5, -1, 0::oid);
+END;
+/
+SELECT pg_catalog.plisql_coll_first_string_internal(coll_of('n'));
+SELECT pg_catalog.plisql_coll_last_string_internal(coll_of('v'));
+SELECT pg_catalog.plisql_coll_next_string_internal('a', coll_of('i'));
+SELECT pg_catalog.plisql_coll_prior_string_internal('a', coll_of('n'));
+SELECT pg_catalog.plisql_coll_exists_string_internal('a', coll_of('n'));
+SELECT pg_catalog.plisql_coll_get_string_internal('a', coll_of('n'), 'x'::pg_catalog.text);
+SELECT pg_catalog.plisql_coll_first_internal(coll_of('i')) AS f, pg_catalog.plisql_coll_next_internal(1, coll_of('n')) AS n, pg_catalog.plisql_coll_get_internal(2, coll_of('v'), 'x'::pg_catalog.text) AS g;
+SELECT pg_catalog.ora_multiset_op(ARRAY[1,2], ARRAY[2], 'x'::pg_catalog."char", true);
+SELECT row_to_json(pg_catalog.plisql_default_argument('x'));
+-- by an operator, a cast and an aggregate
+CREATE OPERATOR public.#-# (RIGHTARG = pg_catalog.plisql_collection, FUNCTION = pg_catalog.plisql_coll_first_string_internal);
+SELECT OPERATOR(public.#-#) coll_of('n');
+DROP OPERATOR public.#-# (NONE, pg_catalog.plisql_collection);
+CREATE CAST (pg_catalog.plisql_collection AS pg_catalog.text) WITH FUNCTION pg_catalog.plisql_coll_first_string_internal(pg_catalog.plisql_collection);
+SELECT coll_of('n')::pg_catalog.text;
+DROP CAST (pg_catalog.plisql_collection AS pg_catalog.text);
+CREATE FUNCTION coll_state(a pg_catalog.plisql_collection, b pg_catalog.text) RETURN pg_catalog.plisql_collection IS
+BEGIN
+  RETURN coll_of(b);
+END;
+/
+CREATE AGGREGATE coll_last(pg_catalog.text) (SFUNC = coll_state, STYPE = pg_catalog.plisql_collection, FINALFUNC = pg_catalog.plisql_coll_last_string_internal);
+SELECT coll_last('v'::pg_catalog.text);
+DROP AGGREGATE coll_last(pg_catalog.text);
+DROP FUNCTION coll_state(pg_catalog.plisql_collection, pg_catalog.text);
+CREATE PACKAGE coll_any IS
+  FUNCTION f(a anyelement) RETURN NUMBER;
+END;
+/
+CREATE VIEW coll_view AS SELECT coll_any.f(pg_catalog.plisql_default_argument(NULL)) AS a FROM dual;
+DROP PACKAGE coll_any;
+DROP FUNCTION coll_of(VARCHAR2);

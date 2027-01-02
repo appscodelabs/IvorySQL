@@ -635,7 +635,10 @@ is_default_argument(Node *arg)
 {
 	return IsA(arg, FuncExpr) &&
 		((FuncExpr *) arg)->funcid == F_PLISQL_DEFAULT_ARGUMENT &&
-		FUNC_EXPR_FROM_PG_PROC(((FuncExpr *) arg)->function_from);
+		FUNC_EXPR_FROM_PG_PROC(((FuncExpr *) arg)->function_from) &&
+		list_length(((FuncExpr *) arg)->args) == 1 &&
+		IsA(linitial(((FuncExpr *) arg)->args), Const) &&
+		!linitial_node(Const, ((FuncExpr *) arg)->args)->constisnull;
 }
 
 /*

@@ -1428,11 +1428,12 @@ ParseFuncOrColumnInternal(ParseState *pstate, List *funcname, List *fargs,
 	}
 
 	/*
-	 * Calls of this function are only made for the clause DEFAULT ON NULL, and
-	 * others rely on their form.  Those don't come from here.
+	 * Calls of these functions are only made for the clause DEFAULT ON NULL and
+	 * for left-out arguments, and others rely on their form.  Those don't come
+	 * from here.
 	 */
 	if (fdresult == FUNCDETAIL_NORMAL && function_from == FUNC_FROM_PG_PROC &&
-		funcid == F_ORA_DEFAULT_ON_NULL)
+		(funcid == F_ORA_DEFAULT_ON_NULL || funcid == F_PLISQL_DEFAULT_ARGUMENT))
 		ereport(ERROR,
 				(errcode(ERRCODE_INSUFFICIENT_PRIVILEGE),
 				 errmsg("function %s cannot be called directly",

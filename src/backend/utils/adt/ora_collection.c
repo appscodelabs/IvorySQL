@@ -295,6 +295,8 @@ multiset_operation(ArrayType *array1, ArrayType *array2, char op,
 	int			n = 0;
 	int			lb = 1;
 
+	if (op != 'u' && op != 'e' && op != 'i')
+		elog(ERROR, "unrecognized operation: %d", op);
 	if (elemtype != ARR_ELEMTYPE(array2))
 		ereport(ERROR,
 				(errcode(ERRCODE_DATATYPE_MISMATCH),

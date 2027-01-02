@@ -384,6 +384,22 @@ coll_arg(FunctionCallInfo fcinfo, int argno)
 }
 
 /*
+ * The same for functions that depend on the kind of the index: a string, or a
+ * number.  PL/iSQL calls the right one, but others can call them as well.
+ */
+static PLiSQL_expanded_collection *
+indexed_coll_arg(FunctionCallInfo fcinfo, int argno, bool by_string)
+{
+	PLiSQL_expanded_collection *coll = coll_arg(fcinfo, argno);
+
+	if (coll != NULL && (coll->meta.tbl_kind == PLISQL_TBL_ASSOC_STRING) != by_string)
+		ereport(ERROR,
+				(errcode(ERRCODE_DATATYPE_MISMATCH),
+				 errmsg("collection has another type than expected")));
+	return coll;
+}
+
+/*
  * coll(i)
  */
 static Datum
@@ -398,7 +414,7 @@ coll_get(FunctionCallInfo fcinfo, const PLiSQL_coll_key *key)
 				(errcode(ERRCODE_NULL_VALUE_NOT_ALLOWED),
 				 errmsg("collection subscript must not be null")));
 
-	coll = coll_arg(fcinfo, 1);
+	coll = indexed_coll_arg(fcinfo, 1, key->string != NULL);
 
 	result = plisql_collection_get_key(coll, key, &isnull);
 	if (isnull)
@@ -469,7 +485,7 @@ coll_get_coll(FunctionCallInfo fcinfo, const PLiSQL_coll_key *key)
 				(errcode(ERRCODE_NULL_VALUE_NOT_ALLOWED),
 				 errmsg("collection subscript must not be null")));
 
-	coll = coll_arg(fcinfo, 1);
+	coll = indexed_coll_arg(fcinfo, 1, key->string != NULL);
 	plisql_collection_check_initialized(coll, "coll(i)");
 	if (!PLISQL_COLL_IS_NESTED(&coll->meta))
 		ereport(ERROR,
@@ -595,7 +611,7 @@ plisql_coll_exists_internal(PG_FUNCTION_ARGS)
 	if (PG_ARGISNULL(0))
 		PG_RETURN_BOOL(false);
 	key.index = PG_GETARG_INT32(0);
-	PG_RETURN_BOOL(plisql_collection_exists_key(coll_arg(fcinfo, 1), &key));
+	PG_RETURN_BOOL(plisql_collection_exists_key(indexed_coll_arg(fcinfo, 1, false), &key));
 }
 
 PG_FUNCTION_INFO_V1(plisql_coll_exists_string_internal);
@@ -608,7 +624,7 @@ plisql_coll_exists_string_internal(PG_FUNCTION_ARGS)
 	if (PG_ARGISNULL(0))
 		PG_RETURN_BOOL(false);
 	key.string = PG_GETARG_TEXT_PP(0);
-	PG_RETURN_BOOL(plisql_collection_exists_key(coll_arg(fcinfo, 1), &key));
+	PG_RETURN_BOOL(plisql_collection_exists_key(indexed_coll_arg(fcinfo, 1, true), &key));
 }
 
 /*
@@ -643,7 +659,7 @@ PG_FUNCTION_INFO_V1(plisql_coll_next_internal);
 Datum
 plisql_coll_next_internal(PG_FUNCTION_ARGS)
 {
-	PLiSQL_expanded_collection *coll = coll_arg(fcinfo, 1);
+	PLiSQL_expanded_collection *coll = indexed_coll_arg(fcinfo, 1, false);
 	PLiSQL_coll_key key = {0};
 
 	plisql_collection_check_initialized(coll, "NEXT");
@@ -658,7 +674,7 @@ PG_FUNCTION_INFO_V1(plisql_coll_next_string_internal);
 Datum
 plisql_coll_next_string_internal(PG_FUNCTION_ARGS)
 {
-	PLiSQL_expanded_collection *coll = coll_arg(fcinfo, 1);
+	PLiSQL_expanded_collection *coll = indexed_coll_arg(fcinfo, 1, true);
 	PLiSQL_coll_key key = {0};
 
 	plisql_collection_check_initialized(coll, "NEXT");
@@ -673,7 +689,7 @@ PG_FUNCTION_INFO_V1(plisql_coll_prior_internal);
 Datum
 plisql_coll_prior_internal(PG_FUNCTION_ARGS)
 {
-	PLiSQL_expanded_collection *coll = coll_arg(fcinfo, 1);
+	PLiSQL_expanded_collection *coll = indexed_coll_arg(fcinfo, 1, false);
 	PLiSQL_coll_key key = {0};
 
 	plisql_collection_check_initialized(coll, "PRIOR");
@@ -688,7 +704,7 @@ PG_FUNCTION_INFO_V1(plisql_coll_prior_string_internal);
 Datum
 plisql_coll_prior_string_internal(PG_FUNCTION_ARGS)
 {
-	PLiSQL_expanded_collection *coll = coll_arg(fcinfo, 1);
+	PLiSQL_expanded_collection *coll = indexed_coll_arg(fcinfo, 1, true);
 	PLiSQL_coll_key key = {0};
 
 	plisql_collection_check_initialized(coll, "PRIOR");
@@ -735,7 +751,7 @@ PG_FUNCTION_INFO_V1(plisql_coll_first_internal);
 Datum
 plisql_coll_first_internal(PG_FUNCTION_ARGS)
 {
-	COLL_RETURN_INDEX(plisql_collection_first_entry(coll_arg(fcinfo, 0)));
+	COLL_RETURN_INDEX(plisql_collection_first_entry(indexed_coll_arg(fcinfo, 0, false)));
 }
 
 PG_FUNCTION_INFO_V1(plisql_coll_first_string_internal);
@@ -743,7 +759,7 @@ PG_FUNCTION_INFO_V1(plisql_coll_first_string_internal);
 Datum
 plisql_coll_first_string_internal(PG_FUNCTION_ARGS)
 {
-	COLL_RETURN_STRING(plisql_collection_first_entry(coll_arg(fcinfo, 0)));
+	COLL_RETURN_STRING(plisql_collection_first_entry(indexed_coll_arg(fcinfo, 0, true)));
 }
 
 PG_FUNCTION_INFO_V1(plisql_coll_last_internal);
@@ -751,7 +767,7 @@ PG_FUNCTION_INFO_V1(plisql_coll_last_internal);
 Datum
 plisql_coll_last_internal(PG_FUNCTION_ARGS)
 {
-	COLL_RETURN_INDEX(plisql_collection_last_entry(coll_arg(fcinfo, 0)));
+	COLL_RETURN_INDEX(plisql_collection_last_entry(indexed_coll_arg(fcinfo, 0, false)));
 }
 
 PG_FUNCTION_INFO_V1(plisql_coll_last_string_internal);
@@ -759,5 +775,5 @@ PG_FUNCTION_INFO_V1(plisql_coll_last_string_internal);
 Datum
 plisql_coll_last_string_internal(PG_FUNCTION_ARGS)
 {
-	COLL_RETURN_STRING(plisql_collection_last_entry(coll_arg(fcinfo, 0)));
+	COLL_RETURN_STRING(plisql_collection_last_entry(indexed_coll_arg(fcinfo, 0, true)));
 }

@@ -793,6 +793,7 @@ plisql_check_subprocfunc_properties(PLiSQL_subproc_function * subprocfunc,
 	ListCell   *lc;
 	bool		has_result_cache = false;
 	bool		has_deterministic = false;
+	bool		has_parallel_enable = false;
 	bool		is_pipelined = false;
 
 	/* Validate RESULT_CACHE consistency (only check RESULT_CACHE here) */
@@ -858,7 +859,12 @@ plisql_check_subprocfunc_properties(PLiSQL_subproc_function * subprocfunc,
 				has_deterministic = true;
 				break;
 			case FUNC_PROPER_PARALLEL_ENABLE:
-				elog(ERROR, "illegal option for subprogram \"%s\"", subprocfunc->func_name);
+				/* accepted for functions of packages, which never run in workers */
+				if (!plisql_is_package_body(plisql_curr_compile))
+					elog(ERROR, "illegal option for subprogram \"%s\"", subprocfunc->func_name);
+				if (has_parallel_enable)
+					elog(ERROR, "at most one declaration for 'PARALLEL_ENABLE' is permitted");
+				has_parallel_enable = true;
 				break;
 			case FUNC_PROPER_PIPELINED:
 				/* only SQL can call it, and that doesn't see local functions */

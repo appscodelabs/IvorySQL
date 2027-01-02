@@ -653,6 +653,13 @@ END;
   </para>
 
   <para>
+   A function of a package can have the clause <literal>PARALLEL_ENABLE</literal>,
+   also with <literal>PARTITION <replaceable>argument</replaceable> BY</literal>.
+   It is accepted for compatibility and has no effect: functions of packages don't
+   run in parallel workers.
+  </para>
+
+  <para>
    The planner does not know the value of such a function when it estimates how
    many rows a condition selects.  It uses an index on the column as with any
    other value, but for a range like <literal>d &gt;= first_day(2026)</literal> it

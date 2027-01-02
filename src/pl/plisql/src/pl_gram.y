@@ -110,6 +110,8 @@ static	bool			is_forall_body(int tok, YYSTYPE *lval, yyscan_t yyscanner);
 static	bool			is_and(int tok, YYSTYPE *lval, yyscan_t yyscanner);
 static	PLiSQL_stmt		*read_forall_header(YYSTYPE *yylvalp, YYLTYPE *yyllocp,
 											yyscan_t yyscanner);
+static	void			skip_parallel_partition(YYSTYPE *yylvalp, YYLTYPE *yyllocp,
+												yyscan_t yyscanner);
 static	bool			is_dynexecute_end(int tok, YYSTYPE *lval, yyscan_t yyscanner);
 static	List			*read_bulk_targets(YYSTYPE *yylvalp, YYLTYPE *yyllocp,
 											yyscan_t yyscanner);
@@ -1671,7 +1673,7 @@ function_properite_item : K_DETERMINISTIC
 
 							$$ = proper;
 						}
-					| K_PARALLEL_ENABLE
+					| K_PARALLEL_ENABLE opt_parallel_partition
 						{
 							PLiSQL_subprocfunc_proper *proper = palloc0_object(PLiSQL_subprocfunc_proper);
 
@@ -1687,6 +1689,14 @@ function_properite_item : K_DETERMINISTIC
 
 							$$ = proper;
 						}
+					;
+
+/* How to divide the rows of an argument; it has no effect. */
+opt_parallel_partition : '('
+						{
+							skip_parallel_partition(&yylval, &yylloc, yyscanner);
+						}
+					|
 					;
 
 function_result_cache_relies : K_RELIES_ON '(' data_source ')'
@@ -4661,6 +4671,83 @@ token_is_word(int tok, YYSTYPE *lval, const char *word)
 	if (plisql_token_is_unreserved_keyword(tok))
 		return strcmp(lval->keyword, word) == 0;
 	return tok_is_keyword(tok, lval, -1, word);
+}
+
+/*
+ * Read names in parentheses; the opening one is the next token.
+ */
+static void
+skip_name_list(bool single, YYSTYPE *yylvalp, YYLTYPE *yyllocp,
+			   yyscan_t yyscanner)
+{
+	int			tok;
+
+	if (yylex(yylvalp, yyllocp, yyscanner) != '(')
+		yyerror(yyllocp, NULL, yyscanner, "syntax error");
+	do
+	{
+		tok = yylex(yylvalp, yyllocp, yyscanner);
+		if (tok != T_WORD && tok != T_DATUM &&
+			!plisql_token_is_unreserved_keyword(tok))
+			yyerror(yyllocp, NULL, yyscanner, "syntax error");
+		tok = yylex(yylvalp, yyllocp, yyscanner);
+	} while (tok == ',' && !single);
+	if (tok != ')')
+		yyerror(yyllocp, NULL, yyscanner, "syntax error");
+}
+
+/*
+ * Read the rest of PARALLEL_ENABLE (PARTITION argument BY ...), after the
+ * opening parenthesis.  The functions of packages don't run in parallel workers,
+ * so only the syntax matters.
+ */
+static void
+skip_parallel_partition(YYSTYPE *yylvalp, YYLTYPE *yyllocp, yyscan_t yyscanner)
+{
+	int			tok;
+
+	tok = yylex(yylvalp, yyllocp, yyscanner);
+	if (!token_is_word(tok, yylvalp, "partition"))
+		yyerror(yyllocp, NULL, yyscanner, "syntax error");
+	tok = yylex(yylvalp, yyllocp, yyscanner);
+	if (tok != T_WORD && tok != T_DATUM &&
+		!plisql_token_is_unreserved_keyword(tok))
+		yyerror(yyllocp, NULL, yyscanner, "syntax error");
+	if (yylex(yylvalp, yyllocp, yyscanner) != K_BY)
+		yyerror(yyllocp, NULL, yyscanner, "syntax error");
+
+	tok = yylex(yylvalp, yyllocp, yyscanner);
+	if (token_is_word(tok, yylvalp, "any"))
+		tok = yylex(yylvalp, yyllocp, yyscanner);
+	else if (token_is_word(tok, yylvalp, "value"))
+	{
+		skip_name_list(true, yylvalp, yyllocp, yyscanner);
+		tok = yylex(yylvalp, yyllocp, yyscanner);
+	}
+	else if (token_is_word(tok, yylvalp, "hash") ||
+			 token_is_word(tok, yylvalp, "range"))
+	{
+		skip_name_list(false, yylvalp, yyllocp, yyscanner);
+		tok = yylex(yylvalp, yyllocp, yyscanner);
+
+		/* the order in which the function gets the rows */
+		if (token_is_word(tok, yylvalp, "order") ||
+			token_is_word(tok, yylvalp, "cluster"))
+		{
+			tok = yylex(yylvalp, yyllocp, yyscanner);
+			if (tok != T_WORD && tok != T_DATUM &&
+				!plisql_token_is_unreserved_keyword(tok))
+				yyerror(yyllocp, NULL, yyscanner, "syntax error");
+			if (yylex(yylvalp, yyllocp, yyscanner) != K_BY)
+				yyerror(yyllocp, NULL, yyscanner, "syntax error");
+			skip_name_list(false, yylvalp, yyllocp, yyscanner);
+			tok = yylex(yylvalp, yyllocp, yyscanner);
+		}
+	}
+	else
+		yyerror(yyllocp, NULL, yyscanner, "syntax error");
+	if (tok != ')')
+		yyerror(yyllocp, NULL, yyscanner, "syntax error");
 }
 
 /*

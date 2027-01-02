@@ -522,6 +522,7 @@ static void get_const_expr(Const *constval, deparse_context *context,
 						   int showtype);
 static void get_const_collation(Const *constval, deparse_context *context);
 static void get_json_format(JsonFormat *format, StringInfo buf);
+static bool json_returning_needs_cast(const JsonReturning *returning);
 static void get_json_returning(JsonReturning *returning, StringInfo buf,
 							   bool json_format_by_default);
 static void get_json_constructor(JsonConstructorExpr *ctor,
@@ -11679,7 +11680,17 @@ get_rule_expr(Node *node, deparse_context *context,
 			break;
 
 		case T_JsonConstructorExpr:
-			get_json_constructor((JsonConstructorExpr *) node, context, false);
+			{
+				JsonConstructorExpr *ctor = (JsonConstructorExpr *) node;
+				bool		cast = json_returning_needs_cast(ctor->returning);
+
+				if (cast)
+					appendStringInfoString(buf, "CAST(");
+				get_json_constructor(ctor, context, false);
+				if (cast)
+					appendStringInfo(buf, " AS %s)",
+									 format_type_be(ctor->returning->typid));
+			}
 			break;
 
 		case T_JsonIsPredicate:
@@ -11721,6 +11732,10 @@ get_rule_expr(Node *node, deparse_context *context,
 		case T_JsonExpr:
 			{
 				JsonExpr   *jexpr = (JsonExpr *) node;
+				bool		cast = json_returning_needs_cast(jexpr->returning);
+
+				if (cast)
+					appendStringInfoString(buf, "CAST(");
 
 				switch (jexpr->op)
 				{
@@ -11782,6 +11797,9 @@ get_rule_expr(Node *node, deparse_context *context,
 									  JSON_BEHAVIOR_FALSE);
 
 				appendStringInfoChar(buf, ')');
+				if (cast)
+					appendStringInfo(buf, " AS %s)",
+									 format_type_be(jexpr->returning->typid));
 			}
 			break;
 
@@ -13026,6 +13044,18 @@ get_json_format(JsonFormat *format, StringInfo buf)
 }
 
 /*
+ * In PostgreSQL mode, RETURNING text and RETURNING json don't make the strings
+ * of Oracle, see isOracleJsonText().  But a CLOB has the same, so there we show
+ * CAST(JSON_VALUE(... RETURNING clob) AS text).
+ */
+static bool
+json_returning_needs_cast(const JsonReturning *returning)
+{
+	return compatible_db != ORA_PARSER && returning->oracle_text &&
+		(returning->typid == TEXTOID || returning->typid == JSONOID);
+}
+
+/*
  * get_json_returning		- Parse back a JsonReturning structure
  */
 static void
@@ -13040,9 +13070,14 @@ get_json_returning(JsonReturning *returning, StringInfo buf,
 		returning->typid == TEXTOID)
 		return;
 
-	appendStringInfo(buf, " RETURNING %s",
-					 format_type_with_typemod(returning->typid,
-											  returning->typmod));
+	if (json_returning_needs_cast(returning))
+		appendStringInfo(buf, " RETURNING %s", format_type_be(CLOBOID));
+	else
+		appendStringInfo(buf, " RETURNING %s",
+						 format_type_with_typemod(returning->typid,
+												  returning->typmod));
+	if (returning->date_time == JS_TIME_PRESERVE)
+		appendStringInfoString(buf, " PRESERVE TIME");
 
 	if (!json_format_by_default ||
 		returning->format->format_type !=
@@ -13567,6 +13602,8 @@ get_json_table_columns(TableFunc *tf, JsonTablePathScan *scan,
 						 format_type_with_typemod(typid, typmod));
 		if (ordinality)
 			continue;
+		if (colexpr->returning->date_time == JS_TIME_PRESERVE)
+			appendStringInfoString(buf, " PRESERVE TIME");
 
 		/*
 		 * Set default_behavior to guide get_json_expr_options() on whether to

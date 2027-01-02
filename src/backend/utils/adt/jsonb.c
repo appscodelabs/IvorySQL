@@ -26,6 +26,7 @@
 #include "utils/jsonb.h"
 #include "utils/jsonfuncs.h"
 #include "utils/lsyscache.h"
+#include "utils/ora_json.h"
 #include "utils/typcache.h"
 
 typedef struct JsonbAggState
@@ -772,6 +773,11 @@ datum_to_jsonb_internal(Datum val, bool is_null, JsonbInState *result,
 													   TIMESTAMPTZOID, NULL);
 				jb.val.string.len = strlen(jb.val.string.val);
 				break;
+			case JSONTYPE_ORA_DATE:
+				jb.type = jbvString;
+				jb.val.string.val = ora_json_date_out(val, outfuncoid);
+				jb.val.string.len = strlen(jb.val.string.val);
+				break;
 			case JSONTYPE_CAST:
 				/* cast to JSON, and then process as JSON */
 				aclresult = object_aclcheck(ProcedureRelationId, outfuncoid,
@@ -1105,6 +1111,7 @@ to_jsonb_is_immutable(Oid typoid)
 		case JSONTYPE_BOOL:
 		case JSONTYPE_JSON:
 		case JSONTYPE_JSONB:
+		case JSONTYPE_ORA_DATE:
 			return true;
 
 		case JSONTYPE_DATE:

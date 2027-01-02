@@ -1,0 +1,409 @@
+--
+-- Dates and intervals in JSON are in the formats of ISO 8601
+--
+SET timezone = 'America/New_York';
+ALTER SESSION SET nls_date_format = 'DD.MM.RR';
+ALTER SESSION SET nls_timestamp_format = 'DD.MM.RR HH24:MI';
+ALTER SESSION SET nls_timestamp_tz_format = 'DD.MM.RR HH24:MI';
+CREATE TABLE jd (id NUMBER, d DATE, t TIMESTAMP, z TIMESTAMP WITH TIME ZONE, l TIMESTAMP WITH LOCAL TIME ZONE,
+  ds INTERVAL DAY(3) TO SECOND, ym INTERVAL YEAR TO MONTH);
+INSERT INTO jd VALUES (1, TO_DATE('2026-01-02 03:04:05', 'YYYY-MM-DD HH24:MI:SS'), TIMESTAMP '2026-01-02 03:04:05.123456',
+  TIMESTAMP '2026-01-02 03:04:05.5 +05:30', TIMESTAMP '2026-07-01 23:30:00 Europe/Berlin', INTERVAL '1 02:03:04.5' DAY TO SECOND, INTERVAL '1-2' YEAR TO MONTH);
+INSERT INTO jd VALUES (2, DATE '0999-12-31', TIMESTAMP '1969-12-31 23:59:59.999999', TIMESTAMP '2026-07-01 12:00:00 Europe/Berlin',
+  TIMESTAMP '1965-01-01 00:00:00.000001 UTC', INTERVAL '-0 00:00:00.000001' DAY TO SECOND, INTERVAL '-0-11' YEAR TO MONTH);
+INSERT INTO jd VALUES (3, TO_DATE('-0044-03-15', 'SYYYY-MM-DD'), TIMESTAMP '2026-01-01 00:00:00', TIMESTAMP '2026-01-01 00:30:00 -03:00',
+  NULL, INTERVAL '-100 00:00:00' DAY(3) TO SECOND, INTERVAL '24' MONTH);
+INSERT INTO jd (id, ds, ym) VALUES (4, INTERVAL '0' DAY, INTERVAL '0' YEAR);
+-- written
+SELECT id, JSON_OBJECT('d' VALUE d, 't' VALUE t, 'z' VALUE z, 'l' VALUE l) AS dates FROM jd ORDER BY id;
+ id |                                                                 dates                                                                 
+----+---------------------------------------------------------------------------------------------------------------------------------------
+ 1  | {"d":"2026-01-02T03:04:05","t":"2026-01-02T03:04:05.123456","z":"2026-01-02T03:04:05.500000+05:30","l":"2026-07-01T21:30:00.000000Z"}
+ 2  | {"d":"0999-12-31T00:00:00","t":"1969-12-31T23:59:59.999999","z":"2026-07-01T12:00:00.000000+02:00","l":"1965-01-01T00:00:00.000001Z"}
+ 3  | {"d":"-0044-03-15T00:00:00","t":"2026-01-01T00:00:00.000000","z":"2026-01-01T00:30:00.000000-03:00","l":null}
+ 4  | {"d":null,"t":null,"z":null,"l":null}
+(4 rows)
+
+SELECT id, JSON_ARRAY(ds, ym) AS intervals FROM jd ORDER BY id;
+ id |        intervals         
+----+--------------------------
+ 1  | ["P1DT2H3M4.5S","P1Y2M"]
+ 2  | ["-PT0.000001S","-P11M"]
+ 3  | ["-P100D","P2Y"]
+ 4  | ["P0D","P0Y"]
+(4 rows)
+
+SELECT JSON_ARRAYAGG(d ORDER BY id) AS a, JSON_OBJECTAGG(d VALUE id) AS o FROM jd WHERE id < 3;
+                       a                       |                         o                         
+-----------------------------------------------+---------------------------------------------------
+ ["2026-01-02T03:04:05","0999-12-31T00:00:00"] | {"2026-01-02T03:04:05":1,"0999-12-31T00:00:00":2}
+(1 row)
+
+SELECT TO_JSON(z) AS j, TO_JSONB(d) AS b, JSONB_BUILD_OBJECT('t', t) AS o FROM jd WHERE id = 1;
+                 j                  |           b           |                  o                  
+------------------------------------+-----------------------+-------------------------------------
+ "2026-01-02T03:04:05.500000+05:30" | "2026-01-02T03:04:05" | {"t": "2026-01-02T03:04:05.123456"}
+(1 row)
+
+SELECT ROW_TO_JSON(jd) AS r FROM jd WHERE id = 1;
+                                                                                       r                                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {"id":1,"d":"2026-01-02T03:04:05","t":"2026-01-02T03:04:05.123456","z":"2026-01-02T03:04:05.500000+05:30","l":"2026-07-01T21:30:00.000000Z","ds":"P1DT2H3M4.5S","ym":"P1Y2M"}
+(1 row)
+
+SELECT TO_JSON(ARRAY[d]) AS a FROM jd WHERE id = 1;
+            a            
+-------------------------
+ ["2026-01-02T03:04:05"]
+(1 row)
+
+-- and read again: nothing is lost
+SELECT id, JSON_VALUE(JSON_OBJECT('a' VALUE d), '$.a' RETURNING DATE PRESERVE TIME) = d AS d,
+  JSON_VALUE(JSON_OBJECT('a' VALUE t), '$.a' RETURNING TIMESTAMP) = t AS t,
+  JSON_VALUE(JSON_OBJECT('a' VALUE z), '$.a' RETURNING TIMESTAMP WITH TIME ZONE) = z AS z,
+  JSON_VALUE(JSON_OBJECT('a' VALUE l), '$.a' RETURNING TIMESTAMP WITH LOCAL TIME ZONE) = l AS l,
+  JSON_VALUE(JSON_OBJECT('a' VALUE ds), '$.a' RETURNING INTERVAL DAY(9) TO SECOND) = ds AS ds,
+  JSON_VALUE(JSON_OBJECT('a' VALUE ym), '$.a' RETURNING INTERVAL YEAR TO MONTH) = ym AS ym FROM jd ORDER BY id;
+ id | d | t | z | l | ds | ym 
+----+---+---+---+---+----+----
+ 1  | t | t | t | t | t  | t
+ 2  | t | t | t | t | t  | t
+ 3  | t | t | t |   | t  | t
+ 4  |   |   |   |   | t  | t
+(4 rows)
+
+ALTER SESSION SET nls_date_format = 'SYYYY-MM-DD HH24:MI:SS';
+ALTER SESSION SET nls_timestamp_format = 'SYYYY-MM-DD HH24:MI:SS.FF6';
+ALTER SESSION SET nls_timestamp_tz_format = 'SYYYY-MM-DD HH24:MI:SS.FF6 TZH:TZM';
+-- the time of a DATE is only kept with PRESERVE TIME
+CREATE TABLE js_dates (id NUMBER, j JSON);
+INSERT INTO js_dates SELECT ROWNUM, JSON_OBJECT('a' VALUE s) FROM (
+  SELECT '2026-01-02' AS s FROM dual UNION ALL
+  SELECT '2026-01-02T03:04:05' FROM dual UNION ALL
+  SELECT '2026-01-02T03:04:05Z' FROM dual UNION ALL
+  SELECT '2026-01-02T03:04:05.9876543+05:30' FROM dual UNION ALL
+  SELECT '2025-12-31T23:30:00-01:00' FROM dual UNION ALL
+  SELECT '2026-01-02 03:04:05.25' FROM dual UNION ALL
+  SELECT '2024-02-29' FROM dual UNION ALL
+  SELECT '-0044-03-15T12:00:00' FROM dual);
+SELECT id, JSON_VALUE(j, '$.a') AS text, JSON_VALUE(j, '$.a' RETURNING DATE) AS d, JSON_VALUE(j, '$.a' RETURNING DATE TRUNCATE TIME) AS dt,
+  JSON_VALUE(j, '$.a' RETURNING DATE PRESERVE TIME) AS dp FROM js_dates ORDER BY id;
+ id |               text                |          d           |          dt          |          dp          
+----+-----------------------------------+----------------------+----------------------+----------------------
+ 1  | 2026-01-02                        | 2026-01-02 00:00:00  | 2026-01-02 00:00:00  | 2026-01-02 00:00:00
+ 2  | 2026-01-02T03:04:05               | 2026-01-02 00:00:00  | 2026-01-02 00:00:00  | 2026-01-02 03:04:05
+ 3  | 2026-01-02T03:04:05Z              | 2026-01-02 00:00:00  | 2026-01-02 00:00:00  | 2026-01-02 03:04:05
+ 4  | 2026-01-02T03:04:05.9876543+05:30 | 2026-01-01 00:00:00  | 2026-01-01 00:00:00  | 2026-01-01 21:34:05
+ 5  | 2025-12-31T23:30:00-01:00         | 2026-01-01 00:00:00  | 2026-01-01 00:00:00  | 2026-01-01 00:30:00
+ 6  | 2026-01-02 03:04:05.25            | 2026-01-02 00:00:00  | 2026-01-02 00:00:00  | 2026-01-02 03:04:05
+ 7  | 2024-02-29                        | 2024-02-29 00:00:00  | 2024-02-29 00:00:00  | 2024-02-29 00:00:00
+ 8  | -0044-03-15T12:00:00              | -0044-03-15 00:00:00 | -0044-03-15 00:00:00 | -0044-03-15 12:00:00
+(8 rows)
+
+SELECT id, JSON_VALUE(j, '$.a' RETURNING TIMESTAMP) AS t, JSON_VALUE(j, '$.a' RETURNING TIMESTAMP(2)) AS t2, JSON_VALUE(j, '$.a' RETURNING TIMESTAMP WITH TIME ZONE) AS z,
+  JSON_VALUE(j, '$.a' RETURNING TIMESTAMP WITH LOCAL TIME ZONE) AS l FROM js_dates ORDER BY id;
+ id |              t              |             t2              |                 z                  |              l              
+----+-----------------------------+-----------------------------+------------------------------------+-----------------------------
+ 1  | 2026-01-02 00:00:00.000000  | 2026-01-02 00:00:00.000000  | 2026-01-02 00:00:00.000000 +00:00  | 2026-01-01 19:00:00.000000
+ 2  | 2026-01-02 03:04:05.000000  | 2026-01-02 03:04:05.000000  | 2026-01-02 03:04:05.000000 +00:00  | 2026-01-01 22:04:05.000000
+ 3  | 2026-01-02 03:04:05.000000  | 2026-01-02 03:04:05.000000  | 2026-01-02 03:04:05.000000 +00:00  | 2026-01-01 22:04:05.000000
+ 4  | 2026-01-01 21:34:05.987654  | 2026-01-01 21:34:05.990000  | 2026-01-02 03:04:05.987654 +05:30  | 2026-01-01 16:34:05.987654
+ 5  | 2026-01-01 00:30:00.000000  | 2026-01-01 00:30:00.000000  | 2025-12-31 23:30:00.000000 -01:00  | 2025-12-31 19:30:00.000000
+ 6  | 2026-01-02 03:04:05.250000  | 2026-01-02 03:04:05.250000  | 2026-01-02 03:04:05.250000 +00:00  | 2026-01-01 22:04:05.250000
+ 7  | 2024-02-29 00:00:00.000000  | 2024-02-29 00:00:00.000000  | 2024-02-29 00:00:00.000000 +00:00  | 2024-02-28 19:00:00.000000
+ 8  | -0044-03-15 12:00:00.000000 | -0044-03-15 12:00:00.000000 | -0044-03-15 12:00:00.000000 +00:00 | -0044-03-15 07:03:58.000000
+(8 rows)
+
+SELECT t.* FROM js_dates, JSON_TABLE(j, '$' COLUMNS (d DATE PATH '$.a', dp DATE PRESERVE TIME PATH '$.a', dt DATE TRUNCATE TIME PATH '$.a', a DATE PRESERVE TIME, t TIMESTAMP(0) PATH '$.a')) t
+  WHERE id IN (3, 4) ORDER BY id;
+          d          |         dp          |         dt          |          a          |             t              
+---------------------+---------------------+---------------------+---------------------+----------------------------
+ 2026-01-02 00:00:00 | 2026-01-02 03:04:05 | 2026-01-02 00:00:00 | 2026-01-02 03:04:05 | 2026-01-02 03:04:05.000000
+ 2026-01-01 00:00:00 | 2026-01-01 21:34:05 | 2026-01-01 00:00:00 | 2026-01-01 21:34:05 | 2026-01-01 21:34:06.000000
+(2 rows)
+
+-- the result doesn't depend on the session, so it can be in an index
+CREATE INDEX js_dates_i ON js_dates (JSON_VALUE(j, '$.a' RETURNING TIMESTAMP WITH TIME ZONE));
+ALTER TABLE js_dates ADD g DATE GENERATED ALWAYS AS (JSON_VALUE(j, '$.a' RETURNING DATE PRESERVE TIME)) STORED;
+ALTER SESSION SET nls_date_format = 'DD.MM.RR';
+ALTER SESSION SET nls_timestamp_tz_format = 'DD.MM.RR';
+SET timezone = 'Asia/Tokyo';
+SET enable_seqscan = off;
+SELECT id, TO_CHAR(g, 'YYYY-MM-DD HH24:MI:SS') AS g FROM js_dates
+  WHERE JSON_VALUE(j, '$.a' RETURNING TIMESTAMP WITH TIME ZONE) = TIMESTAMP '2026-01-02 03:04:05 UTC' ORDER BY id;
+ id |          g          
+----+---------------------
+ 2  | 2026-01-02 03:04:05
+ 3  | 2026-01-02 03:04:05
+(2 rows)
+
+RESET enable_seqscan;
+CREATE INDEX jd_i ON jd (JSON_OBJECT('a' VALUE d RETURNING VARCHAR2(60)));
+ALTER SESSION SET nls_date_format = 'YYYY-MM-DD HH24:MI:SS';
+-- what isn't a date is NULL, or an error, or the default
+CREATE TABLE js_bad (s VARCHAR2(40));
+INSERT INTO js_bad VALUES ('bad');
+INSERT INTO js_bad VALUES ('');
+INSERT INTO js_bad VALUES ('02.01.2026');
+INSERT INTO js_bad VALUES ('20260102');
+INSERT INTO js_bad VALUES ('2026-1-2');
+INSERT INTO js_bad VALUES ('2026-02-29');
+INSERT INTO js_bad VALUES ('2026-13-01');
+INSERT INTO js_bad VALUES ('0000-01-01');
+INSERT INTO js_bad VALUES ('12026-01-01');
+INSERT INTO js_bad VALUES ('2026-01-02T');
+INSERT INTO js_bad VALUES ('2026-01-02T03:04');
+INSERT INTO js_bad VALUES ('2026-01-02T24:00:00');
+INSERT INTO js_bad VALUES ('2026-01-02T03:04:60');
+INSERT INTO js_bad VALUES ('2026-01-02T03:04:05.');
+INSERT INTO js_bad VALUES ('2026-01-02T03:04:05+5');
+INSERT INTO js_bad VALUES ('2026-01-02T03:04:05+16:00');
+INSERT INTO js_bad VALUES ('2026-01-02T03:04:05 Europe/Berlin');
+INSERT INTO js_bad VALUES ('2026-01-02Z');
+INSERT INTO js_bad VALUES ('2026-01-02T03:04:05ZZ');
+SELECT COUNT(*) AS n, COUNT(JSON_VALUE(j, '$.a' RETURNING DATE)) AS d, COUNT(JSON_VALUE(j, '$.a' RETURNING TIMESTAMP)) AS t,
+  COUNT(JSON_VALUE(j, '$.a' RETURNING TIMESTAMP WITH TIME ZONE)) AS z, COUNT(JSON_VALUE(j, '$.a' RETURNING TIMESTAMP WITH LOCAL TIME ZONE)) AS l
+  FROM (SELECT JSON_OBJECT('a' VALUE s) AS j FROM js_bad) b;
+ n  | d | t | z | l 
+----+---+---+---+---
+ 19 | 0 | 0 | 0 | 0
+(1 row)
+
+SELECT JSON_VALUE('{"a":"02.01.2026"}', '$.a' RETURNING DATE ERROR ON ERROR) FROM dual;
+ERROR:  invalid string for type date in JSON: "02.01.2026"
+HINT:  JSON has dates in the format of ISO 8601, such as "2026-01-02T03:04:05".
+SELECT JSON_VALUE('{"a":"2026-02-30"}', '$.a' RETURNING TIMESTAMP ERROR ON ERROR) FROM dual;
+ERROR:  invalid string for type timestamp in JSON: "2026-02-30"
+HINT:  JSON has dates in the format of ISO 8601, such as "2026-01-02T03:04:05".
+SELECT JSON_VALUE('{"a":"2 days"}', '$.a' RETURNING INTERVAL DAY TO SECOND ERROR ON ERROR) FROM dual;
+ERROR:  invalid string for type interval day to second in JSON: "2 days"
+HINT:  JSON has intervals in the format of ISO 8601, such as "P1DT2H3M4.5S".
+SELECT JSON_VALUE('{"a":"-4712-01-01T00:00:00+15:00"}', '$.a' RETURNING DATE PRESERVE TIME ERROR ON ERROR) FROM dual;
+ERROR:  ORA-01841: (full) year must be between -4713 and +9999, and not be 0
+DETAIL:  The string in JSON is "-4712-01-01T00:00:00+15:00".
+SELECT JSON_VALUE('{"a":"9999-12-31T23:30:00-01:00"}', '$.a' RETURNING TIMESTAMP) AS high, JSON_VALUE('{"a":"-4713-12-31"}', '$.a' RETURNING TIMESTAMP) AS low,
+  JSON_VALUE('{"a":"-4712-01-01"}', '$.a' RETURNING DATE) AS first, JSON_VALUE('{"a":"9999-12-31T23:59:59.999999"}', '$.a' RETURNING TIMESTAMP) AS last FROM dual;
+ high | low |        first        |            last            
+------+-----+---------------------+----------------------------
+      |     | 4712-01-01 00:00:00 | 9999-12-31 23:59:59.999999
+(1 row)
+
+SELECT JSON_VALUE('{"a":"x"}', '$.a' RETURNING DATE DEFAULT DATE '2000-01-01' ON ERROR) AS d, JSON_VALUE('{"a":20260102}', '$.a' RETURNING DATE) AS n,
+  JSON_VALUE('{"a":true}', '$.a' RETURNING TIMESTAMP) AS b, JSON_VALUE('{"a":null}', '$.a' RETURNING DATE) AS nul FROM dual;
+          d          | n | b | nul 
+---------------------+---+---+-----
+ 2000-01-01 00:00:00 |   |   | 
+(1 row)
+
+SELECT t.* FROM JSON_TABLE('[{"a":"x"},{"a":"2026-01-02"}]', '$[*]' COLUMNS (d DATE PATH '$.a')) t;
+          d          
+---------------------
+ 
+ 2026-01-02 00:00:00
+(2 rows)
+
+SELECT JSON_VALUE('{"a":"2026-01-02"}', '$.a' RETURNING VARCHAR2(20) PRESERVE TIME) FROM dual;
+ERROR:  TRUNCATE TIME and PRESERVE TIME can only be used for type DATE
+LINE 1: ... JSON_VALUE('{"a":"2026-01-02"}', '$.a' RETURNING VARCHAR2(2...
+                                                             ^
+-- intervals
+SELECT s, JSON_VALUE(JSON_OBJECT('a' VALUE s), '$.a' RETURNING INTERVAL DAY(9) TO SECOND) AS ds FROM (
+  SELECT 'P1DT2H3M4.5S' AS s FROM dual UNION ALL SELECT '-P1DT2H' FROM dual UNION ALL SELECT 'PT50H' FROM dual UNION ALL SELECT 'PT0.0000005S' FROM dual UNION ALL
+  SELECT 'P999999999D' FROM dual UNION ALL SELECT 'P0D' FROM dual UNION ALL SELECT '+000000001 02:03:04.500000000' FROM dual UNION ALL
+  SELECT 'P' FROM dual UNION ALL SELECT 'PT' FROM dual UNION ALL SELECT 'P1DT' FROM dual UNION ALL SELECT 'P1Y' FROM dual UNION ALL SELECT 'P1H' FROM dual UNION ALL
+  SELECT 'PT1S2H' FROM dual UNION ALL SELECT 'PT1.5H' FROM dual UNION ALL SELECT 'P99999999999D' FROM dual UNION ALL SELECT '1 day' FROM dual UNION ALL SELECT '1 99:00:00' FROM dual) x;
+               s               |             ds             
+-------------------------------+----------------------------
+ P1DT2H3M4.5S                  | +000000001 02:03:04.500000
+ -P1DT2H                       | -000000001 02:00:00.000000
+ PT50H                         | +000000002 02:00:00.000000
+ PT0.0000005S                  | +000000000 00:00:00.000001
+ P999999999D                   | +999999999 00:00:00.000000
+ P0D                           | +000000000 00:00:00.000000
+ +000000001 02:03:04.500000000 | +000000001 02:03:04.500000
+ P                             | 
+ PT                            | 
+ P1DT                          | 
+ P1Y                           | 
+ P1H                           | 
+ PT1S2H                        | 
+ PT1.5H                        | 
+ P99999999999D                 | 
+ 1 day                         | 
+ 1 99:00:00                    | 
+(17 rows)
+
+SELECT s, JSON_VALUE(JSON_OBJECT('a' VALUE s), '$.a' RETURNING INTERVAL YEAR(4) TO MONTH) AS ym FROM (
+  SELECT 'P1Y2M' AS s FROM dual UNION ALL SELECT '-P14M' FROM dual UNION ALL SELECT 'P0Y' FROM dual UNION ALL SELECT '+000000001-02' FROM dual UNION ALL
+  SELECT 'P1D' FROM dual UNION ALL SELECT 'P1M2Y' FROM dual UNION ALL SELECT 'P99999Y' FROM dual UNION ALL SELECT '1-13' FROM dual UNION ALL SELECT 'x' FROM dual) x;
+       s       |    ym    
+---------------+----------
+ P1Y2M         | +0001-02
+ -P14M         | -0001-02
+ P0Y           | +0000-00
+ +000000001-02 | +0001-02
+ P1D           | 
+ P1M2Y         | 
+ P99999Y       | 
+ 1-13          | 
+ x             | 
+(9 rows)
+
+SELECT JSON_VALUE('{"a":"P100D"}', '$.a' RETURNING INTERVAL DAY(2) TO SECOND) AS n FROM dual;
+ n 
+---
+ 
+(1 row)
+
+SELECT JSON_VALUE('{"a":"P100D"}', '$.a' RETURNING INTERVAL DAY(2) TO SECOND ERROR ON ERROR) AS e FROM dual;
+ERROR:  Leading precision of the interval is too small
+-- other types that can't take the value
+SELECT JSON_VALUE('{"a":"x"}', '$.a' RETURNING BINARY_DOUBLE) AS d, JSON_VALUE('{"a":"x"}', '$.a' RETURNING BINARY_FLOAT) AS f, JSON_VALUE('{"a":"x"}', '$.a' RETURNING NUMBER) AS n,
+  JSON_VALUE('{"a":1234}', '$.a' RETURNING NUMBER(3)) AS n3, JSON_VALUE('{"a":"x"}', '$.a' RETURNING INTEGER) AS i, JSON_VALUE('{"a":"1.5"}', '$.a' RETURNING BINARY_DOUBLE) AS ok FROM dual;
+ d | f | n | n3 | i |    ok    
+---+---+---+----+---+----------
+   |   |   |    |   | 1.5E+000
+(1 row)
+
+SELECT JSON_VALUE('{"a":"x"}', '$.a' RETURNING BINARY_DOUBLE ERROR ON ERROR) FROM dual;
+ERROR:  invalid input syntax for type binary_double: "x"
+SELECT JSON_VALUE('{"a":"x"}', '$.a' RETURNING BINARY_FLOAT ERROR ON ERROR) FROM dual;
+ERROR:  invalid input syntax for type binary_float: "x"
+SELECT JSON_VALUE('{"a":1234}', '$.a' RETURNING NUMBER(3) ERROR ON ERROR) FROM dual;
+ERROR:  numeric field overflow
+DETAIL:  A field with precision 3, scale 0 must round to an absolute value less than 10^3.
+-- methods and variables in the path
+SET datestyle = 'Postgres, MDY';
+SELECT JSON_VALUE('{"a":"2026-01-02 03:04:05.25"}', '$.a.timestamp()' RETURNING TIMESTAMP) AS t, JSON_VALUE('{"a":"2026-01-02"}', '$.a.date()' RETURNING DATE) AS d,
+  JSON_VALUE('{"a":"02.01.2026 03:04"}', '$.a.datetime("DD.MM.YYYY HH24:MI")' RETURNING DATE PRESERVE TIME) AS dp,
+  TO_CHAR(JSON_VALUE('{"a":"2026-01-02 03:04:05+05:30"}', '$.a.timestamp_tz()' RETURNING TIMESTAMP WITH TIME ZONE), 'DD HH24:MI:SS TZH:TZM') AS z,
+  JSON_VALUE('{}', '$x' PASSING pg_catalog.timestamptz '2026-01-02 03:04:05+00' AS x RETURNING TIMESTAMP) AS v,
+  JSON_VALUE('{}', '$x' PASSING DATE '2026-01-02' AS x RETURNING DATE) AS w, JSON_VALUE('{"a":"03:04:05"}', '$.a.time()' RETURNING TIMESTAMP) AS time FROM dual;
+             t              |          d          |         dp          |         z          |             v              |          w          | time 
+----------------------------+---------------------+---------------------+--------------------+----------------------------+---------------------+------
+ 2026-01-02 03:04:05.250000 | 2026-01-02 00:00:00 | 2026-01-02 03:04:00 | 02 03:04:05 +05:30 | 2026-01-02 03:04:05.000000 | 2026-01-02 00:00:00 | 
+(1 row)
+
+RESET datestyle;
+-- a domain, and JSON_QUERY
+CREATE DOMAIN jd_date AS sys.oradate CHECK (VALUE > DATE '2000-01-01');
+SELECT JSON_VALUE('{"a":"2026-01-02T03:04:05"}', '$.a' RETURNING jd_date) AS d, JSON_VALUE('{"a":"1999-01-02"}', '$.a' RETURNING jd_date) AS low,
+  JSON_VALUE('{"a":"02.01.2026"}', '$.a' RETURNING jd_date) AS bad, JSON_QUERY('{"a":"2026-01-02"}', '$.a' RETURNING TIMESTAMP OMIT QUOTES) AS q FROM dual;
+          d          | low | bad |             q              
+---------------------+-----+-----+----------------------------
+ 2026-01-02 00:00:00 |     |     | 2026-01-02 00:00:00.000000
+(1 row)
+
+SELECT JSON_QUERY('{"a":"02.01.2026"}', '$.a' RETURNING TIMESTAMP OMIT QUOTES ERROR ON ERROR) FROM dual;
+ERROR:  invalid string for type timestamp in JSON: "02.01.2026"
+HINT:  JSON has dates in the format of ISO 8601, such as "2026-01-02T03:04:05".
+DROP DOMAIN jd_date;
+-- the functions of PostgreSQL read both
+ALTER SESSION SET nls_date_format = 'DD.MM.YYYY';
+SELECT d, TO_CHAR(t, 'YYYY-MM-DD HH24:MI:SS') AS t FROM JSON_POPULATE_RECORDSET(NULL::jd, '[{"d":"02.01.2026", "t":"2026-01-02T03:04:05Z"},{"d":"2026-01-03T04:05:06"}]');
+     d      |          t          
+------------+---------------------
+ 02.01.2026 | 2026-01-02 03:04:05
+ 03.01.2026 | 
+(2 rows)
+
+-- PL/iSQL
+DECLARE
+  d DATE := TO_DATE('2026-01-02 03:04:05', 'YYYY-MM-DD HH24:MI:SS');
+  j VARCHAR2(100);
+BEGIN
+  j := JSON_OBJECT('a' VALUE d);
+  d := JSON_VALUE(j, '$.a' RETURNING DATE PRESERVE TIME);
+  RAISE NOTICE '% %', j, TO_CHAR(d, 'HH24:MI:SS');
+END;
+/
+NOTICE:  {"a":"2026-01-02T03:04:05"} 03:04:05
+-- a definition keeps the clause
+CREATE VIEW jd_view AS SELECT JSON_VALUE(j, '$.a' RETURNING DATE PRESERVE TIME) AS dp, JSON_VALUE(j, '$.a' RETURNING DATE TRUNCATE TIME) AS dt,
+  t.* FROM js_dates, JSON_TABLE(j, '$' COLUMNS (a DATE PRESERVE TIME, b DATE PATH '$.a')) t;
+SELECT pg_get_viewdef('jd_view'::regclass);
+                               pg_get_viewdef                                
+-----------------------------------------------------------------------------
+  SELECT JSON_VALUE(js_dates.j, '$."a"' RETURNING date PRESERVE TIME) AS dp,+
+     JSON_VALUE(js_dates.j, '$."a"' RETURNING date) AS dt,                  +
+     t.a,                                                                   +
+     t.b                                                                    +
+    FROM js_dates,                                                          +
+     LATERAL JSON_TABLE(                                                    +
+             js_dates.j, '$' AS json_table_path_0                           +
+             COLUMNS (                                                      +
+                 a date PRESERVE TIME PATH '$."a"',                         +
+                 b date PATH '$."a"'                                        +
+             )                                                              +
+         ) t;
+(1 row)
+
+-- these words are still names
+SELECT 1 AS preserve, 2 AS truncate, 3 AS time FROM dual;
+ preserve | truncate | time 
+----------+----------+------
+        1 |        2 |    3
+(1 row)
+
+-- in PostgreSQL mode, a definition from Oracle mode has to mean the same
+CREATE VIEW jd_strings AS SELECT JSON_VALUE(j, '$.b') AS v, JSON_OBJECT('a' VALUE id) AS o, JSON_QUERY(j, '$') AS q, JSON_VALUE(j, '$.b' RETURNING text) AS t FROM js_dates;
+CREATE VIEW jd_agg AS SELECT JSON_ARRAYAGG(id ORDER BY id) AS a, JSON_ARRAY(SELECT id FROM jd ORDER BY id) AS q FROM jd;
+CREATE INDEX js_dates_text ON js_dates (JSON_VALUE(j, '$.b'));
+SET ivorysql.compatible_mode = pg;
+SELECT pg_get_viewdef('jd_strings'::regclass);
+                                      pg_get_viewdef                                       
+-------------------------------------------------------------------------------------------
+  SELECT CAST(JSON_VALUE(j, '$."b"' RETURNING sys.clob) AS text) AS v,                    +
+     CAST(JSON_OBJECT('a' : id RETURNING sys.clob) AS json) AS o,                         +
+     CAST(JSON_QUERY(j, '$' RETURNING sys.clob WITHOUT WRAPPER KEEP QUOTES) AS text) AS q,+
+     JSON_VALUE(j, '$."b"' RETURNING text) AS t                                           +
+    FROM js_dates;
+(1 row)
+
+SELECT pg_get_viewdef('jd_agg'::regclass);
+                                pg_get_viewdef                                
+------------------------------------------------------------------------------
+  SELECT CAST(JSON_ARRAYAGG(id ORDER BY id RETURNING sys.clob) AS json) AS a,+
+     CAST(JSON_ARRAY( SELECT jd_1.id                                         +
+            FROM jd jd_1                                                     +
+           ORDER BY jd_1.id RETURNING sys.clob) AS json) AS q                +
+    FROM jd;
+(1 row)
+
+SELECT pg_get_indexdef('js_dates_text'::regclass);
+                                                   pg_get_indexdef                                                   
+---------------------------------------------------------------------------------------------------------------------
+ CREATE INDEX js_dates_text ON public.js_dates USING btree (CAST(JSON_VALUE(j, '$."b"' RETURNING sys.clob) AS text))
+(1 row)
+
+SELECT 'CREATE VIEW jd_copy AS ' || pg_get_viewdef('jd_strings'::regclass) AS sql
+\gexec
+CREATE VIEW jd_copy AS  SELECT CAST(JSON_VALUE(j, '$."b"' RETURNING sys.clob) AS text) AS v,
+    CAST(JSON_OBJECT('a' : id RETURNING sys.clob) AS json) AS o,
+    CAST(JSON_QUERY(j, '$' RETURNING sys.clob WITHOUT WRAPPER KEEP QUOTES) AS text) AS q,
+    JSON_VALUE(j, '$."b"' RETURNING text) AS t
+   FROM js_dates;
+SELECT pg_get_indexdef('js_dates_text'::regclass) AS sql
+\gset
+DROP INDEX js_dates_text;
+:sql;
+INSERT INTO js_dates VALUES (10, '{"b": true}');
+SELECT * FROM jd_strings WHERE v IS NOT NULL;
+  v   |    o     |     q      | t 
+------+----------+------------+---
+ true | {"a":10} | {"b":true} | t
+(1 row)
+
+SELECT * FROM jd_copy WHERE v IS NOT NULL;
+  v   |    o     |     q      | t 
+------+----------+------------+---
+ true | {"a":10} | {"b":true} | t
+(1 row)
+
+SET ivorysql.compatible_mode = oracle;
+DROP VIEW jd_view, jd_strings, jd_agg, jd_copy;
+DROP TABLE jd, js_dates, js_bad;
+RESET timezone;
+RESET nls_date_format;
+RESET nls_timestamp_format;
+RESET nls_timestamp_tz_format;

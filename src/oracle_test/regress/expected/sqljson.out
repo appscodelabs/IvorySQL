@@ -180,15 +180,15 @@ SELECT JSON_SCALAR(' 123.45');
 (1 row)
 
 SELECT JSON_SCALAR('2020-06-07'::date);
- json_scalar  
---------------
- "2020-06-07"
+      json_scalar      
+-----------------------
+ "2020-06-07T00:00:00"
 (1 row)
 
 SELECT JSON_SCALAR('2020-06-07 01:02:03'::timestamp);
          json_scalar          
 ------------------------------
- "2020-06-07 01:02:03.000000"
+ "2020-06-07T01:02:03.000000"
 (1 row)
 
 SELECT JSON_SCALAR('{}'::json);

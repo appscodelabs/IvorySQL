@@ -165,6 +165,12 @@ extern bool pg_cluster_within_oracle_mode;
 #define IDENTIFIER_FOLDING_CAT_VER 202701087
 
 /*
+ * JSON_VALUE reads strings for Oracle's types for dates in the format of ISO
+ * 8601 since this catalog version, see number_text.c
+ */
+#define JSON_DATES_CAT_VER 202701102
+
+/*
  * Each relation is represented by a relinfo structure.
  */
 typedef struct

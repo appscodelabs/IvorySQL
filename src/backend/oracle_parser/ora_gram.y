@@ -882,6 +882,7 @@ static char *expression_name(Node *expr, int start, int end, ora_core_yyscan_t y
 				json_table_column_definition_list
 %type <str>		json_table_path_name_opt
 %type <ival>	json_behavior_type
+				json_date_time_opt
 				json_predicate_type_constraint
 				json_quotes_clause_opt
 				json_wrapper_behavior
@@ -19591,7 +19592,7 @@ json_table_column_definition:
 					n->location = @1;
 					$$ = (Node *) n;
 				}
-			| ColId Typename
+			| ColId Typename json_date_time_opt
 				json_table_column_path_clause_opt
 				json_wrapper_behavior
 				json_quotes_clause_opt
@@ -19602,12 +19603,13 @@ json_table_column_definition:
 					n->coltype = JTC_REGULAR;
 					n->name = $1;
 					n->typeName = $2;
+					n->date_time = $3;
 					n->format = makeJsonFormat(JS_FORMAT_DEFAULT, JS_ENC_DEFAULT, -1);
-					n->pathspec = (JsonTablePathSpec *) $3;
-					n->wrapper = $4;
-					n->quotes = $5;
-					n->on_empty = (JsonBehavior *) linitial($6);
-					n->on_error = (JsonBehavior *) lsecond($6);
+					n->pathspec = (JsonTablePathSpec *) $4;
+					n->wrapper = $5;
+					n->quotes = $6;
+					n->on_empty = (JsonBehavior *) linitial($7);
+					n->on_error = (JsonBehavior *) lsecond($7);
 					n->location = @1;
 					$$ = (Node *) n;
 				}
@@ -24016,14 +24018,22 @@ json_quotes_clause_opt:
 			| /* EMPTY */						{ $$ = JS_QUOTES_UNSPEC; }
 		;
 
+/* for type DATE: what happens to the time of a string in JSON */
+json_date_time_opt:
+			PRESERVE TIME						{ $$ = JS_TIME_PRESERVE; }
+			| TRUNCATE TIME						{ $$ = JS_TIME_TRUNCATE; }
+			| /* EMPTY */						{ $$ = JS_TIME_DEFAULT; }
+		;
+
 json_returning_clause_opt:
-			RETURNING Typename json_format_clause_opt
+			RETURNING Typename json_date_time_opt json_format_clause_opt
 				{
 					JsonOutput *n = makeNode(JsonOutput);
 
 					n->typeName = $2;
 					n->returning = makeNode(JsonReturning);
-					n->returning->format = (JsonFormat *) $3;
+					n->returning->date_time = $3;
+					n->returning->format = (JsonFormat *) $4;
 					$$ = (Node *) n;
 				}
 			| /* EMPTY */							{ $$ = NULL; }

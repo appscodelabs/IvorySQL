@@ -677,6 +677,16 @@ CREATE VIEW number_text_pg AS
 SET ivorysql.compatible_mode = oracle;
 INSERT INTO number_text (n, i) VALUES (0.5, INTERVAL '5' HOUR);
 
+-- Dates in JSON
+CREATE TABLE json_dates (id number, j json, d date,
+  a date GENERATED ALWAYS AS (JSON_VALUE(j, '$.a' RETURNING DATE PRESERVE TIME)) STORED,
+  o varchar2(60) GENERATED ALWAYS AS (JSON_OBJECT('d' VALUE d RETURNING VARCHAR2(60))) STORED);
+INSERT INTO json_dates (id, j, d) VALUES
+  (1, '{"a":"2026-01-02T03:04:05"}', TO_DATE('2026-01-02 03:04:05', 'YYYY-MM-DD HH24:MI:SS'));
+CREATE INDEX json_dates_idx ON json_dates (JSON_VALUE(j, '$.a' RETURNING TIMESTAMP WITH TIME ZONE));
+CREATE VIEW json_dates_v AS SELECT json_dates.id, JSON_VALUE(j, '$.a' RETURNING DATE) AS day, t.a
+  FROM json_dates, JSON_TABLE(j, '$' COLUMNS (a DATE PRESERVE TIME PATH '$.a')) t;
+
 -- Years BC
 CREATE TABLE year_bc (d date DEFAULT DATE '-0001-02-29' CHECK (d > DATE '-4712-01-01'), t timestamp, z timestamp with time zone,
   l timestamp with local time zone, p pg_catalog.date DEFAULT '0001-06-01 BC');

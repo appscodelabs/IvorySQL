@@ -37,10 +37,11 @@ CREATE TABLE js (id NUMBER, j JSON,
   CONSTRAINT ok_check CHECK (JSON_EXISTS(j, '$.a')));
 INSERT INTO js (id, j) VALUES (1, '{"a":true,"n":5}');
 INSERT INTO js (id, j) VALUES (2, '{"a":false,"n":6}');
-INSERT INTO js (id, j) VALUES (3, '{"a":"word","n":7}');
+INSERT INTO js (id, j) VALUES (3, '{"a":"word","n":7,"d":"2026-01-02"}');
 CREATE INDEX i_value ON js (JSON_VALUE(j, '$.a' RETURNING VARCHAR2(10)));
 CREATE INDEX i_object ON js (id) WHERE JSON_OBJECT('a' VALUE id RETURNING VARCHAR2(50)) <> 'x';
 CREATE INDEX i_query ON js (JSON_QUERY(j, '$' RETURNING VARCHAR2(50)));
+CREATE INDEX i_date ON js (JSON_VALUE(j, '$.d' RETURNING DATE));
 CREATE INDEX ok_number ON js (JSON_VALUE(j, '$.n' RETURNING NUMBER));
 CREATE INDEX ok_query ON js (id) WHERE JSON_QUERY(j, '$.a') IS NOT NULL;
 CREATE MATERIALIZED VIEW mat AS SELECT JSON_ARRAYAGG(id ORDER BY id RETURNING VARCHAR2(50)) AS l FROM js;
@@ -103,7 +104,7 @@ SELECT pg_catalog.string_agg(conname::text, ' ' ORDER BY conname::text COLLATE "
   FROM pg_constraint WHERE NOT convalidated};
 
 $new->start;
-is($new->safe_psql('postgres', $invalid_query), "i_object i_query i_value\njs_check",
+is($new->safe_psql('postgres', $invalid_query), "i_date i_object i_query i_value\njs_check",
 	'invalid indexes and constraints');
 
 my $script = slurp_file('rebuild_number_text.sql');

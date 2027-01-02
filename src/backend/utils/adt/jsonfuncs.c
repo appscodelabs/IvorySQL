@@ -36,6 +36,7 @@
 #include "utils/jsonb.h"
 #include "utils/jsonfuncs.h"
 #include "utils/lsyscache.h"
+#include "utils/ora_json.h"
 #include "utils/memutils.h"
 #include "utils/syscache.h"
 #include "utils/tuplestore.h"
@@ -294,6 +295,7 @@ typedef struct StripnullState
 typedef struct JsValue
 {
 	bool		is_json;		/* json/jsonb */
+	bool		sql_json;		/* for an SQL/JSON function? */
 	union
 	{
 		struct
@@ -2715,7 +2717,7 @@ populate_array_element_end(void *_state, bool isnull)
 
 	if (ndim == ctx->ndims)
 	{
-		JsValue		jsv;
+		JsValue		jsv = {0};
 
 		jsv.is_json = true;
 		jsv.val.json.type = state->element_type;
@@ -2828,7 +2830,7 @@ populate_array_dim_jsonb(PopulateArrayContext *ctx, /* context */
 	JsonbIterator *it;
 	JsonbIteratorToken tok;
 	JsonbValue	val;
-	JsValue		jsv;
+	JsValue		jsv = {0};
 
 	check_stack_depth();
 
@@ -3197,8 +3199,27 @@ populate_scalar(ScalarIOData *io, Oid typid, int32 typmod, JsValue *jsv,
 			elog(ERROR, "unrecognized jsonb type: %d", (int) jbv->type);
 	}
 
-	if (!InputFunctionCallSafe(&io->typiofunc, str, io->typioparam, typmod,
-							   escontext, &res))
+	/*
+	 * Oracle's dates are in the ISO format.  Only the functions of PostgreSQL
+	 * accept the formats of the session in addition.
+	 */
+	if (ora_json_is_date(typid) &&
+		ora_json_date_in(&io->typiofunc, str, typid, io->typioparam, typmod,
+						 escontext, &res, isnull))
+	{
+		if (*isnull)
+			res = (Datum) 0;
+		else if (jsv->sql_json && typid == ORADATEOID)
+			res = ora_json_truncate_date(res);
+	}
+	else if (jsv->sql_json && ora_json_is_date(typid))
+	{
+		ora_json_date_error(str, typid, escontext);
+		res = (Datum) 0;
+		*isnull = true;
+	}
+	else if (!InputFunctionCallSafe(&io->typiofunc, str, io->typioparam, typmod,
+									escontext, &res))
 	{
 		res = (Datum) 0;
 		*isnull = true;
@@ -3361,6 +3382,7 @@ json_populate_type(Datum json_val, Oid json_type,
 	JsonbValue	jbv;
 
 	jsv.is_json = json_type == JSONOID;
+	jsv.sql_json = true;
 
 	if (*isnull)
 	{
@@ -6036,6 +6058,16 @@ json_categorize_type(Oid typoid, bool is_jsonb,
 		case TIMESTAMPTZOID:
 			*outfuncoid = F_TIMESTAMPTZ_OUT;
 			*tcategory = JSONTYPE_TIMESTAMPTZ;
+			break;
+
+		case ORADATEOID:
+		case ORATIMESTAMPOID:
+		case ORATIMESTAMPTZOID:
+		case ORATIMESTAMPLTZOID:
+		case DSINTERVALOID:
+		case YMINTERVALOID:
+			*outfuncoid = typoid;
+			*tcategory = JSONTYPE_ORA_DATE;
 			break;
 
 		case JSONOID:

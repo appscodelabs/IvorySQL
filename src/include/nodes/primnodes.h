@@ -1765,6 +1765,17 @@ typedef struct JsonFormat
 } JsonFormat;
 
 /*
+ * What JSON_VALUE() does with the time in a string for Oracle's type DATE
+ */
+typedef enum JsonDateTime
+{
+	JS_TIME_DEFAULT = 0,		/* as JS_TIME_TRUNCATE; the only one after the
+								 * transformation */
+	JS_TIME_TRUNCATE,
+	JS_TIME_PRESERVE,
+} JsonDateTime;
+
+/*
  * JsonReturning -
  *		transformed representation of JSON RETURNING clause
  */
@@ -1777,6 +1788,7 @@ typedef struct JsonReturning
 	bool		oracle_text;	/* write JSON as Oracle does: in JSON_VALUE() a
 								 * boolean as "true" instead of "t", and
 								 * objects and arrays without blanks */
+	JsonDateTime date_time;		/* for type DATE: keep the time? */
 } JsonReturning;
 
 /*

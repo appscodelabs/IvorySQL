@@ -80,6 +80,7 @@
 #include "utils/jsonfuncs.h"
 #include "utils/jsonpath.h"
 #include "utils/lsyscache.h"
+#include "utils/ora_json.h"
 #include "utils/memutils.h"
 #include "utils/ora_rowid.h"
 #include "utils/rel.h"
@@ -5038,6 +5039,7 @@ ExecEvalJsonExprPath(ExprState *state, ExprEvalStep *op,
 				empty = false;
 	int			jump_eval_coercion = jsestate->jump_eval_coercion;
 	char	   *val_string = NULL;
+	JsonbValue *datetime = NULL;
 
 	/* Set error/empty to false. */
 	memset(&jsestate->error, 0, sizeof(NullableDatum));
@@ -5126,6 +5128,8 @@ ExecEvalJsonExprPath(ExprState *state, ExprEvalStep *op,
 					else
 					{
 						/* ExecGetJsonValueItemString() sets *op->resnull. */
+						if (jbv->type == jbvDatetime)
+							datetime = jbv;
 						val_string = ExecGetJsonValueItemString(jbv,
 																jsexpr->returning->oracle_text,
 																op->resnull);
@@ -5170,8 +5174,37 @@ ExecEvalJsonExprPath(ExprState *state, ExprEvalStep *op,
 		 * ExecInitJsonExpr().
 		 */
 
-		fcinfo->isnull = false;
-		*op->resvalue = FunctionCallInvoke(fcinfo);
+		/*
+		 * Oracle's dates are in the ISO format.  Anything else is an error, as
+		 * the value must not depend on settings of the session.
+		 */
+		if (ora_json_is_date(jsexpr->returning->typid))
+		{
+			/* the result of a method such as timestamp(), or a variable */
+			if (datetime != NULL)
+				val_string = JsonEncodeDateTime(NULL, datetime->val.datetime.value,
+												datetime->val.datetime.typid,
+												&datetime->val.datetime.tz);
+
+			if (!ora_json_date_in(fcinfo->flinfo, val_string,
+								  jsexpr->returning->typid,
+								  DatumGetObjectId(fcinfo->args[1].value),
+								  jsexpr->returning->typmod,
+								  fcinfo->context, op->resvalue, op->resnull))
+			{
+				*op->resnull = true;
+				ora_json_date_error(val_string, jsexpr->returning->typid,
+									fcinfo->context);
+			}
+			else if (!*op->resnull && jsexpr->returning->typid == ORADATEOID &&
+					 jsexpr->returning->date_time != JS_TIME_PRESERVE)
+				*op->resvalue = ora_json_truncate_date(*op->resvalue);
+		}
+		else
+		{
+			fcinfo->isnull = false;
+			*op->resvalue = FunctionCallInvoke(fcinfo);
+		}
 		if (SOFT_ERROR_OCCURRED(&jsestate->escontext))
 			error = true;
 	}

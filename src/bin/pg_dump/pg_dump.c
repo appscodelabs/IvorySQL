@@ -22863,6 +22863,10 @@ canDumpScheduler(Archive *fout)
  * function that checks the rights of the user who restores it, because a job
  * runs with the rights of its owner.  The owner is a part of the definition, so
  * --no-owner doesn't change it.
+ *
+ * In JSON, a TIMESTAMP WITH TIME ZONE only has an offset.  So those columns are
+ * added as text, which has the region: a job that runs at two o'clock has to do so
+ * in summer and in winter.
  */
 static void
 dumpSchedulerObjects(Archive *fout)
@@ -22884,12 +22888,19 @@ dumpSchedulerObjects(Archive *fout)
 		},
 		{
 			"schedule", "SCHEDULER SCHEDULE",
-			"SELECT s.schedule_owner, s.schedule_name, pg_catalog.to_jsonb(s)::pg_catalog.text, NULL "
+			"SELECT s.schedule_owner, s.schedule_name, (pg_catalog.to_jsonb(s) || "
+			"pg_catalog.jsonb_build_object('start_date', s.start_date::pg_catalog.text, "
+			"'end_date', s.end_date::pg_catalog.text))::pg_catalog.text, NULL "
 			"FROM sys.scheduler_schedules s ORDER BY 1, 2"
 		},
 		{
 			"job", "SCHEDULER JOB",
-			"SELECT j.job_owner, j.job_name, pg_catalog.to_jsonb(j)::pg_catalog.text, "
+			"SELECT j.job_owner, j.job_name, (pg_catalog.to_jsonb(j) || "
+			"pg_catalog.jsonb_build_object('start_date', j.start_date::pg_catalog.text, "
+			"'end_date', j.end_date::pg_catalog.text, "
+			"'next_run_date', j.next_run_date::pg_catalog.text, "
+			"'last_start_date', j.last_start_date::pg_catalog.text, "
+			"'last_end_date', j.last_end_date::pg_catalog.text))::pg_catalog.text, "
 			"(SELECT pg_catalog.jsonb_agg(pg_catalog.to_jsonb(a) ORDER BY a.argument_position) "
 			" FROM sys.scheduler_job_args a "
 			" WHERE a.job_owner = j.job_owner AND a.job_name = j.job_name)::pg_catalog.text "
@@ -22993,7 +23004,10 @@ dumpSchedulerLog_data(Archive *fout, const void *dcontext)
 	/* without the start of the process, which a restored run doesn't have */
 	appendPQExpBufferStr(call,
 						 "DECLARE _pg_dump_cursor CURSOR FOR "
-						 "SELECT (pg_catalog.to_jsonb(r) - 'worker_backend_start'::pg_catalog.text)::pg_catalog.text "
+						 "SELECT ((pg_catalog.to_jsonb(r) - 'worker_backend_start'::pg_catalog.text) || "
+						 "pg_catalog.jsonb_build_object('log_date', r.log_date::pg_catalog.text, "
+						 "'req_start_date', r.req_start_date::pg_catalog.text, "
+						 "'actual_start_date', r.actual_start_date::pg_catalog.text))::pg_catalog.text "
 						 "FROM sys.scheduler_job_run_details r WHERE r.job_owner = ");
 	appendStringLiteralAH(call, (const char *) dcontext, fout);
 	appendPQExpBufferStr(call, " ORDER BY r.log_id");

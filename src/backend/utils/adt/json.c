@@ -32,6 +32,7 @@
 #include "utils/json.h"
 #include "utils/jsonfuncs.h"
 #include "utils/lsyscache.h"
+#include "utils/ora_json.h"
 #include "utils/typcache.h"
 
 
@@ -275,6 +276,11 @@ datum_to_json_internal(Datum val, bool is_null, StringInfo result,
 				appendStringInfoString(result, buf);
 				appendStringInfoChar(result, '"');
 			}
+			break;
+		case JSONTYPE_ORA_DATE:
+			appendStringInfoChar(result, '"');
+			appendStringInfoString(result, ora_json_date_out(val, outfuncoid));
+			appendStringInfoChar(result, '"');
 			break;
 		case JSONTYPE_JSON:
 			/* JSON and JSONB output will already be escaped */
@@ -720,6 +726,7 @@ to_json_is_immutable(Oid typoid)
 		case JSONTYPE_JSON:
 		case JSONTYPE_JSONB:
 		case JSONTYPE_NULL:
+		case JSONTYPE_ORA_DATE:
 			return true;
 
 		case JSONTYPE_DATE:

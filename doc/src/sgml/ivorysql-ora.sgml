@@ -2141,7 +2141,44 @@ SELECT JSON_VALUE('{"a":true}', '$.a') AS v, JSON_OBJECT('a' VALUE 1, 'b' VALUE 
    and for <literal>RETURNING JSON</literal>, it is the mode of the session that
    created the view, index or other object.  In Oracle mode, such an expression from
    a session in PostgreSQL mode is shown with <literal>RETURNING text</literal> or
-   <literal>RETURNING json FORMAT JSON</literal>.
+   <literal>RETURNING json FORMAT JSON</literal>.  In PostgreSQL mode, one from a
+   session in Oracle mode is shown with <literal>RETURNING clob</literal> and a cast.
+   Only columns of <literal>JSON_TABLE</literal> with type <type>json</type>, and
+   <literal>PRESERVE TIME</literal>, can't be written in PostgreSQL mode, so use the
+   definitions of such views in Oracle mode.
+  </para>
+
+  <para>
+   Dates and intervals in <acronym>JSON</acronym> are strings in the formats of
+   ISO 8601, whatever <varname>nls_date_format</varname> and the like are.  A
+   <type>DATE</type> has its time, and a <type>TIMESTAMP WITH TIME ZONE</type> its own
+   offset:
+<programlisting>
+SELECT JSON_ARRAY(TO_DATE('2026-01-02 03:04', 'YYYY-MM-DD HH24:MI'),
+                  TIMESTAMP '2026-01-02 03:04:05.5 +02:00', INTERVAL '90' MINUTE) AS a FROM dual;
+
+                                  a
+----------------------------------------------------------------------
+ ["2026-01-02T03:04:00","2026-01-02T03:04:05.500000+02:00","PT1H30M"]
+</programlisting>
+   A <type>TIMESTAMP WITH LOCAL TIME ZONE</type> is written in UTC, with a
+   <literal>Z</literal> at the end.  If the time zone of a value is a region, such as
+   <literal>Europe/Berlin</literal>, only its offset at that time is in the
+   <acronym>JSON</acronym>.
+  </para>
+
+  <para>
+   <function>JSON_VALUE</function> and <literal>JSON_TABLE</literal> read the same
+   formats.  The time can be missing, and so can the fraction of its seconds, and the
+   offset.  If a string has an offset, types without a time zone get the time in UTC.
+   If it has none, types with a time zone take it as a time in UTC.
+   <literal>RETURNING DATE</literal>, and a column of type <type>DATE</type>, drop the
+   time.  To keep it, write <literal>DATE PRESERVE TIME</literal>.  Any other string is
+   an error, which gives <literal>NULL</literal> without an
+   <literal>ON ERROR</literal> clause.  The functions of
+   <productname>PostgreSQL</productname>, such as
+   <function>json_populate_record</function>, keep the time, and accept the formats
+   of the session in addition.
   </para>
 
   <note>
@@ -2155,6 +2192,11 @@ SELECT JSON_VALUE('{"a":true}', '$.a') AS v, JSON_OBJECT('a' VALUE 1, 'b' VALUE 
     <literal>RETURNING</literal> in a view or an index of the old version keeps
     returning <literal>t</literal>.  Create it again to change that; until then,
     queries in Oracle mode can't use such an index.
+   </para>
+   <para>
+    Earlier versions also used the formats of the session for dates in
+    <acronym>JSON</acronym>.  The script rebuilds the indexes and stored columns with
+    dates from <function>JSON_VALUE</function>, too.
    </para>
   </note>
  </sect2>

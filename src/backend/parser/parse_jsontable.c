@@ -450,6 +450,7 @@ transformJsonTableColumn(JsonTableColumn *jtc, Node *contextItemExpr,
 	jfexpr->output->typeName = jtc->typeName;
 	jfexpr->output->returning = makeNode(JsonReturning);
 	jfexpr->output->returning->format = jtc->format;
+	jfexpr->output->returning->date_time = jtc->date_time;
 	jfexpr->on_empty = jtc->on_empty;
 	jfexpr->on_error = jtc->on_error;
 	jfexpr->quotes = jtc->quotes;

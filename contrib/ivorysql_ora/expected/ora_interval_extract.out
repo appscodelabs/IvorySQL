@@ -84,23 +84,23 @@ SELECT EXTRACT(HOUR FROM SYSTIMESTAMP - SYSTIMESTAMP) AS h, EXTRACT('day' FROM I
 
 -- fields that the types don't have
 SELECT EXTRACT(YEAR FROM INTERVAL '1' DAY) FROM dual;
-ERROR:  cannot extract field "year" from a value of type interval day to second
+ERROR:  ORA-30076: cannot extract field "year" from a value of type interval day to second
 LINE 1: SELECT EXTRACT(YEAR FROM INTERVAL '1' DAY) FROM dual;
                        ^
 SELECT EXTRACT(MONTH FROM a - b) FROM ie_tab;
-ERROR:  cannot extract field "month" from a value of type interval day to second
+ERROR:  ORA-30076: cannot extract field "month" from a value of type interval day to second
 LINE 1: SELECT EXTRACT(MONTH FROM a - b) FROM ie_tab;
                        ^
 SELECT EXTRACT(DAY FROM INTERVAL '1' MONTH) FROM dual;
-ERROR:  cannot extract field "day" from a value of type interval year to month
+ERROR:  ORA-30076: cannot extract field "day" from a value of type interval year to month
 LINE 1: SELECT EXTRACT(DAY FROM INTERVAL '1' MONTH) FROM dual;
                        ^
 SELECT EXTRACT(epoch FROM INTERVAL '1' DAY) FROM dual;
-ERROR:  cannot extract field "epoch" from a value of type interval day to second
+ERROR:  ORA-30076: cannot extract field "epoch" from a value of type interval day to second
 LINE 1: SELECT EXTRACT(epoch FROM INTERVAL '1' DAY) FROM dual;
                        ^
 SELECT EXTRACT(TIMEZONE_HOUR FROM INTERVAL '1' DAY) FROM dual;
-ERROR:  cannot extract field "timezone_hour" from a value of type interval day to second
+ERROR:  ORA-30076: cannot extract field "timezone_hour" from a value of type interval day to second
 LINE 1: SELECT EXTRACT(TIMEZONE_HOUR FROM INTERVAL '1' DAY) FROM dua...
                        ^
 -- other types as before
@@ -195,10 +195,120 @@ BEGIN
 END;
 /
 NOTICE:  51 -3 55
-ERROR:  cannot extract field "year" from a value of type interval day to second
+ERROR:  ORA-30076: cannot extract field "year" from a value of type interval day to second
 LINE 1: n := EXTRACT(YEAR FROM i)
                      ^
 QUERY:  n := EXTRACT(YEAR FROM i)
 CONTEXT:  PL/iSQL function inline_code_block line 10 at assignment
 DROP VIEW ie_view;
 DROP TABLE ie_tab;
+-- (a - b) DAY TO SECOND
+CREATE TABLE ix_tab (id NUMBER, a DATE, b DATE, t TIMESTAMP, z TIMESTAMP WITH TIME ZONE);
+INSERT INTO ix_tab VALUES (1, TO_DATE('2026-03-01 06:30', 'YYYY-MM-DD HH24:MI'), TO_DATE('2026-02-27 07:00', 'YYYY-MM-DD HH24:MI'), TIMESTAMP '2026-03-02 00:00:00.5', TIMESTAMP '2026-03-02 00:00:00 +02:00');
+INSERT INTO ix_tab VALUES (2, DATE '2026-01-01', DATE '2026-03-01', TIMESTAMP '2026-01-01 00:00:01.123456', NULL);
+SELECT id, (a - b) DAY TO SECOND AS d, (t - a) DAY TO SECOND AS t, (t - b) DAY(3) TO SECOND(1) AS p, (z - t) DAY TO SECOND(0) AS z, (a - b) AS n FROM ix_tab ORDER BY id;
+ id |          d          |          t          |        p        |      z       |                    n                     
+----+---------------------+---------------------+-----------------+--------------+------------------------------------------
+ 1  | +01 23:30:00.000000 | +00 17:30:00.500000 | +002 17:00:00.5 | -00 10:00:01 | 1.97916666666666666666666666666666666667
+ 2  | -59 00:00:00.000000 | +00 00:00:01.123456 | -058 23:59:58.9 |              | -59
+(2 rows)
+
+SELECT id, EXTRACT(DAY FROM (a - b) DAY TO SECOND) AS d, EXTRACT(HOUR FROM (a - b) DAY TO SECOND) AS h, EXTRACT(MINUTE FROM (a - b) day(4) to second) AS m FROM ix_tab ORDER BY id;
+ id |  d  | h  | m  
+----+-----+----+----
+ 1  | 1   | 23 | 30
+ 2  | -59 | 0  | 0
+(2 rows)
+
+SELECT SUM(EXTRACT(DAY FROM (b - a) DAY(9) TO SECOND)) AS days, MAX((t - a) DAY TO SECOND) AS m FROM ix_tab WHERE (t - a) DAY TO SECOND < INTERVAL '1' DAY;
+ days |               m               
+------+-------------------------------
+ 58   | +000000000 17:30:00.500000000
+(1 row)
+
+SELECT (TIMESTAMP '2026-05-01 10:00:00' - TIMESTAMP '2026-01-01 08:30:00') DAY TO SECOND FROM dual;
+ERROR:  Leading precision of the interval is too small
+SELECT (TIMESTAMP '2026-05-01 10:00:00' - TIMESTAMP '2026-01-01 08:30:00') DAY(3) TO SECOND AS ok, ((DATE '2026-01-03' - DATE '2026-01-01')) DAY TO SECOND AS two FROM dual;
+          ok          |         two         
+----------------------+---------------------
+ +120 01:30:00.000000 | +02 00:00:00.000000
+(1 row)
+
+CREATE VIEW ix_view AS SELECT (a - b) DAY TO SECOND AS d, (t - a) DAY(5) TO SECOND(2) AS t FROM ix_tab;
+SELECT pg_get_viewdef('ix_view'::regclass);
+                                 pg_get_viewdef                                  
+---------------------------------------------------------------------------------
+  SELECT (((a)::timestamp - (b)::timestamp))::interval day(2) to second(6) AS d,+
+     ((t - a))::interval day(5) to second(2) AS t                               +
+    FROM ix_tab;
+(1 row)
+
+SELECT * FROM ix_view;
+          d          |         t          
+---------------------+--------------------
+ +01 23:30:00.000000 | +00000 17:30:00.50
+ -59 00:00:00.000000 | +00000 00:00:01.12
+(2 rows)
+
+DROP VIEW ix_view;
+DECLARE
+  i INTERVAL DAY(3) TO SECOND;
+BEGIN
+  FOR r IN (SELECT a, b FROM ix_tab ORDER BY id) LOOP
+    i := (r.a - r.b) DAY TO SECOND;
+    RAISE NOTICE '% %', i, EXTRACT(HOUR FROM (r.a - r.b) DAY TO SECOND);
+  END LOOP;
+END;
+/
+NOTICE:  +000000001 23:30:00.000000000 23
+NOTICE:  -000000059 00:00:00.000000000 0
+SELECT (a - b) YEAR TO MONTH FROM ix_tab;
+ERROR:  the difference of two dates as YEAR TO MONTH is not supported
+LINE 1: SELECT (a - b) YEAR TO MONTH FROM ix_tab;
+                       ^
+HINT:  Use NUMTOYMINTERVAL(ROUND(MONTHS_BETWEEN(a, b)), 'MONTH').
+SELECT (t - a) YEAR TO MONTH FROM ix_tab;
+ERROR:  the difference of two dates as YEAR TO MONTH is not supported
+LINE 1: SELECT (t - a) YEAR TO MONTH FROM ix_tab;
+                       ^
+HINT:  Use NUMTOYMINTERVAL(ROUND(MONTHS_BETWEEN(a, b)), 'MONTH').
+SELECT (INTERVAL '5' MONTH) YEAR TO MONTH AS y, (INTERVAL '5' HOUR) DAY(1) TO SECOND(0) AS d FROM dual;
+   y    |      d      
+--------+-------------
+ +00-05 | +0 05:00:00
+(1 row)
+
+SELECT (id + 1) DAY TO SECOND FROM ix_tab;
+ERROR:  ORA-30081: invalid data type for datetime/interval arithmetic
+LINE 1: SELECT (id + 1) DAY TO SECOND FROM ix_tab;
+                        ^
+SELECT ('x') DAY TO SECOND FROM ix_tab;
+ERROR:  ORA-30081: invalid data type for datetime/interval arithmetic
+LINE 1: SELECT ('x') DAY TO SECOND FROM ix_tab;
+                     ^
+SELECT (TO_DATE('9999-12-31 23:59:59', 'YYYY-MM-DD HH24:MI:SS') - DATE '0001-01-01') DAY(7) TO SECOND AS long FROM dual;
+           long           
+--------------------------
+ +3652058 23:59:59.000000
+(1 row)
+
+-- DAY and YEAR are still names
+SELECT day.a AS day, year.b AS year FROM (SELECT 1 AS a FROM dual) day, (SELECT 2 AS b FROM dual) year;
+ day | year 
+-----+------
+   1 |    2
+(1 row)
+
+SELECT CAST(NULL AS INTERVAL DAY(3) TO SECOND(2)) AS a, INTERVAL '1 02:03:04' DAY TO SECOND AS b FROM dual;
+ a |          b          
+---+---------------------
+   | +01 02:03:04.000000
+(1 row)
+
+CREATE TABLE ix_names (n NUMBER(3), day NUMBER, year NUMBER);
+SELECT (n) AS day, (day) AS year FROM ix_names day;
+ day | year 
+-----+------
+(0 rows)
+
+DROP TABLE ix_names, ix_tab;

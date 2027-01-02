@@ -232,6 +232,7 @@ static Node *makeFloatConst(char *str, int location);
 static Node *makeBoolAConst(bool state, int location);
 static Node *makeBitStringConst(char *str, int location);
 static Node *makeBFloatConst(char *str, int location);
+static Node *makeIntervalExpression(Node *arg, char *type, List *typmods, int location);
 static Node *makeBDoubleConst(char *str, int location);
 static Node *makeNullAConst(int location);
 static Node *makeAConst(Node *v, int location);
@@ -654,6 +655,7 @@ static char *expression_name(Node *expr, int start, int end, ora_core_yyscan_t y
 %type <list>	extract_list overlay_list position_list
 %type <list>	substr_list trim_list
 %type <list>	opt_interval opt_interval_type
+%type <ival>	opt_interval_precision
 %type <str>		unicode_normal_form
 
 %type <boolean> opt_instead
@@ -1111,7 +1113,7 @@ static char *expression_name(Node *expr, int start, int end, ora_core_yyscan_t y
  * PARTITION FOR (...).
  */
 %token		COLLATION_LA CONNECT_BY_ROOT_LA CONNECT_LA CONSTRUCTOR_LA CURSOR_LA FORMAT_LA MEMBER_LA MEMBER_OF_LA
-%token		FROM_LA IGNORE_LA KEEP_LA PIVOT_LA RESPECT_LA UNPIVOT_LA
+%token		DAY_LA FROM_LA IGNORE_LA KEEP_LA PIVOT_LA RESPECT_LA UNPIVOT_LA YEAR_LA
 %token		ORA_STORAGE_CLAUSE
 %token		NOT_LA NULLS_LA ORDER_LA PARTITION_LA PRIOR_LA REF_LA START_LA
 			STATIC_LA SUBPARTITION_LA WITH_LA WITHOUT_LA PACKAGE_BODY TYPE_BODY
@@ -20844,6 +20846,11 @@ opt_interval:
 				}
 		;
 
+opt_interval_precision:
+			'(' Iconst ')'							{ $$ = $2; }
+			| /* EMPTY */							{ $$ = -1; }
+		;
+
 opt_interval_type:
 			YEAR_P TO MONTH_P
 				{
@@ -21781,6 +21788,25 @@ c_expr:		columnref								{ $$ = $1; }
 					}
 					else
 						$$ = $2;
+				}
+			| '(' a_expr ')' DAY_LA opt_interval_precision TO SECOND_P opt_interval_precision
+				{
+					$$ = makeIntervalExpression($2, "dsinterval",
+												list_make3(makeIntConst(INTERVAL_MASK(DAY) |
+																		INTERVAL_MASK(HOUR) |
+																		INTERVAL_MASK(MINUTE) |
+																		INTERVAL_MASK(SECOND), @4),
+														   makeIntConst($5 < 0 ? 2 : $5, @5),
+														   makeIntConst($8 < 0 ? 6 : $8, @8)),
+												@4);
+				}
+			| '(' a_expr ')' YEAR_LA opt_interval_precision TO MONTH_P
+				{
+					$$ = makeIntervalExpression($2, "yminterval",
+												list_make2(makeIntConst(INTERVAL_MASK(YEAR) |
+																		INTERVAL_MASK(MONTH), @4),
+														   makeIntConst($5 < 0 ? 2 : $5, @5)),
+												@4);
 				}
 			| '(' a_expr ')' opt_indirection element_tail
 				{
@@ -26637,6 +26663,21 @@ makeBFloatConst(char *str, int location)
 	n->location = location;
 
 	return (Node *)n;
+}
+
+/* (arg) DAY TO SECOND, and (arg) YEAR TO MONTH */
+static Node *
+makeIntervalExpression(Node *arg, char *type, List *typmods, int location)
+{
+	TypeCast   *n = makeNode(TypeCast);
+
+	n->arg = arg;
+	n->typeName = OracleSystemTypeName(type);
+	n->typeName->typmods = typmods;
+	n->typeName->location = location;
+	n->location = location;
+	n->interval_expr = true;
+	return (Node *) n;
 }
 
 static Node *

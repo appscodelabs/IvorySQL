@@ -2267,6 +2267,19 @@ SELECT EXTRACT(DAY FROM t) AS d, EXTRACT(HOUR FROM t) AS h
     <literal>CHECK</literal> constraint, dump and restore these tables instead.
    </para>
   </note>
+
+  <para>
+   In Oracle mode, the difference of two dates or timestamps in parentheses can be
+   followed by <literal>DAY TO SECOND</literal>, with a precision if necessary.  Then it
+   is an interval, also for two values of type <type>DATE</type>, whose difference is a
+   number of days otherwise:
+<programlisting>
+SELECT EXTRACT(HOUR FROM (ended - started) DAY(5) TO SECOND) AS hours FROM jobs;
+</programlisting>
+   Without a precision, more than 99 days are an error, as in
+   <productname>Oracle</productname>.  The form with <literal>YEAR TO MONTH</literal>
+   isn't supported.
+  </para>
  </sect2>
 
  <sect2 id="ivorysql-ora-serializable">

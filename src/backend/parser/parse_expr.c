@@ -123,6 +123,8 @@ static Node *transformWholeRowRef(ParseState *pstate,
 								  int sublevels_up, int location);
 static Node *transformIndirection(ParseState *pstate, A_Indirection *ind);
 static Node *transformTypeCast(ParseState *pstate, TypeCast *tc);
+static Node *transformIntervalExpression(ParseState *pstate, Node *expr,
+										 Oid targetType, int location);
 static Node *transformCollateClause(ParseState *pstate, CollateClause *c);
 static Node *transformJsonObjectConstructor(ParseState *pstate,
 											JsonObjectConstructor *ctor);
@@ -2359,7 +2361,7 @@ prepareOracleExtract(ParseState *pstate, FuncCall *fn, List *targs)
 
 	ereport(ERROR,
 			(ora_errcode(30076),
-			 errmsg("cannot extract field \"%s\" from a value of type %s",
+			 errmsg("ORA-30076: cannot extract field \"%s\" from a value of type %s",
 					name, format_type_be(argtype)),
 			 parser_errposition(pstate, exprLocation(field))));
 }
@@ -4820,6 +4822,52 @@ transformWholeRowRef(ParseState *pstate, ParseNamespaceItem *nsitem,
 }
 
 /*
+ * (expr) DAY TO SECOND in Oracle mode: the difference of two dates or timestamps
+ * as an interval.  The difference of two dates is a number of days here, so
+ * subtract them as timestamps instead.
+ */
+static Node *
+transformIntervalExpression(ParseState *pstate, Node *expr, Oid targetType,
+							int location)
+{
+	Oid			type = getBaseType(exprType(expr));
+	OpExpr	   *op = (OpExpr *) expr;
+	List	   *args = NIL;
+
+	if (type == targetType)
+		return expr;
+
+	if (targetType == YMINTERVALOID && type == DSINTERVALOID)
+		ereport(ERROR,
+				(errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
+				 errmsg("the difference of two dates as YEAR TO MONTH is not supported"),
+				 errhint("Use NUMTOYMINTERVAL(ROUND(MONTHS_BETWEEN(a, b)), 'MONTH')."),
+				 parser_errposition(pstate, location)));
+
+	if (!IsA(expr, OpExpr) || list_length(op->args) != 2 || type != NUMBEROID ||
+		getBaseType(exprType(linitial(op->args))) != ORADATEOID ||
+		getBaseType(exprType(lsecond(op->args))) != ORADATEOID)
+		ereport(ERROR,
+				(ora_errcode(30081),
+				 errmsg("ORA-30081: invalid data type for datetime/interval arithmetic"),
+				 parser_errposition(pstate, location)));
+
+	if (targetType == YMINTERVALOID)
+		return transformIntervalExpression(pstate,
+										   (Node *) makeNullConst(DSINTERVALOID, -1, InvalidOid),
+										   targetType, location);
+
+	foreach_ptr(Node, arg, op->args)
+		args = lappend(args, coerce_to_target_type(pstate, arg, exprType(arg),
+												   ORATIMESTAMPOID, -1,
+												   COERCION_EXPLICIT,
+												   COERCE_EXPLICIT_CAST, -1));
+	return (Node *) make_op(pstate, list_make2(makeString("sys"), makeString("-")),
+							linitial(args), lsecond(args),
+							pstate->p_last_srf, location);
+}
+
+/*
  * Handle an explicit CAST construct.
  *
  * Transform the argument, look up the type name, and apply any necessary
@@ -4905,6 +4953,12 @@ transformTypeCast(ParseState *pstate, TypeCast *tc)
 		location = tc->typeName->location;
 
 	pstate->p_nls_default = tc->nls_default;
+
+	if (tc->interval_expr)
+	{
+		expr = transformIntervalExpression(pstate, expr, targetType, location);
+		inputType = exprType(expr);
+	}
 
 	/*
 	 * Elements that are too long for an Oracle collection type are an error

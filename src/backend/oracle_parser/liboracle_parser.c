@@ -487,6 +487,56 @@ storage_clause_length(ora_core_yyscan_t yyscanner, ora_base_yy_extra_type *yyext
 }
 
 /*
+ * Are DAY or YEAR, which are after a closing parenthesis and end at p, followed by
+ * [(number)] TO SECOND or TO MONTH?  Otherwise they can be the alias of a subquery.
+ */
+static bool
+is_interval_expression(ora_core_yyscan_t yyscanner, ora_base_yy_extra_type *yyextra,
+					   const char *p, const char *last_word)
+{
+	const char *end = yyextra->core_yy_extra.scanbuf +
+		yyextra->core_yy_extra.scanbuflen;
+	char		hold = ora_scanner_hold_char(yyscanner);
+	const char *words[] = {"TO", last_word};
+
+#define CHAR_AT(q)	((q) >= end ? '\0' : *(q) == '\0' ? hold : *(q))
+#define SKIP_SPACE(q) \
+	while (scanner_isspace(CHAR_AT(q))) \
+		(q)++
+
+	SKIP_SPACE(p);
+	if (CHAR_AT(p) == '(')
+	{
+		p++;
+		SKIP_SPACE(p);
+		if (!isdigit((unsigned char) CHAR_AT(p)))
+			return false;
+		while (isdigit((unsigned char) CHAR_AT(p)))
+			p++;
+		SKIP_SPACE(p);
+		if (CHAR_AT(p) != ')')
+			return false;
+		p++;
+		SKIP_SPACE(p);
+	}
+	for (int i = 0; i < lengthof(words); i++)
+	{
+		for (const char *w = words[i]; *w; w++, p++)
+		{
+			if (pg_ascii_toupper((unsigned char) CHAR_AT(p)) != *w)
+				return false;
+		}
+		if (isalnum((unsigned char) CHAR_AT(p)) || CHAR_AT(p) == '_')
+			return false;
+		SKIP_SPACE(p);
+	}
+	return true;
+
+#undef SKIP_SPACE
+#undef CHAR_AT
+}
+
+/*
  * Is the word PIVOT or UNPIVOT, which ends at p, the clause and not a name?
  *
  * They are not keywords, as a function or a table alias can have the name.  The
@@ -1533,6 +1583,18 @@ ora_filtered_yylex(YYSTYPE *lvalp, YYLTYPE *llocp, ora_core_yyscan_t yyscanner)
 				ora_scanner_skip(len, yyscanner);
 				return ORA_STORAGE_CLAUSE;
 			}
+		case DAY_P:
+			if (yyextra->prev_token == ')' &&
+				is_interval_expression(yyscanner, yyextra,
+									   yyextra->core_yy_extra.scanbuf + *llocp + 3, "SECOND"))
+				return DAY_LA;
+			return cur_token;
+		case YEAR_P:
+			if (yyextra->prev_token == ')' &&
+				is_interval_expression(yyscanner, yyextra,
+									   yyextra->core_yy_extra.scanbuf + *llocp + 4, "MONTH"))
+				return YEAR_LA;
+			return cur_token;
 		case KEEP:
 			/* only f(...) KEEP is of interest */
 			if (yyextra->prev_token != ')')

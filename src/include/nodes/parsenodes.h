@@ -434,6 +434,7 @@ typedef struct TypeCast
 	bool		nls_default;	/* read a literal with the default settings of
 								 * ora_nls.h, not those of the session */
 	ParseLoc	location;		/* token location, or -1 if unknown */
+	bool		interval_expr;	/* Oracle's (arg) DAY TO SECOND? */
 } TypeCast;
 
 /*

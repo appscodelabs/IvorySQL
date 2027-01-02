@@ -555,6 +555,8 @@ do { \
 #define DCH_SUFFIX_SP	0x08
 #define DCH_SUFFIX_TM	0x10
 #define DCH_SUFFIX_FM_INH 0x20	/* Oracle mode: FM in effect for this node */
+#define DCH_SUFFIX_UPPER 0x40	/* Oracle mode: words like "FIRST" */
+#define DCH_SUFFIX_INITCAP 0x80 /* Oracle mode: words like "First" */
 
 /*
  * Suffix tests
@@ -700,6 +702,8 @@ typedef enum
 	DCH_SSSS,
 	DCH_SS,
 	DCH_SYYYY,
+	DCH_SYEAR,
+	DCH_SCC,
 	DCH_TZH,
 	DCH_TZM,
 	DCH_TZR,
@@ -711,6 +715,7 @@ typedef enum
 	DCH_W,
 	DCH_X,
 	DCH_Y_YYY,
+	DCH_YEAR,
 	DCH_YYYY,
 	DCH_YYY,
 	DCH_YY,
@@ -769,6 +774,8 @@ typedef enum
 	DCH_ssss,
 	DCH_ss,
 	DCH_syyyy,
+	DCH_syear,
+	DCH_scc,
 	DCH_tzh,
 	DCH_tzm,
 	DCH_tzr,
@@ -780,6 +787,7 @@ typedef enum
 	DCH_w,
 	DCH_x,
 	DCH_y_yyy,
+	DCH_year,
 	DCH_yyyy,
 	DCH_yyy,
 	DCH_yy,
@@ -895,6 +903,8 @@ static const KeyWord DCH_keywords[] = {
 	{"SSSS", 4, DCH_SSSS, true, FROM_CHAR_DATE_NONE},
 	{"SS", 2, DCH_SS, true, FROM_CHAR_DATE_NONE},
 	{"SYYYY", 5, DCH_SYYYY, true, FROM_CHAR_DATE_GREGORIAN},
+	{"SYEAR", 5, DCH_SYEAR, false, FROM_CHAR_DATE_GREGORIAN},
+	{"SCC", 3, DCH_SCC, true, FROM_CHAR_DATE_NONE},
 	{"TZH", 3, DCH_TZH, false, FROM_CHAR_DATE_NONE},	/* T */
 	{"TZM", 3, DCH_TZM, true, FROM_CHAR_DATE_NONE},
 	{"TZR", 3, DCH_TZR, false, FROM_CHAR_DATE_NONE},
@@ -906,6 +916,7 @@ static const KeyWord DCH_keywords[] = {
 	{"W", 1, DCH_W, true, FROM_CHAR_DATE_GREGORIAN},
 	{"X", 1, DCH_X, false, FROM_CHAR_DATE_NONE},	/* X */
 	{"Y,YYY", 5, DCH_Y_YYY, true, FROM_CHAR_DATE_GREGORIAN},	/* Y */
+	{"YEAR", 4, DCH_YEAR, false, FROM_CHAR_DATE_GREGORIAN},
 	{"YYYY", 4, DCH_YYYY, true, FROM_CHAR_DATE_GREGORIAN},
 	{"YYY", 3, DCH_YYY, true, FROM_CHAR_DATE_GREGORIAN},
 	{"YY", 2, DCH_YY, true, FROM_CHAR_DATE_GREGORIAN},
@@ -964,6 +975,8 @@ static const KeyWord DCH_keywords[] = {
 	{"ssss", 4, DCH_SSSS, true, FROM_CHAR_DATE_NONE},
 	{"ss", 2, DCH_SS, true, FROM_CHAR_DATE_NONE},
 	{"syyyy", 5, DCH_SYYYY, true, FROM_CHAR_DATE_GREGORIAN},
+	{"syear", 5, DCH_SYEAR, false, FROM_CHAR_DATE_GREGORIAN},
+	{"scc", 3, DCH_SCC, true, FROM_CHAR_DATE_NONE},
 	{"tzh", 3, DCH_tzh, false, FROM_CHAR_DATE_NONE},
 	{"tzm", 3, DCH_tzm, true, FROM_CHAR_DATE_NONE},
 	{"tzr", 3, DCH_TZR, false, FROM_CHAR_DATE_NONE},
@@ -975,6 +988,7 @@ static const KeyWord DCH_keywords[] = {
 	{"w", 1, DCH_W, true, FROM_CHAR_DATE_GREGORIAN},
 	{"x", 1, DCH_X, false, FROM_CHAR_DATE_NONE},	/* x */
 	{"y,yyy", 5, DCH_Y_YYY, true, FROM_CHAR_DATE_GREGORIAN},	/* y */
+	{"year", 4, DCH_YEAR, false, FROM_CHAR_DATE_GREGORIAN},
 	{"yyyy", 4, DCH_YYYY, true, FROM_CHAR_DATE_GREGORIAN},
 	{"yyy", 3, DCH_YYY, true, FROM_CHAR_DATE_GREGORIAN},
 	{"yy", 2, DCH_YY, true, FROM_CHAR_DATE_GREGORIAN},
@@ -1227,7 +1241,8 @@ index_seq_search(const char *str, const KeyWord *kw, const int *index,
 				(((flags & ORA_FLAG) == 0 &&
 				  (k->id == DCH_X || k->id == DCH_TZR || k->id == DCH_TZD ||
 				   k->id == DCH_DL || k->id == DCH_DS || k->id == DCH_TS ||
-				   k->id == DCH_EE || k->id == DCH_E)) ||
+				   k->id == DCH_EE || k->id == DCH_E || k->id == DCH_YEAR ||
+				   k->id == DCH_SYEAR || k->id == DCH_SCC)) ||
 				 (k->id == DCH_X && pg_strncasecmp(str + 1, "FF", 2) != 0)))
 			{
 				k++;
@@ -1499,6 +1514,32 @@ ora_invalid_day(int day)
 }
 
 /*
+ * In Oracle mode, a number can have both suffixes, TH and SP, in any order and
+ * case.  The case of the first two characters of the element decides about that of
+ * the result: "DDth" is 1ST, "Ddth" is 1st, and "Jsp" is Twenty-One.
+ */
+static int
+ora_parse_suffixes(const char *element, const char **str)
+{
+	int			suffix = 0;
+
+	for (;;)
+	{
+		if ((suffix & DCH_SUFFIX_TH) == 0 && pg_strncasecmp(*str, "TH", 2) == 0)
+			suffix |= DCH_SUFFIX_TH;
+		else if ((suffix & DCH_SUFFIX_SP) == 0 && pg_strncasecmp(*str, "SP", 2) == 0)
+			suffix |= DCH_SUFFIX_SP;
+		else
+			break;
+		*str += 2;
+	}
+	if (isupper((unsigned char) element[0]))
+		suffix |= isupper((unsigned char) element[1]) ? DCH_SUFFIX_UPPER :
+			DCH_SUFFIX_INITCAP;
+	return suffix;
+}
+
+/*
  * Format parser, search small keywords and keyword's suffixes, and make
  * format-node tree.
  *
@@ -1527,6 +1568,7 @@ parse_format(FormatNode *node, const char *str, const KeyWord *kw,
 	{
 		int			suffix = 0;
 		const KeySuffix *s;
+		const char *element;
 
 		/*
 		 * Prefix
@@ -1544,6 +1586,7 @@ parse_format(FormatNode *node, const char *str, const KeyWord *kw,
 		/*
 		 * Keyword
 		 */
+		element = str;
 		if (*str && (n->key = index_seq_search(str, kw, index, flags)) != NULL)
 		{
 			n->type = NODE_TYPE_ACTION;
@@ -1562,8 +1605,10 @@ parse_format(FormatNode *node, const char *str, const KeyWord *kw,
 			/*
 			 * Postfix
 			 */
-			if ((flags & DCH_FLAG) && *str &&
-				(s = suff_search(str, suf, SUFFTYPE_POSTFIX)) != NULL)
+			if ((flags & DCH_FLAG) && (flags & ORA_FLAG))
+				n->suffix |= ora_parse_suffixes(element, &str);
+			else if ((flags & DCH_FLAG) && *str &&
+					 (s = suff_search(str, suf, SUFFTYPE_POSTFIX)) != NULL)
 			{
 				n->suffix |= s->id;
 				if (s->len)
@@ -1763,6 +1808,121 @@ str_numth(char *dest, const char *num, enum TH_Case type)
 		strcpy(dest, num);
 	strcat(dest, get_th(num, type));
 	return dest;
+}
+
+/*
+ * Write a number in English words, as Oracle does: TWO HUNDRED TWENTY-ONE, or as
+ * ordinal number TWO HUNDRED TWENTY-FIRST.  Returns the end of the string.
+ */
+static char *
+write_number_words(char *s, int64 number, bool ordinal)
+{
+	static const char *const small[] = {
+		"ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE",
+		"TEN", "ELEVEN", "TWELVE", "THIRTEEN", "FOURTEEN", "FIFTEEN", "SIXTEEN",
+		"SEVENTEEN", "EIGHTEEN", "NINETEEN"
+	};
+	static const char *const small_ordinal[] = {
+		"ZEROTH", "FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH",
+		"EIGHTH", "NINTH", "TENTH", "ELEVENTH", "TWELFTH", "THIRTEENTH", "FOURTEENTH",
+		"FIFTEENTH", "SIXTEENTH", "SEVENTEENTH", "EIGHTEENTH", "NINETEENTH"
+	};
+	static const char *const tens[] = {
+		"", "", "TWENT", "THIRT", "FORT", "FIFT", "SIXT", "SEVENT", "EIGHT", "NINET"
+	};
+	static const struct
+	{
+		int			value;
+		const char *name;
+	}			units[] = {
+		{1000000, "MILLION"}, {1000, "THOUSAND"}, {100, "HUNDRED"}
+	};
+
+	for (int i = 0; i < lengthof(units); i++)
+	{
+		if (number < units[i].value)
+			continue;
+		s = write_number_words(s, number / units[i].value, false);
+		number %= units[i].value;
+		s += sprintf(s, " %s", units[i].name);
+		if (number == 0)
+			return s + sprintf(s, "%s", ordinal ? "TH" : "");
+		*s++ = ' ';
+	}
+	if (number >= 20)
+	{
+		s += sprintf(s, "%s%s", tens[number / 10],
+					 ordinal && number % 10 == 0 ? "IETH" : "Y");
+		if (number % 10 == 0)
+			return s;
+		*s++ = '-';
+		number %= 10;
+	}
+	return s + sprintf(s, "%s", ordinal ? small_ordinal[number] : small[number]);
+}
+
+/* Upper, lower or mixed case for words that are in upper case */
+static void
+set_words_case(char *s, int suffix)
+{
+	bool		first = true;
+
+	if (suffix & DCH_SUFFIX_UPPER)
+		return;
+	for (; *s; s++)
+	{
+		if (!first || !(suffix & DCH_SUFFIX_INITCAP))
+			*s = pg_ascii_tolower((unsigned char) *s);
+		first = !isalpha((unsigned char) *s);
+	}
+}
+
+/*
+ * Oracle's format element YEAR.  If the year ends in 10 to 99, this is a number of
+ * its own: NINETEEN SEVENTY-TWO, but TWO THOUSAND NINE.
+ */
+static void
+write_year_words(char *s, int year, int suffix)
+{
+	char	   *start = s;
+
+	if (year >= 100 && year % 100 >= 10)
+	{
+		s = write_number_words(s, year / 100, false);
+		*s++ = ' ';
+		year %= 100;
+	}
+	(void) write_number_words(s, year, false);
+	set_words_case(start, suffix);
+}
+
+/*
+ * Oracle's suffixes for the number that an element has written to "s": TH makes it
+ * an ordinal number, SP spells it.  Everything else stays as it is.
+ */
+static void
+ora_apply_suffixes(char *s, int suffix)
+{
+	int64		number = 0;
+
+	if (*s == '-' || *s == ' ')
+		s++;
+	if (*s == '\0')
+		return;
+	for (const char *p = s; *p; p++)
+	{
+		if (isdigit((unsigned char) *p))
+			number = number * 10 + (*p - '0');
+		else if (*p != ',')
+			return;
+	}
+	if (suffix & DCH_SUFFIX_SP)
+	{
+		(void) write_number_words(s, number, (suffix & DCH_SUFFIX_TH) != 0);
+		set_words_case(s, suffix);
+	}
+	else
+		str_numth(s, s, suffix & DCH_SUFFIX_UPPER ? TH_UPPER : TH_LOWER);
 }
 
 /*****************************************************************************
@@ -3542,12 +3702,21 @@ DCH_to_char(FormatNode *node, bool is_interval, TmToChar *in, char *out, Oid col
 	for (FormatNode *n = node; n->type != NODE_TYPE_END; n++)
 	{
 		int			suffix = n->suffix;
+		char	   *element = s;
+		bool		has_ora_suffix = false;
 
 		if (n->type != NODE_TYPE_ACTION)
 		{
 			strcpy(s, n->character);
 			s += strlen(s);
 			continue;
+		}
+
+		/* See ora_apply_suffixes(), which does this for all elements */
+		if (ORA_PARSER == compatible_db || in->ora_type)
+		{
+			has_ora_suffix = (suffix & (DCH_SUFFIX_TH | DCH_SUFFIX_SP)) != 0;
+			suffix &= ~(DCH_SUFFIX_TH | DCH_SUFFIX_SP);
 		}
 
 		/* Oracle's FM applies to all elements until the next FM. */
@@ -3562,6 +3731,8 @@ DCH_to_char(FormatNode *node, bool is_interval, TmToChar *in, char *out, Oid col
 		if (ora_nls != &ora_nls_default && !is_interval &&
 			ora_nls_element(s, n, suffix, in))
 		{
+			if (has_ora_suffix)
+				ora_apply_suffixes(element, n->suffix);
 			s += strlen(s);
 			continue;
 		}
@@ -4149,6 +4320,7 @@ DCH_to_char(FormatNode *node, bool is_interval, TmToChar *in, char *out, Oid col
 				s += strlen(s);
 				break;
 			case DCH_CC:
+			case DCH_SCC:
 				if (is_interval)	/* straight calculation */
 					i = tm->tm_year / 100;
 				else
@@ -4160,7 +4332,10 @@ DCH_to_char(FormatNode *node, bool is_interval, TmToChar *in, char *out, Oid col
 						/* Century 6BC == 600BC - 501BC */
 						i = tm->tm_year / 100 - 1;
 				}
-				if (i <= 99 && i >= -99)
+				if (n->key->id == DCH_SCC)
+					sprintf(s, "%c%0*d", i < 0 ? '-' : ' ',
+							IS_SUFFIX_FM(suffix) ? 0 : 2, abs(i));
+				else if (i <= 99 && i >= -99)
 					sprintf(s, "%0*d", IS_SUFFIX_FM(suffix) ? 0 : (i >= 0) ? 2 : 3, i);
 				else
 					sprintf(s, "%d", i);
@@ -4314,6 +4489,21 @@ DCH_to_char(FormatNode *node, bool is_interval, TmToChar *in, char *out, Oid col
 					str_numth(s, s, SUFFIX_TH_TYPE(suffix));
 				s += strlen(s);
 				break;
+			case DCH_YEAR:
+			case DCH_SYEAR:
+				i = ORAADJUST_YEAR(tm->tm_year, is_interval);
+				if (n->key->id == DCH_SYEAR)
+					*s++ = i < 0 ? '-' : ' ';
+				write_year_words(s, abs(i), suffix);
+				s += strlen(s);
+				break;
+		}
+
+		if (has_ora_suffix)
+		{
+			*s = '\0';
+			ora_apply_suffixes(element, n->suffix);
+			s = element + strlen(element);
 		}
 	}
 
@@ -4530,6 +4720,14 @@ DCH_from_char(FormatNode *node, const char *in, TmFromChar *out,
 
 		if (!from_char_set_mode(out, n->key->date_mode, escontext))
 			return;
+
+		/* numbers in words, and centuries with a sign, can only be written */
+		if (n->key->id == DCH_YEAR || n->key->id == DCH_SYEAR || n->key->id == DCH_SCC ||
+			((n->suffix & DCH_SUFFIX_SP) != 0 &&
+			 (ORA_PARSER == compatible_db || out->ora_type)))
+			ereturn(escontext,,
+					(errcode(ERRCODE_INVALID_DATETIME_FORMAT),
+					 errmsg("ORA-01820: format code cannot appear in date input format")));
 
 		switch (n->key->id)
 		{
@@ -5680,6 +5878,9 @@ DCH_datetime_type(FormatNode *node)
 			case DCH_WW:
 			case DCH_Q:
 			case DCH_CC:
+			case DCH_SCC:
+			case DCH_YEAR:
+			case DCH_SYEAR:
 			case DCH_Y_YYY:
 			case DCH_YYYY:
 			case DCH_IYYY:
@@ -6973,8 +7174,13 @@ ora_check_datetime(const TmFromChar *tmfc, const struct pg_tm *tm)
 				(errcode(ERRCODE_DATETIME_FIELD_OVERFLOW),
 				 errmsg("ORA-01850: hour must be between 0 and 23")));
 
-	/* 4712 BC is the year -4711 here, and there is no year 0 in the input */
-	if (tm->tm_year > 9999 || tm->tm_year < -4711 ||
+	/*
+	 * 4712 BC is the year -4711 here, and there is no year 0 in the input.  The
+	 * first Julian days are in a year before that, as our calendar is the Gregorian
+	 * one for all dates.  Let them pass: the way to spell a number n is
+	 * TO_CHAR(TO_DATE(n, 'J'), 'JSP').
+	 */
+	if (tm->tm_year > 9999 || (tm->tm_year < -4711 && tmfc->j == 0) ||
 		(tmfc->yysz != 0 && tmfc->year == 0))
 		ereport(ERROR,
 				(errcode(ERRCODE_DATETIME_FIELD_OVERFLOW),

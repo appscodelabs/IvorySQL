@@ -1,0 +1,135 @@
+--
+-- Numbers in words in the formats of dates: YEAR, SYEAR, SCC, SP, and ordinal numbers
+--
+CREATE TABLE tw (id NUMBER, d DATE);
+INSERT INTO tw SELECT level, ADD_MONTHS(DATE '2026-01-01', 12 * (CASE level WHEN 1 THEN 0 WHEN 2 THEN -17 WHEN 3 THEN -26 WHEN 4 THEN -27 WHEN 5 THEN -54 WHEN 6 THEN -126 WHEN 7 THEN -121
+  WHEN 8 THEN -1027 WHEN 9 THEN -1026 WHEN 10 THEN -1939 WHEN 11 THEN -2017 WHEN 12 THEN 7973 WHEN 13 THEN -116 END)) FROM dual CONNECT BY level <= 13;
+SELECT TO_CHAR(d, 'YYYY') AS y, TO_CHAR(d, 'YEAR') AS year FROM tw ORDER BY d;
+  y   |              year              
+------+--------------------------------
+ 0009 | NINE
+ 0087 | EIGHTY-SEVEN
+ 0999 | NINE NINETY-NINE
+ 1000 | ONE THOUSAND
+ 1900 | ONE THOUSAND NINE HUNDRED
+ 1905 | ONE THOUSAND NINE HUNDRED FIVE
+ 1910 | NINETEEN TEN
+ 1972 | NINETEEN SEVENTY-TWO
+ 1999 | NINETEEN NINETY-NINE
+ 2000 | TWO THOUSAND
+ 2009 | TWO THOUSAND NINE
+ 2026 | TWENTY TWENTY-SIX
+ 9999 | NINETY-NINE NINETY-NINE
+(13 rows)
+
+SELECT TO_CHAR(d, 'YEAR') AS a, TO_CHAR(d, 'Year') AS b, TO_CHAR(d, 'year') AS c, TO_CHAR(d, 'YEar') AS d, TO_CHAR(d, 'yEAR') AS e, '[' || TO_CHAR(d, 'fmSYEAR') || ']' AS s, '[' || TO_CHAR(d, 'SCC') || ']' AS scc,
+  '[' || TO_CHAR(d, 'CC') || ']' AS cc FROM tw WHERE id = 5;
+          a           |          b           |          c           |          d           |          e           |            s            |  scc  |  cc  
+----------------------+----------------------+----------------------+----------------------+----------------------+-------------------------+-------+------
+ NINETEEN SEVENTY-TWO | Nineteen Seventy-Two | nineteen seventy-two | NINETEEN SEVENTY-TWO | nineteen seventy-two | [ NINETEEN SEVENTY-TWO] | [ 20] | [20]
+(1 row)
+
+SELECT '[' || TO_CHAR(d, 'SYEAR') || ']' AS year, '[' || TO_CHAR(d, 'YEAR') || ']' AS year, '[' || TO_CHAR(d, 'SCC') || ']' AS scc, '[' || TO_CHAR(d, 'fmSCC') || ']' AS fm
+  FROM (SELECT TO_DATE('-0087-03-15', 'SYYYY-MM-DD') AS d FROM dual UNION ALL SELECT TO_DATE('-1999-01-01', 'SYYYY-MM-DD') FROM dual UNION ALL SELECT DATE '0045-01-01' FROM dual);
+          year           |          year          |  scc  |  fm   
+-------------------------+------------------------+-------+-------
+ [-EIGHTY-SEVEN]         | [EIGHTY-SEVEN]         | [-01] | [-1]
+ [-NINETEEN NINETY-NINE] | [NINETEEN NINETY-NINE] | [-20] | [-20]
+ [ FORTY-FIVE]           | [FORTY-FIVE]           | [ 01] | [ 1]
+(3 rows)
+
+-- spelled and ordinal numbers; the case is that of the element
+SELECT TO_CHAR(d, 'DDSP') AS a, TO_CHAR(d, 'Ddsp') AS b, TO_CHAR(d, 'ddSP') AS c, TO_CHAR(d, 'DDSPTH') AS e, TO_CHAR(d, 'Ddthsp') AS f, TO_CHAR(d, 'ddspth') AS g, TO_CHAR(d, 'DDth') AS h, TO_CHAR(d, 'Ddth') AS i,
+  TO_CHAR(d, 'ddTH') AS j, TO_CHAR(d, 'fmDDth') AS k FROM (SELECT DATE '2026-08-01' AS d FROM dual UNION ALL SELECT DATE '2026-08-12' FROM dual UNION ALL SELECT DATE '2026-08-20' FROM dual UNION ALL SELECT DATE '2026-08-31' FROM dual);
+     a      |     b      |     c      |      e       |      f       |      g       |  h   |  i   |  j   |  k   
+------------+------------+------------+--------------+--------------+--------------+------+------+------+------
+ ONE        | One        | one        | FIRST        | First        | first        | 01ST | 01st | 01st | 1ST
+ TWELVE     | Twelve     | twelve     | TWELFTH      | Twelfth      | twelfth      | 12TH | 12th | 12th | 12TH
+ TWENTY     | Twenty     | twenty     | TWENTIETH    | Twentieth    | twentieth    | 20TH | 20th | 20th | 20TH
+ THIRTY-ONE | Thirty-One | thirty-one | THIRTY-FIRST | Thirty-First | thirty-first | 31ST | 31st | 31st | 31ST
+(4 rows)
+
+SELECT TO_CHAR(t, 'YYYYSP') AS y, TO_CHAR(t, 'DDDSP') AS ddd, TO_CHAR(t, 'MMSP') AS mm, TO_CHAR(t, 'HH24SP') AS hh, TO_CHAR(t, 'MISP') AS mi, TO_CHAR(t, 'SSSP') AS ss, TO_CHAR(t, 'Y,YYYsp') AS yc,
+  TO_CHAR(t, 'Qspth') AS q, TO_CHAR(t, 'W"-"Dth') AS d, TO_CHAR(t, 'WWth') AS ww FROM (SELECT TIMESTAMP '2026-10-29 00:05:59' AS t FROM dual);
+            y            |        ddd        | mm  |  hh  |  mi  |     ss     |           yc            |   q    |   d   |  ww  
+-------------------------+-------------------+-----+------+------+------------+-------------------------+--------+-------+------
+ TWO THOUSAND TWENTY-SIX | THREE HUNDRED TWO | TEN | ZERO | FIVE | FIFTY-NINE | Two Thousand Twenty-Six | Fourth | 5-5th | 44TH
+(1 row)
+
+SELECT TO_CHAR(DATE '2030-12-30', 'CCTHSP "Century"') AS a, TO_CHAR(DATE '2030-12-30', 'Ccth "Century"') AS b, TO_CHAR(DATE '2030-12-30', 'Ccsp') AS c FROM dual;
+          a           |      b       |     c      
+----------------------+--------------+------------
+ TWENTY-FIRST Century | 21st Century | Twenty-One
+(1 row)
+
+-- a number in words by way of a Julian day
+SELECT n, TO_CHAR(TO_DATE(n, 'J'), 'JSP') AS upper, TO_CHAR(TO_DATE(n, 'J'), 'Jsp') AS mixed, TO_CHAR(TO_DATE(n, 'J'), 'jspth') AS lower
+  FROM (SELECT 1 AS n FROM dual UNION ALL SELECT 13 FROM dual UNION ALL SELECT 100 FROM dual UNION ALL SELECT 1001 FROM dual UNION ALL SELECT 40000 FROM dual UNION ALL SELECT 1234567 FROM dual UNION ALL
+        SELECT 3377377 FROM dual UNION ALL SELECT 5373484 FROM dual UNION ALL SELECT 5000000 FROM dual) ORDER BY n;
+    n    |                                     upper                                      |                                     mixed                                      |                                      lower                                       
+---------+--------------------------------------------------------------------------------+--------------------------------------------------------------------------------+----------------------------------------------------------------------------------
+       1 | ONE                                                                            | One                                                                            | first
+      13 | THIRTEEN                                                                       | Thirteen                                                                       | thirteenth
+     100 | ONE HUNDRED                                                                    | One Hundred                                                                    | one hundredth
+    1001 | ONE THOUSAND ONE                                                               | One Thousand One                                                               | one thousand first
+   40000 | FORTY THOUSAND                                                                 | Forty Thousand                                                                 | forty thousandth
+ 1234567 | ONE MILLION TWO HUNDRED THIRTY-FOUR THOUSAND FIVE HUNDRED SIXTY-SEVEN          | One Million Two Hundred Thirty-Four Thousand Five Hundred Sixty-Seven          | one million two hundred thirty-four thousand five hundred sixty-seventh
+ 3377377 | THREE MILLION THREE HUNDRED SEVENTY-SEVEN THOUSAND THREE HUNDRED SEVENTY-SEVEN | Three Million Three Hundred Seventy-Seven Thousand Three Hundred Seventy-Seven | three million three hundred seventy-seven thousand three hundred seventy-seventh
+ 5000000 | FIVE MILLION                                                                   | Five Million                                                                   | five millionth
+ 5373484 | FIVE MILLION THREE HUNDRED SEVENTY-THREE THOUSAND FOUR HUNDRED EIGHTY-FOUR     | Five Million Three Hundred Seventy-Three Thousand Four Hundred Eighty-Four     | five million three hundred seventy-three thousand four hundred eighty-fourth
+(9 rows)
+
+-- the language doesn't matter, and what isn't a number has no suffix
+ALTER SESSION SET nls_language = 'GERMAN';
+SELECT TO_CHAR(DATE '2026-03-03', 'Ddspth month YEAR') AS a, TO_CHAR(DATE '2026-03-03', 'DAYSP') AS b FROM dual;
+                 a                 |     b      
+-----------------------------------+------------
+ Third märz      TWENTY TWENTY-SIX | DIENSTAG  
+(1 row)
+
+ALTER SESSION SET nls_language = 'AMERICAN';
+SELECT TO_CHAR(DATE '2026-03-03', 'fmDay, "the" ddspth "of" Month, Year') AS long FROM dual;
+                      long                      
+------------------------------------------------
+ Tuesday, the third of March, Twenty Twenty-Six
+(1 row)
+
+SELECT TO_CHAR(TIMESTAMP '2026-03-03 10:20:30.123456789', 'FF3SP') AS ff FROM dual;
+            ff            
+--------------------------
+ ONE HUNDRED TWENTY-THREE
+(1 row)
+
+SELECT LENGTH(TO_CHAR(DATE '2026-03-03', RPAD('JSP', 120, 'JSP'))) AS many, LENGTH(TO_CHAR(TO_DATE(3377377, 'J'), RPAD('JSPTH', 500, 'JSPTH'))) AS more FROM dual;
+ many | more 
+------+------
+ 2440 | 8000
+(1 row)
+
+SELECT TO_DATE(1, 'J') - TO_DATE(100, 'J') AS days FROM dual;
+ days 
+------
+ -99
+(1 row)
+
+SELECT TO_DATE(0, 'J') FROM dual;
+ERROR:  ORA-01854: julian date must be between 1 and 5373484
+-- not for input
+SELECT TO_DATE('TWO', 'DDSP') FROM dual;
+ERROR:  ORA-01820: format code cannot appear in date input format
+SELECT TO_DATE('TWENTY TWENTY-SIX', 'YEAR') FROM dual;
+ERROR:  ORA-01820: format code cannot appear in date input format
+SELECT TO_DATE('21', 'SCC') FROM dual;
+ERROR:  ORA-01820: format code cannot appear in date input format
+SELECT TO_CHAR(DATE '2026-03-03', 'YEARS') FROM dual;
+ERROR:  ORA-01821: date format not recognized
+-- PostgreSQL mode as before
+SET ivorysql.compatible_mode = pg;
+SELECT to_char(pg_catalog.date '2026-03-03', 'DDth DDTH ddTH') AS th, to_char(pg_catalog.date '2026-03-03', 'DDSP') AS sp, to_char(pg_catalog.date '2026-03-03', 'YEAR') AS year, to_char(pg_catalog.date '2026-03-03', 'SCC') AS scc;
+       th       | sp | year | scc 
+----------------+----+------+-----
+ 03rd 03RD 03RD | 03 | 6EAR | S21
+(1 row)
+
+SET ivorysql.compatible_mode = oracle;
+DROP TABLE tw;

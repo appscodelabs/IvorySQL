@@ -732,8 +732,8 @@ SELECT to_char(d1, 'YYYYTH YYYYth Jth')
    FROM TIMESTAMP_TBL;
          to_char         
 -------------------------
- 1997TH 1997th 2450451st
- 1997TH 1997th 2450451st
+ 1997TH 1997TH 2450451st
+ 1997TH 1997TH 2450451st
 (2 rows)
 
 SELECT to_char(d1, 'YYYY A.D. YYYY a.d. YYYY bc HH:MI:SS P.M. HH:MI:SS p.m. HH:MI:SS pm')

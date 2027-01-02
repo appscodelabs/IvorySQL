@@ -4846,6 +4846,36 @@ VALIDATE_CONVERSION(s AS NUMBER)                         -- 1 or 0
   </itemizedlist>
  </sect2>
 
+ <sect2 id="ivorysql-ora-number-words">
+  <title>Numbers in Words in <function>TO_CHAR</function></title>
+
+  <para>
+   In Oracle mode, the format of a date can have the elements <literal>YEAR</literal>,
+   the year in words, and <literal>SYEAR</literal> and <literal>SCC</literal>, the year
+   in words and the century with a minus sign before Christ and a blank otherwise.  The
+   suffix <literal>SP</literal> spells the number of any other element, and
+   <literal>SPTH</literal> or <literal>THSP</literal> makes it an ordinal number:
+<programlisting>
+SELECT TO_CHAR(DATE '2026-08-21', 'fmDay, "the" ddspth "of" Month, Year') AS day FROM dual;
+
+                          day
+-------------------------------------------------------
+ Friday, the twenty-first of August, Twenty Twenty-Six
+
+SELECT TO_CHAR(TO_DATE(1250, 'J'), 'Jsp') AS amount FROM dual;
+
+             amount
+--------------------------------
+ One Thousand Two Hundred Fifty
+</programlisting>
+   The words are English in every language.  The case of the element decides about their
+   case, and also about the suffix <literal>TH</literal>: <literal>DDth</literal> gives
+   <literal>21ST</literal>, and <literal>Ddth</literal> gives <literal>21st</literal>.
+   These elements are only for <function>TO_CHAR</function>, and not for
+   <function>TO_DATE</function>.
+  </para>
+ </sect2>
+
  <sect2 id="ivorysql-ora-xml">
   <title>XML Functions</title>
 

@@ -3799,7 +3799,11 @@ DBMS_LOB.WRITEAPPEND(v, 5, 'Hello');
     <literal>ORA-22920</literal>.  It fails with <literal>ORA-22922</literal> if
     another statement has replaced the LOB since it was selected, or if the
     table was truncated, rewritten or dropped, and with
-    <literal>ORA-22275</literal> if the row was deleted.
+    <literal>ORA-22275</literal> if the row was deleted.  Once the transaction in
+    which the LOB was selected has ended, each write fails with
+    <literal>ORA-22990</literal>, also if the row is locked again, and so does one
+    in an autonomous transaction.  In earlier versions this was
+    <literal>ORA-22920</literal>, too.
    </para>
 
    <para>
@@ -4019,6 +4023,40 @@ ALTER TABLE docs ADD tsv tsvector
     of UTF-16 if <parameter>utf16</parameter> is true, as in
     <productname>Oracle</productname>.  It is an error to cut a surrogate pair
     in half (<literal>ORA-22831</literal>).
+   </para>
+
+   <para>
+    An anonymous block that is sent with its parameters and <literal>USING</literal>
+    while <varname>ivorysql.lob_references</varname> is <literal>on</literal>
+    returns references, too: one for each <literal>OUT</literal> and <literal>IN
+    OUT</literal> parameter of type <type>CLOB</type>, <type>NCLOB</type> or
+    <type>BLOB</type>, at the end of the row with the values.  Besides the three
+    cases above, there is a fourth:  all bytes are <literal>ff</literal> if the
+    client sent a value for an <literal>IN OUT</literal> parameter, and the block
+    has neither assigned nor written to it, so that it still is the LOB of the
+    client.  The reference is null if the block has written to such a value.
+   </para>
+
+   <para>
+    The other way around, a client can declare an <literal>IN</literal> or
+    <literal>IN OUT</literal> parameter of a block with the type
+    <type>ora_lob_ref</type> and send a reference that it got.  In the block, the
+    parameter is a <type>CLOB</type>, <type>NCLOB</type> or <type>BLOB</type> with
+    the contents that one can read through the reference, as if the block had
+    selected the LOB itself, so <literal>DBMS_LOB</literal> changes the table:
+<programlisting>
+DO $$ BEGIN DBMS_LOB.WRITEAPPEND(:c, 5, 'Hello'); END; $$ USING IN
+</programlisting>
+    Whichever routine writes to this LOB, or to a copy of the variable, the user
+    that sent the reference needs the rights to read and to update the row, in
+    addition to the user whose rights the routine has.  If the table has policies
+    for row-level security that apply to this user, it is the same error
+    (<literal>ORA-22920</literal>) whether a policy forbids the write, the row has
+    changed, or it is not locked.  If the reference is from
+    an earlier transaction, the block can only read the LOB.  This needs the right
+    to read the row, and fails with <literal>ORA-01555</literal> if the row has
+    changed since then.  Writing to it is <literal>ORA-22990</literal>.  For a
+    null LOB, use the type <type>CLOB</type> or <type>BLOB</type>.
    </para>
 
    <para>

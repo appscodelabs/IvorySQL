@@ -1031,6 +1031,51 @@ plisql_call_handler(PG_FUNCTION_ARGS)
  * Called by PostgreSQL to execute an anonymous code block
  * ----------
  */
+
+/*
+ * A client can pass a reference to a LOB of a table as a parameter of a block.
+ * In the block this is a CLOB or BLOB, as if a query had selected it.
+ */
+static ParamListInfo
+take_lob_references(ParamListInfo params)
+{
+	ParamListInfo result = NULL;
+
+	for (int i = 0; i < params->numParams; i++)
+	{
+		ParamExternData *param = &params->params[i];
+		PLiSQL_lobs *lobs;
+
+		if (param->ptype != ORA_LOB_REFOID)
+			continue;
+		if (param->isnull)
+			ereport(ERROR,
+					(errcode(ERRCODE_INDETERMINATE_DATATYPE),
+					 errmsg("the type of parameter %d is not known", i + 1),
+					 errdetail("The reference to the LOB is null."),
+					 errhint("Use the type CLOB or BLOB for the parameter.")));
+		if (result == NULL)
+		{
+			Size		size = offsetof(ParamListInfoData, params) +
+				params->numParams * sizeof(ParamExternData);
+
+			result = palloc(size);
+			memcpy(result, params, size);
+			result->outctext = CurrentMemoryContext;
+			result->paramlobs = palloc0_array(void *, params->numParams);
+		}
+		lobs = palloc0(offsetof(PLiSQL_lobs, refs) + sizeof(PLiSQL_lob_ref));
+		lobs->nrefs = 1;
+		param = &result->params[i];
+		param->value =
+			PointerGetDatum(OraLobFromClient(&lobs->refs[0].lob,
+											 (const OraLobRef *) DatumGetPointer(param->value),
+											 &param->ptype));
+		result->paramlobs[i] = lobs;
+	}
+	return result ? result : params;
+}
+
 PG_FUNCTION_INFO_V1(plisql_inline_handler);
 
 Datum
@@ -1059,6 +1104,9 @@ plisql_inline_handler(PG_FUNCTION_ARGS)
 	 * Connect to SPI manager
 	 */
 	SPI_connect_ext(SPI_OPT_ORA_NAMES | (codeblock->atomic ? 0 : SPI_OPT_NONATOMIC));
+
+	if (codeblock->toplevel && codeblock->params != NULL)
+		codeblock->params = take_lob_references(codeblock->params);
 
 	/*
 	 * The names of the bind variables are needed until the end, since most

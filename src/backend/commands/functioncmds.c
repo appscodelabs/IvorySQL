@@ -3324,6 +3324,7 @@ ExecuteDoStmt(ParseState *pstate, DoStmt *stmt, bool atomic, bool toplevel,
 		(toplevel && is_atomic_language(codeblock->langOid));
 	codeblock->toplevel = toplevel;
 	codeblock->do_from_call = stmt->do_from_call;
+	codeblock->lob_references = toplevel && stmt->lob_references;
 
 	if (languageStruct->lanpltrusted)
 	{

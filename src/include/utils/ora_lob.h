@@ -61,6 +61,12 @@ typedef struct OraLobVar
 	uint64		first_version;	/* of the first write */
 	ItemPointerData tid;		/* of the row at the last write */
 	TransactionId xmin;
+	Oid			toastrelid;		/* If the value is what the query returned, and
+								 * this was a TOAST pointer: its table ... */
+	Oid			toastid;		/* ... and value, else 0 */
+	Oid			client;			/* If a client has passed the reference, its
+								 * user, who also needs the rights to write.
+								 * 0 if these were checked. */
 } OraLobVar;
 
 /*
@@ -152,11 +158,15 @@ OraLobFlushForExpr(Node *expr)
 /* For PL/iSQL: a variable has a reference and a value */
 extern PGDLLIMPORT OraLobRollback ora_lob_rollback;
 
-extern void OraLobInitVar(OraLobVar *var, const OraLobRef *ref);
-extern bool OraLobGetCurrent(const OraLobVar *var, struct varlena **value);
+extern void OraLobInitVar(OraLobVar *var, const OraLobRef *ref, Datum value);
+extern bool OraLobGetCurrent(OraLobVar *var, struct varlena **value);
 extern void OraLobSetCurrent(OraLobVar *var, struct varlena *value,
 							 const OraLobBuffer *buffer);
 extern struct varlena *OraLobRestore(OraLobVar *var, const OraLobRollback *rollback);
+
+/* The parameters of a block that a client runs */
+extern struct varlena *OraLobFromClient(OraLobVar *var, const OraLobRef *ref, Oid *type);
+extern void OraLobForClient(const OraLobVar *var, Datum value, OraLobRef *ref);
 
 /* The buffer for the procedure of DBMS_LOB that is running, or NULL */
 extern PGDLLIMPORT OraLobBuffer *ora_lob_buffer;

@@ -25,6 +25,7 @@ tests += {
       't/015_temp_schema_exit_deferrable.pl',
       't/016_heap_scan_stream.pl',
       't/017_toast_oid_reuse.pl',
+      't/018_block_lobs.pl',
     ],
     'runningcheck': false,
   },

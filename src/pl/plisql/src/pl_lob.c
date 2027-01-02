@@ -238,7 +238,8 @@ plisql_take_lob_columns(SPITupleTable *tuptab)
 					lobs = palloc0(SizeOfLobs(nlobs));
 				lobs->refs[lobs->nrefs].field = i + 1;
 				OraLobInitVar(&lobs->refs[lobs->nrefs++].lob,
-							  (OraLobRef *) DatumGetPointer(values[pos]));
+							  (OraLobRef *) DatumGetPointer(values[pos]),
+							  values[i]);
 			}
 		}
 		result[row] = lobs;

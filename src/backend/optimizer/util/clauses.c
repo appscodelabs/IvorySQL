@@ -4720,10 +4720,14 @@ eval_const_expressions_mutator(Node *node,
 						record_plan_type_dependency(context->root,
 													cdomain->resulttype);
 
-					/* Generate RelabelType to substitute for CoerceToDomain */
+					/*
+					 * Generate RelabelType to substitute for CoerceToDomain.
+					 * The length of a RAW comes from the input, which can be
+					 * a Var of type bytea later, as above a WindowAgg.
+					 */
 					return applyRelabelType(arg,
 											cdomain->resulttype,
-											cdomain->resulttypmod,
+											exprTypmod((Node *) cdomain),
 											cdomain->resultcollid,
 											cdomain->coercionformat,
 											cdomain->location,

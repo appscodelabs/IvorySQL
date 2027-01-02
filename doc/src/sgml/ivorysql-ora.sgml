@@ -192,6 +192,14 @@
    </listitem>
    <listitem>
     <para>
+     The views of <literal>information_schema</literal> also show the length,
+     precision and scale of columns with the types of Oracle mode.  The precision
+     of a <type>FLOAT</type> is in bits.  A negative scale is shown as null,
+     because these columns cannot have negative numbers.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
      <literal>DBA_</literal> and <literal>V$</literal> views can be read by
      everybody, but they show an ordinary user nothing that the
      <productname>PostgreSQL</productname> catalogs would not.
@@ -371,8 +379,10 @@ ALTER SESSION SET <replaceable>name</replaceable> = <replaceable>value</replacea
       variable, which is 6 if it is not given, and 9 for a literal, for the result
       of <function>TO_TIMESTAMP</function> and after adding an interval.  With a
       precision of 0, it writes nothing, and neither does the <literal>X</literal>
-      before it.  Only microseconds are stored, so the digits after the sixth are
-      always 0.  <literal>TZR</literal> reads an offset such as
+      before it.  Only microseconds are stored, also with a precision of 7 to 9:
+      a value with more digits is rounded to six, and the digits after the sixth
+      are written as 0.  The same is true for <type>INTERVAL DAY TO
+      SECOND</type>.  <literal>TZR</literal> reads an offset such as
       <literal>+02:00</literal> or the name of a region, and writes what the
       value has, a region in capitals.  <literal>TZD</literal> is the abbreviation
       of the region's time, such as <literal>CEST</literal>.  See <xref

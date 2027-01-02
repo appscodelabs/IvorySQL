@@ -37,6 +37,10 @@ SELECT el_columns('el_6') FROM dual;
 CREATE TABLE el_7 AS SELECT max(r) OVER () a, first_value(r) OVER (ORDER BY id) b, last_value(r2) OVER (ORDER BY id) c,
   lag(r2, 1, r) OVER (ORDER BY id) d, nth_value(r, 2) OVER (ORDER BY id) e FROM el_t;
 SELECT el_columns('el_7') FROM dual;
+-- an aggregate beside or in a window function
+CREATE TABLE el_7a AS SELECT id, max(r) a, nullif(min(r2), hextoraw('00')) b, row_number() OVER (ORDER BY id) c,
+  lag(max(r2)) OVER (ORDER BY id) d, nvl(max(r2), max(r)) e FROM el_t GROUP BY id;
+SELECT el_columns('el_7a') FROM dual;
 CREATE TABLE el_8 AS SELECT r2 a, r b FROM el_t UNION SELECT r, hextoraw('77') FROM el_t;
 SELECT el_columns('el_8') FROM dual;
 -- with an index, MIN and MAX have the same length

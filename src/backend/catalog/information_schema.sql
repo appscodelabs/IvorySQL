@@ -75,7 +75,8 @@ CREATE FUNCTION _pg_truetypmod(pg_attribute, pg_type) RETURNS int4
     RETURNS NULL ON NULL INPUT
 RETURN CASE WHEN $2.typtype = 'd' THEN $2.typtypmod ELSE $1.atttypmod END;
 
--- these functions encapsulate knowledge about the encoding of typmod:
+-- these functions encapsulate knowledge about the encoding of typmod
+-- (9500 to 9524 are the types of Oracle mode, whose names can't be used here):
 
 CREATE FUNCTION _pg_char_max_length(typid oid, typmod int4) RETURNS integer
     LANGUAGE sql
@@ -86,6 +87,7 @@ RETURN
   CASE WHEN $2 = -1 /* default typmod */
        THEN null
        WHEN $1 IN (1042, 1043) /* char, varchar */
+            OR $1 IN (9500, 9501, 9502, 9503) /* CHAR, VARCHAR2 */
        THEN $2 - 4
        WHEN $1 IN (1560, 1562) /* bit, varbit */
        THEN $2
@@ -104,6 +106,11 @@ RETURN
                  ELSE information_schema._pg_char_max_length($1, $2) *
                       pg_catalog.pg_encoding_max_length((SELECT encoding FROM pg_catalog.pg_database WHERE datname = pg_catalog.current_database()))
             END
+       WHEN $1 IN (9500, 9502) AND $2 <> -1 /* CHAR(n CHAR), VARCHAR2(n CHAR) */
+       THEN ($2 - 4) *
+            pg_catalog.pg_encoding_max_length((SELECT encoding FROM pg_catalog.pg_database WHERE datname = pg_catalog.current_database()))
+       WHEN $1 IN (9501, 9503) AND $2 <> -1 /* CHAR(n BYTE), VARCHAR2(n BYTE) */
+       THEN $2 - 4
        ELSE null
   END;
 
@@ -122,8 +129,15 @@ RETURN
                    THEN null
                    ELSE (($2 - 4) >> 16) & 0xFFFF
                    END
+         WHEN 9520 /*NUMBER*/ THEN
+              CASE WHEN $2 = -1
+                   THEN null
+                   ELSE (($2 - 4) >> 16) & 0xFFFF
+                   END
          WHEN 700 /*float4*/ THEN 24 /*FLT_MANT_DIG*/
          WHEN 701 /*float8*/ THEN 53 /*DBL_MANT_DIG*/
+         WHEN 9522 /*BINARY_FLOAT*/ THEN 24
+         WHEN 9524 /*BINARY_DOUBLE*/ THEN 53
          ELSE null
   END;
 
@@ -133,8 +147,10 @@ CREATE FUNCTION _pg_numeric_precision_radix(typid oid, typmod int4) RETURNS inte
     PARALLEL SAFE
     RETURNS NULL ON NULL INPUT
 RETURN
-  CASE WHEN $1 IN (21, 23, 20, 700, 701) THEN 2
+  CASE WHEN $1 IN (21, 23, 20, 700, 701, 9522, 9524) THEN 2
        WHEN $1 IN (1700) THEN 10
+       WHEN $1 IN (9520) /* NUMBER, or FLOAT with its precision in bits */
+       THEN CASE WHEN ($2 <> -1 AND ($2 - 4) & 32768 <> 0) THEN 2 ELSE 10 END
        ELSE null
   END;
 
@@ -150,6 +166,11 @@ RETURN
                  THEN null
                  ELSE ($2 - 4) & 0xFFFF
                  END
+       WHEN $1 IN (9520) /* NUMBER; a negative scale isn't a cardinal number */
+       THEN CASE WHEN $2 = -1 OR ($2 <> -1 AND ($2 - 4) & 32768 <> 0) OR ($2 - 4) & 1024 <> 0
+                 THEN null
+                 ELSE ($2 - 4) & 0x3FF
+                 END
        ELSE null
   END;
 
@@ -163,6 +184,12 @@ RETURN
            THEN 0
        WHEN $1 IN (1083, 1114, 1184, 1266) /* time, timestamp, same + tz */
            THEN CASE WHEN $2 < 0 THEN 6 ELSE $2 END
+       WHEN $1 IN (9508, 9516) /* DATE, INTERVAL YEAR TO MONTH */
+           THEN 0
+       WHEN $1 IN (9510, 9512, 9514) /* TIMESTAMP, WITH TIME ZONE, WITH LOCAL TIME ZONE */
+           THEN CASE WHEN $2 < 0 THEN 6 ELSE $2 END
+       WHEN $1 IN (9518) /* INTERVAL DAY TO SECOND */
+           THEN CASE WHEN $2 < 0 THEN 6 ELSE $2 & 0xFF END
        WHEN $1 IN (1186) /* interval */
            THEN CASE WHEN $2 < 0 OR $2 & 0xFFFF = 0xFFFF THEN 6 ELSE $2 & 0xFFFF END
        ELSE null
@@ -176,6 +203,8 @@ CREATE FUNCTION _pg_interval_type(typid oid, mod int4) RETURNS text
 RETURN
   CASE WHEN $1 IN (1186) /* interval */
            THEN pg_catalog.upper(substring(pg_catalog.format_type($1, $2) similar 'interval[()0-9]* #"%#"' escape '#'))
+       WHEN $1 IN (9516) THEN 'YEAR TO MONTH'
+       WHEN $1 IN (9518) THEN 'DAY TO SECOND'
        ELSE null
   END;
 

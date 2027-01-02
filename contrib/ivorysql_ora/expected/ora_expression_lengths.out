@@ -81,6 +81,15 @@ SELECT el_columns('el_7') FROM dual;
  a raw(10), b raw(10), c raw(4), d raw(10), e raw(10)
 (1 row)
 
+-- an aggregate beside or in a window function
+CREATE TABLE el_7a AS SELECT id, max(r) a, nullif(min(r2), hextoraw('00')) b, row_number() OVER (ORDER BY id) c,
+  lag(max(r2)) OVER (ORDER BY id) d, nvl(max(r2), max(r)) e FROM el_t GROUP BY id;
+SELECT el_columns('el_7a') FROM dual;
+                               el_columns                                
+-------------------------------------------------------------------------
+ id integer, a raw(10), b raw(4), c pg_catalog.int8, d raw(4), e raw(10)
+(1 row)
+
 CREATE TABLE el_8 AS SELECT r2 a, r b FROM el_t UNION SELECT r, hextoraw('77') FROM el_t;
 SELECT el_columns('el_8') FROM dual;
       el_columns      

@@ -106,6 +106,14 @@ SELECT column_name, data_type, data_length, nullable, data_default, default_leng
 FROM all_tab_columns WHERE owner = 'REGRESS_DICT_SCOTT' AND table_name IN ('EMP', 'DEPT') ORDER BY table_name, column_id;
 SELECT column_name, virtual_column, identity_column, hidden_column FROM user_tab_cols
 WHERE table_name = 'DATATYPES' AND column_id >= 25 ORDER BY column_id;
+-- the standard's view, which PostgreSQL's tools use, knows the lengths, too
+CREATE TABLE more_types (n number(3,-2), f float(20), ts timestamp(0), tz timestamp(3) with time zone,
+	ym interval year(4) to month, ds interval day(3) to second(2));
+SELECT lower(table_name) AS tab, ordinal_position AS pos, lower(column_name) AS col, character_maximum_length AS clen,
+	character_octet_length AS olen, numeric_precision AS prec, numeric_precision_radix AS radix, numeric_scale AS scale,
+	datetime_precision AS dprec, interval_type
+FROM information_schema.columns WHERE lower(table_name) IN ('datatypes', 'more_types') ORDER BY 1, 2;
+DROP TABLE more_types;
 SELECT table_name, column_name, generation_type FROM user_tab_identity_cols;
 
 -- OWNER and TABLE_NAME are a name that can be used in a query

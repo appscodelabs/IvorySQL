@@ -190,6 +190,49 @@ MixedCase|NO|NO|NO
 IDENT|NO|YES|NO
 TWICE|YES|NO|NO
 (3 rows)
+-- the standard's view, which PostgreSQL's tools use, knows the lengths, too
+CREATE TABLE more_types (n number(3,-2), f float(20), ts timestamp(0), tz timestamp(3) with time zone,
+	ym interval year(4) to month, ds interval day(3) to second(2));
+SELECT lower(table_name) AS tab, ordinal_position AS pos, lower(column_name) AS col, character_maximum_length AS clen,
+	character_octet_length AS olen, numeric_precision AS prec, numeric_precision_radix AS radix, numeric_scale AS scale,
+	datetime_precision AS dprec, interval_type
+FROM information_schema.columns WHERE lower(table_name) IN ('datatypes', 'more_types') ORDER BY 1, 2;
+tab|pos|col|clen|olen|prec|radix|scale|dprec|interval_type
+datatypes|1|c1|3|3|NULL|NULL|NULL|NULL|NULL
+datatypes|2|c2|3|12|NULL|NULL|NULL|NULL|NULL
+datatypes|3|vc|20|20|NULL|NULL|NULL|NULL|NULL
+datatypes|4|n|NULL|NULL|NULL|10|NULL|NULL|NULL
+datatypes|5|n5|NULL|NULL|5|10|0|NULL|NULL
+datatypes|6|n52|NULL|NULL|5|10|2|NULL|NULL
+datatypes|7|i|NULL|NULL|32|2|0|NULL|NULL
+datatypes|8|si|NULL|NULL|16|2|0|NULL|NULL
+datatypes|9|bi|NULL|NULL|64|2|0|NULL|NULL
+datatypes|10|f|NULL|NULL|126|2|NULL|NULL|NULL
+datatypes|11|bf|NULL|NULL|24|2|NULL|NULL|NULL
+datatypes|12|bd|NULL|NULL|53|2|NULL|NULL|NULL
+datatypes|13|d|NULL|NULL|NULL|NULL|NULL|0|NULL
+datatypes|14|ts|NULL|NULL|NULL|NULL|NULL|6|NULL
+datatypes|15|ts3|NULL|NULL|NULL|NULL|NULL|3|NULL
+datatypes|16|tz|NULL|NULL|NULL|NULL|NULL|6|NULL
+datatypes|17|ltz|NULL|NULL|NULL|NULL|NULL|0|NULL
+datatypes|18|ym|NULL|NULL|NULL|NULL|NULL|0|YEAR TO MONTH
+datatypes|19|ds|NULL|NULL|NULL|NULL|NULL|6|DAY TO SECOND
+datatypes|20|r|NULL|NULL|NULL|NULL|NULL|NULL|NULL
+datatypes|21|c|NULL|1073741824|NULL|NULL|NULL|NULL|NULL
+datatypes|22|b|NULL|NULL|NULL|NULL|NULL|NULL|NULL
+datatypes|23|l|NULL|1073741824|NULL|NULL|NULL|NULL|NULL
+datatypes|24|t|NULL|1073741824|NULL|NULL|NULL|NULL|NULL
+datatypes|25|mixedcase|NULL|NULL|NULL|10|NULL|NULL|NULL
+datatypes|26|ident|NULL|NULL|NULL|10|NULL|NULL|NULL
+datatypes|27|twice|NULL|NULL|NULL|10|NULL|NULL|NULL
+more_types|1|n|NULL|NULL|3|10|NULL|NULL|NULL
+more_types|2|f|NULL|NULL|20|2|NULL|NULL|NULL
+more_types|3|ts|NULL|NULL|NULL|NULL|NULL|0|NULL
+more_types|4|tz|NULL|NULL|NULL|NULL|NULL|3|NULL
+more_types|5|ym|NULL|NULL|NULL|NULL|NULL|0|YEAR TO MONTH
+more_types|6|ds|NULL|NULL|NULL|NULL|NULL|2|DAY TO SECOND
+(33 rows)
+DROP TABLE more_types;
 SELECT table_name, column_name, generation_type FROM user_tab_identity_cols;
 table_name|column_name|generation_type
 DATATYPES|IDENT|ALWAYS

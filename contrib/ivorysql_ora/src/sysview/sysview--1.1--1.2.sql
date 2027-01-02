@@ -26,7 +26,7 @@ CREATE VIEW sys.dba_synonyms AS
 		sys.ora_case_trans(s.synobjschema::%1$s)::%1$s(128) AS table_owner,
 		sys.ora_case_trans(s.synobjname::%1$s)::%1$s(128) AS table_name,
 		NULL::%1$s(128) AS db_link,
-		0::%1$s(256) AS origin_con_id
+		0::sys.number AS origin_con_id
 	FROM
 		pg_catalog.pg_synonym AS s
 	$view$, varchar2_type);
@@ -44,7 +44,7 @@ CREATE VIEW sys.all_synonyms AS
 		sys.ora_case_trans(s.synobjschema::%1$s)::%1$s(128) AS table_owner,
 		sys.ora_case_trans(s.synobjname::%1$s)::%1$s(128) AS table_name,
 		NULL::%1$s(128) AS db_link,
-		0::%1$s(256) AS origin_con_id
+		0::sys.number AS origin_con_id
 	FROM
 		pg_catalog.pg_synonym AS s
 	WHERE
@@ -60,7 +60,7 @@ CREATE VIEW sys.user_synonyms AS
 		sys.ora_case_trans(s.synobjschema::%1$s)::%1$s(128) AS table_owner,
 		sys.ora_case_trans(s.synobjname::%1$s)::%1$s(128) AS table_name,
 		NULL::%1$s(128) AS db_link,
-		0::%1$s(256) AS origin_con_id
+		0::sys.number AS origin_con_id
 	FROM
 		pg_catalog.pg_synonym AS s
 	WHERE

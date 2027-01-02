@@ -75,6 +75,14 @@ RETURNS pg_catalog.int4
 AS 'MODULE_PATHNAME', 'ora_dict_partition_position'
 LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
+/* An identifier, with or without quotes, as the views show the name */
+CREATE FUNCTION sys._ora_identifier(pg_catalog.text) RETURNS pg_catalog.text
+LANGUAGE sql STABLE PARALLEL SAFE
+RETURN CASE
+	WHEN $1 !~ '^"' THEN sys._ora_name(pg_catalog.lower($1)::pg_catalog.name)::pg_catalog.text
+	WHEN pg_catalog.current_setting('ivorysql.identifier_case_switch') = 'interchange' THEN pg_catalog.btrim($1, '"')
+	ELSE sys._ora_name(pg_catalog.btrim($1, '"')::pg_catalog.name)::pg_catalog.text END;
+
 /* Whether an object belongs to the current user, for the USER_ views */
 CREATE FUNCTION sys._ora_is_mine(owner pg_catalog.oid, namespace pg_catalog.oid)
 RETURNS pg_catalog.bool
@@ -95,6 +103,11 @@ RETURN rettype IN (2279, 3838) AND lang <> 13 AND probin IS NOT NULL;
 /* Does a trigger ON SCHEMA still belong to the owner of the schema? */
 CREATE FUNCTION sys._ora_system_trigger_is_active(trigger pg_catalog.oid) RETURNS pg_catalog.bool
 AS 'MODULE_PATHNAME', 'ora_system_trigger_is_active'
+LANGUAGE C STABLE STRICT PARALLEL SAFE;
+
+/* Is a column of a view one of a table that is NOT NULL there? */
+CREATE FUNCTION sys._ora_view_column_not_null(view pg_catalog.oid, attnum pg_catalog.int2) RETURNS pg_catalog.bool
+AS 'MODULE_PATHNAME', 'ora_dict_view_column_not_null'
 LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 /* Do all types in the signature of a routine exist? */
@@ -127,8 +140,15 @@ RETURN CASE
 	WHEN expr ~ '^\(?-?[0-9.]+\)?::[a-z0-9_ ."]+(\([0-9, ]+\))?$' THEN
 		pg_catalog.substring(expr, '^\(?(-?[0-9.]+)')
 	WHEN expr ~ '^\(?(sys\.)?"user"\(\)\)?::(sys\.)?[a-z0-9]+(\(128( byte)?\))?$' THEN 'USER'
-	WHEN expr ~ '^(sys\.)?"?(sysdate|systimestamp)"?\(\)$' THEN
-		pg_catalog.upper(pg_catalog.substring(expr, '(sysdate|systimestamp)'))
+	WHEN expr ~* '^(sys\.)?"?(sysdate|systimestamp)"?\(\)$' THEN
+		pg_catalog.upper(pg_catalog.substring(pg_catalog.lower(expr), '(sysdate|systimestamp)'))
+	/* an expression without a string, in which this could be something else */
+	WHEN expr ~* '\m(sysdate|systimestamp)"?\(\)' AND expr !~ '''' THEN
+		pg_catalog.regexp_replace(pg_catalog.regexp_replace(pg_catalog.regexp_replace(pg_catalog.regexp_replace(expr,
+			'(sys\.)?("sysdate"|\msysdate)\(\)', 'SYSDATE', 'gi'),
+			'(sys\.)?("systimestamp"|\msystimestamp)\(\)', 'SYSTIMESTAMP', 'gi'),
+			'\((-?[0-9.]+)\)::(sys\.)?(number|numeric|integer)\M', '\1', 'g'),
+			'^\(([^()]*)\)$', '\1')
 	ELSE expr END;
 
 /*
@@ -458,7 +478,7 @@ data_type_owner      varchar2(128) sys._ora_data_type_owner(a.atttypid)
 data_length          number        sys._ora_type_size(a.atttypid, a.atttypmod, 'l')
 data_precision       number        sys._ora_type_size(a.atttypid, a.atttypmod, 'p')
 data_scale           number        sys._ora_type_size(a.atttypid, a.atttypmod, 's')
-nullable             varchar2(1)   CASE WHEN a.attnotnull THEN 'N' ELSE 'Y' END
+nullable             varchar2(1)   CASE WHEN a.attnotnull OR (c.relkind = 'v' AND sys._ora_view_column_not_null(c.oid, a.attnum)) THEN 'N' ELSE 'Y' END
 column_id            number        (SELECT pg_catalog.count(*) FROM pg_catalog.pg_attribute b
 	WHERE b.attrelid = a.attrelid AND b.attnum > 0 AND b.attnum <= a.attnum AND NOT b.attisdropped)
 default_length       number        CASE WHEN a.atthasdef THEN (SELECT pg_catalog.octet_length(sys._ora_default_text(pg_catalog.pg_get_expr(d.adbin, d.adrelid)))
@@ -561,7 +581,7 @@ container_data         varchar2(1)   'N'
 bequeath               varchar2(12)  CASE WHEN EXISTS (SELECT 1 FROM pg_catalog.pg_options_to_table(c.reloptions) o
 		WHERE o.option_name = 'security_invoker' AND o.option_value::pg_catalog.bool)
 	THEN 'CURRENT_USER' ELSE 'DEFINER' END
-origin_con_id          varchar2(256) '0'
+origin_con_id          number        0
 default_collation      varchar2(100) NULL
 containers_default     varchar2(3)   'NO'
 container_map          varchar2(3)   'NO'
@@ -792,7 +812,7 @@ index_name          varchar2(128) (SELECT sys._ora_name(x.relname) FROM pg_catal
 	WHERE k.contype IN ('p', 'u') AND x.oid = k.conindid)
 invalid             varchar2(7)   NULL
 view_related        varchar2(14)  NULL
-origin_con_id       varchar2(256) '0'
+origin_con_id       number        0
 _mine boolean sys._ora_is_mine(k.relowner, k.relnamespace)
 _visible boolean sys._ora_rel_visible(k.conrelid, k.relnamespace, k.relowner)
 $c$, 'FROM sys._ora_constraint_list k', '{}');
@@ -912,6 +932,122 @@ JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
 CROSS JOIN LATERAL (SELECT pg_catalog.unnest(t.tgfollows), 'FOLLOWS'
 	UNION ALL SELECT pg_catalog.unnest(t.tgprecedes), 'PRECEDES') AS r (name, type)
 WHERE sys._ora_shows_schema(c.relnamespace)$s$, '{trigger_owner}');
+
+/*
+ * The columns that the source of a trigger uses, with USAGE as in
+ * ALL_TRIGGER_COLS.  This only reads the text: a column gets a value if it
+ * stands before := or in an INTO clause.
+ */
+CREATE FUNCTION sys._ora_trigger_columns(source pg_catalog.text, new_name pg_catalog.text, old_name pg_catalog.text)
+RETURNS TABLE (column_name pg_catalog.text, usage pg_catalog.text)
+LANGUAGE sql IMMUTABLE PARALLEL SAFE
+SET search_path TO pg_catalog
+AS $$
+	WITH code(t) AS (
+		/* without comments and strings */
+		SELECT pg_catalog.regexp_replace($1, '--[^\n]*|/\*([^*]|\*+[^*/])*\*+/|''[^'']*''', ' ', 'g')),
+	lists(t) AS (
+		SELECT m[1] FROM code, pg_catalog.regexp_matches(t,
+			'\minto\M\s*((?::?[[:alpha:]"][[:alnum:]_$#."]*\s*,\s*)*:?[[:alpha:]"][[:alnum:]_$#."]*)', 'gi') m),
+	refs(tuple, name, is_out) AS (
+		SELECT pg_catalog.lower(m[1]), m[2], m[3] IS NOT NULL
+		FROM code, pg_catalog.regexp_matches(pg_catalog.regexp_replace(t,
+				'\minto\M\s*((?::?[[:alpha:]"][[:alnum:]_$#."]*\s*,\s*)*:?[[:alpha:]"][[:alnum:]_$#."]*)', ' ', 'gi'),
+			'(?:^|[^[:alnum:]_$#."])(' || $2 || '|' || $3 || ')\s*\.\s*("[^"]+"|[[:alpha:]][[:alnum:]_$#]*)(?:\s*(:=))?', 'gi') m
+		UNION ALL
+		SELECT 'new', m[1], true
+		FROM lists, pg_catalog.regexp_matches(t, '(?:^|[^[:alnum:]_$#."])' || $2 || '\.("[^"]+"|[[:alpha:]][[:alnum:]_$#]*)', 'gi') m),
+	named(tuple, name, is_out) AS (
+		SELECT CASE WHEN tuple = pg_catalog.lower($3) AND tuple <> pg_catalog.lower($2) THEN 'OLD' ELSE 'NEW' END,
+			sys._ora_identifier(name), is_out
+		FROM refs)
+	SELECT name, pg_catalog.concat_ws(' ',
+		CASE WHEN pg_catalog.bool_or(tuple = 'NEW') THEN pg_catalog.concat_ws(' ', 'NEW',
+			CASE WHEN pg_catalog.bool_or(tuple = 'NEW' AND NOT is_out) THEN 'IN' END,
+			CASE WHEN pg_catalog.bool_or(tuple = 'NEW' AND is_out) THEN 'OUT' END) END,
+		CASE WHEN pg_catalog.bool_or(tuple = 'OLD') THEN 'OLD IN' END)
+	FROM named GROUP BY name
+$$;
+
+SELECT sys._ora_create_dictionary_views('trigger_cols', 'Columns used by triggers %s',
+$c$
+trigger_owner varchar2(128)  sys._ora_owner(c.relowner, c.relnamespace)
+trigger_name  varchar2(128)  sys._ora_name(t.tgname)
+table_owner   varchar2(128)  sys._ora_owner(c.relowner, c.relnamespace)
+table_name    varchar2(128)  sys._ora_name(c.relname)
+column_name   varchar2(4000) sys._ora_name(a.attname)
+column_list   varchar2(3)    CASE WHEN a.attnum = ANY (t.tgattr::pg_catalog.int2[]) THEN 'YES' ELSE 'NO' END
+column_usage  varchar2(17)   COALESCE(u.usage, 'NONE')
+_mine boolean sys._ora_is_mine(c.relowner, c.relnamespace)
+_visible boolean sys._ora_rel_visible(c.oid, c.relnamespace, c.relowner)
+$c$, $s$FROM sys._ora_trigger_list d
+JOIN pg_catalog.pg_trigger t ON t.oid = d.oid AND NOT d.system
+JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
+JOIN pg_catalog.pg_proc p ON p.oid = d.funcid
+JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+LEFT JOIN LATERAL sys._ora_trigger_columns(p.prosrc,
+	CASE WHEN d.inline THEN pg_catalog.split_part(p.probin, ', ', 1) ELSE 'new' END,
+	CASE WHEN d.inline THEN pg_catalog.split_part(p.probin, ', ', 2) ELSE 'old' END) u
+	ON u.column_name = sys._ora_name(a.attname)::pg_catalog.text
+WHERE sys._ora_shows_schema(c.relnamespace)
+	AND (u.usage IS NOT NULL OR a.attnum = ANY (t.tgattr::pg_catalog.int2[]))$s$, '{}');
+
+/*
+ * Distributed transactions that are prepared, for the recovery of transaction
+ * managers.  The gateway gives them names of this form: ora, the format in
+ * hexadecimal, and the global and the branch identifier in base64url without
+ * the padding.  Others are not shown, nor those that the user can't finish.
+ */
+CREATE VIEW sys.dba_pending_transactions AS
+SELECT ('x' || pg_catalog.lpad(p.parts[1], 8, '0'))::pg_catalog.bit(32)::pg_catalog.int8::sys.number AS formatid,
+	pg_catalog.decode(pg_catalog.rpad(pg_catalog.translate(p.parts[2], '-_', '+/'),
+		(pg_catalog.length(p.parts[2]) + 3) / 4 * 4, '='), 'base64')::sys.raw AS globalid,
+	pg_catalog.decode(pg_catalog.rpad(pg_catalog.translate(p.parts[3], '-_', '+/'),
+		(pg_catalog.length(p.parts[3]) + 3) / 4 * 4, '='), 'base64')::sys.raw AS branchid
+FROM (SELECT pg_catalog.regexp_match(x.gid, '^ora\.([0-9a-f]{1,8})\.([A-Za-z0-9_-]{1,86})\.([A-Za-z0-9_-]{0,86})$') AS parts
+	FROM pg_catalog.pg_prepared_xacts x
+	WHERE x.database = pg_catalog.current_database()
+		AND (x.owner = current_user OR EXISTS (SELECT 1 FROM pg_catalog.pg_roles r
+			WHERE r.rolname = current_user AND r.rolsuper))
+	OFFSET 0) p
+WHERE p.parts IS NOT NULL
+	/* other lengths are not base64 */
+	AND pg_catalog.length(p.parts[2]) % 4 <> 1 AND pg_catalog.length(p.parts[3]) % 4 <> 1;
+GRANT SELECT ON sys.dba_pending_transactions TO PUBLIC;
+COMMENT ON VIEW sys.dba_pending_transactions IS 'Distributed transactions that are prepared';
+
+/* Drivers query these.  There is nothing to show. */
+SELECT sys._ora_create_dictionary_views('java_classes', 'Java classes %s',
+$c$
+owner         varchar2(128)  NULL
+name          varchar2(4000) NULL
+major         number         NULL
+minor         number         NULL
+kind          varchar2(9)    NULL
+accessibility varchar2(9)    NULL
+is_inner      varchar2(3)    NULL
+is_abstract   varchar2(3)    NULL
+is_final      varchar2(3)    NULL
+is_debug      varchar2(3)    NULL
+source        varchar2(4000) NULL
+super         varchar2(4000) NULL
+outer         varchar2(4000) NULL
+_mine boolean NULL
+_visible boolean NULL
+$c$, 'WHERE false');
+
+SELECT sys._ora_create_dictionary_views('xml_schemas', 'XML schemas %s',
+$c$
+owner           varchar2(128) NULL
+schema_url      varchar2(700) NULL
+local           varchar2(3)   NULL
+schema          xmltype       NULL
+int_objname     varchar2(4000) NULL
+qual_schema_url varchar2(4000) NULL
+hier_type       varchar2(11)  NULL
+_mine boolean NULL
+_visible boolean NULL
+$c$, 'WHERE false');
 
 SELECT sys._ora_create_dictionary_views('tab_identity_cols', 'Identity columns of tables %s',
 $c$
@@ -1330,7 +1466,7 @@ interface      varchar2(3)   'NO'
 deterministic  varchar2(3)   CASE WHEN p.deterministic THEN 'YES' ELSE 'NO' END
 authid         varchar2(12)  CASE WHEN p.definer THEN 'DEFINER' ELSE 'CURRENT_USER' END
 result_cache   varchar2(3)   'NO'
-origin_con_id  varchar2(256) '0'
+origin_con_id  number        0
 polymorphic    varchar2(5)   'NULL'
 _mine boolean sys._ora_is_mine(p.owner, p.namespace)
 _visible boolean p.visible
@@ -1448,6 +1584,8 @@ SELECT
 		WHEN t.oid = 'pg_catalog.record'::pg_catalog.regtype THEN 'PL/SQL RECORD'
 		WHEN t.oid = 'pg_catalog.refcursor'::pg_catalog.regtype THEN 'REF CURSOR'
 		WHEN t.oid = 'pg_catalog.bool'::pg_catalog.regtype THEN 'PL/SQL BOOLEAN'
+		/* PLS_INTEGER, as INTEGER is a NUMBER */
+		WHEN t.oid = 'pg_catalog.int4'::pg_catalog.regtype THEN 'BINARY_INTEGER'
 		WHEN t.typname = 'number' AND a.data_scale = -127 THEN 'FLOAT'
 		ELSE pg_catalog.regexp_replace(sys._ora_data_type(t.oid, -1)::pg_catalog.text, '\(\d+\)', pg_catalog.repeat(' ', 0), 'g')
 	END)::sys.oravarcharbyte(30) AS data_type,
@@ -1456,17 +1594,18 @@ SELECT
 	NULL::sys.number AS default_length,
 	(CASE COALESCE(a.in_out, 'i') WHEN 'i' THEN 'IN' WHEN 'o' THEN 'OUT' WHEN 'b' THEN 'IN/OUT' END)::sys.oravarcharbyte(9) AS in_out,
 	(CASE WHEN a.data_length IS NOT NULL THEN a.data_length
-		WHEN t.typname IN ('int2', 'int4', 'int8', 'float4', 'float8', 'numeric', 'number') THEN 22
+		WHEN t.typname IN ('int2', 'int8', 'float4', 'float8', 'numeric', 'number') THEN 22
 		WHEN t.typname IN ('long', 'long_raw') THEN 32760 END)::sys.number AS data_length,
 	(CASE WHEN a.data_precision IS NOT NULL THEN a.data_precision
-		WHEN t.typname IN ('int2', 'int4', 'int8') THEN 38
+		WHEN t.typname IN ('int2', 'int8') THEN 38
 		WHEN t.typname = 'float4' THEN 63
 		WHEN t.typname = 'float8' THEN 126
 		WHEN t.typname IN ('timestamp', 'timestamptz', 'oratimestamp', 'oratimestamptz', 'oratimestampltz') THEN 6
 		END)::sys.number AS data_precision,
-	(CASE WHEN a.data_scale IS NOT NULL THEN a.data_scale
+	(CASE WHEN a.data_precision = 38 AND a.data_scale = 0 THEN NULL	-- INTEGER
+		WHEN a.data_scale IS NOT NULL THEN a.data_scale
 		WHEN t.typname IN ('float4', 'float8') THEN -127 END)::sys.number AS data_scale,
-	(CASE WHEN t.typname IN ('numeric', 'number', 'int2', 'int4', 'int8', 'float4', 'float8') THEN 10 END)::sys.number AS radix,
+	(CASE WHEN t.typname IN ('numeric', 'number', 'int2', 'int8', 'float4', 'float8') THEN 10 END)::sys.number AS radix,
 	(CASE WHEN sys._ora_data_type(t.oid, -1) IN ('CHAR', 'VARCHAR2', 'CLOB') THEN 'CHAR_CS'
 		WHEN sys._ora_data_type(t.oid, -1) = 'NCLOB' THEN 'NCHAR_CS' END)::sys.oravarcharbyte(44) AS character_set_name,
 	(CASE WHEN a.type_kind <> '-' THEN sys._ora_owner(k.pkgowner, k.pkgnamespace)
@@ -1486,12 +1625,15 @@ SELECT
 		WHEN t.typname IN ('nclob', 'clob') THEN 'CLOB'
 		WHEN t.typname = 'long_raw' THEN 'LONG RAW'
 		WHEN t.typname = 'bool' THEN 'BOOLEAN'
+		WHEN t.oid = 'pg_catalog.int4'::pg_catalog.regtype THEN
+			CASE WHEN a.pls_type ~* 'binary_integer' THEN 'BINARY_INTEGER' ELSE 'PLS_INTEGER' END
+		WHEN t.typname = 'number' AND a.data_precision = 38 AND a.data_scale = 0 THEN 'INTEGER'
 		WHEN t.typtype = 'd' THEN sys._ora_data_type(t.oid, -1)
 		ELSE sys.ora_case_trans(COALESCE(NULLIF(a.pls_type, '_NULL_'), t.oid::pg_catalog.regtype::pg_catalog.text)::sys.oravarcharbyte)
 	END)::sys.oravarcharbyte(30) AS pls_type,
 	(CASE WHEN sys._ora_data_type(t.oid, -1) IN ('CHAR', 'VARCHAR2') THEN a.data_length ELSE 0 END)::sys.number AS char_length,
 	COALESCE(sys._ora_char_used(t.oid), '0')::sys.oravarcharbyte(1) AS char_used,
-	'0'::sys.oravarcharbyte(256) AS origin_con_id,
+	0::sys.number AS origin_con_id,
 	a.owner_oid AS _owner_oid, a.namespace_oid AS _namespace_oid, a.object_oid AS _object_oid,
 	a.package_name IS NOT NULL AS _is_package
 FROM args a
@@ -1576,7 +1718,7 @@ name          varchar2(128) sys._ora_name(s.name)
 type          varchar2(12)  s.type
 line          number        l.line
 text          varchar2(4000) l.text
-origin_con_id varchar2(256) '0'
+origin_con_id number        0
 _mine boolean sys._ora_is_mine(s.owner, s.namespace)
 _visible boolean s.visible
 $c$, $s$FROM (

@@ -1,0 +1,163 @@
+--
+-- DBMS_UTILITY.NAME_RESOLVE, which drivers use to describe routines
+--
+CREATE USER regress_nr_own;
+CREATE USER regress_nr_other;
+CREATE PROCEDURE resolve(name VARCHAR2, context NUMBER DEFAULT 1) AUTHID CURRENT_USER IS
+  s VARCHAR2(128); p1 VARCHAR2(128); p2 VARCHAR2(128); l VARCHAR2(128); t NUMBER; o NUMBER;
+BEGIN
+  DBMS_UTILITY.NAME_RESOLVE(name, context, s, p1, p2, l, t, o);
+  RAISE NOTICE '% (%): % | % | % | % | %, %', name, context, s, p1, p2, l, t, CASE WHEN o IS NULL THEN 'no number' ELSE 'number' END;
+EXCEPTION WHEN OTHERS THEN
+  RAISE NOTICE '% (%): % %', name, context, SQLCODE, SQLERRM;
+END;
+/
+GRANT EXECUTE ON PROCEDURE resolve(varchar2, number) TO PUBLIC;
+GRANT USAGE ON SCHEMA public TO PUBLIC;
+SET SESSION AUTHORIZATION regress_nr_own;
+CREATE PACKAGE pkg IS PROCEDURE p(a NUMBER); END;
+/
+CREATE PROCEDURE top(a NUMBER) IS BEGIN NULL; END;
+/
+CREATE FUNCTION fn(a NUMBER) RETURN NUMBER IS BEGIN RETURN 1; END;
+/
+CREATE PROCEDURE "MixedCase" IS BEGIN NULL; END;
+/
+CREATE TABLE t (c NUMBER PRIMARY KEY);
+CREATE VIEW v AS SELECT c FROM t;
+CREATE SEQUENCE sq;
+CREATE INDEX ix ON t (c, c);
+CREATE TYPE ot AS OBJECT (a NUMBER);
+/
+CREATE TRIGGER tg BEFORE INSERT ON t FOR EACH ROW BEGIN NULL; END;
+/
+CREATE SYNONYM syn FOR pkg;
+CREATE SYNONYM syn2 FOR syn;
+CREATE SYNONYM gone FOR nothing;
+RESET SESSION AUTHORIZATION;
+CREATE PUBLIC SYNONYM regress_nr_top FOR regress_nr_own.top;
+SET SESSION AUTHORIZATION regress_nr_own;
+-- PL/SQL
+DECLARE
+  names VARCHAR2(4000)[] := ARRAY['PKG', 'pkg.p', 'PKG.NOPE', 'regress_nr_own.pkg.p', 'TOP', 'fn', 'regress_nr_own.top', 'regress_nr_own.nope',
+    'nope', 'nope.nope', 'nope.nope.nope', 'syn', 'syn.p', 'syn2.p', 'regress_nr_top', 'gone', '"MixedCase"', 'MixedCase',
+    ' pkg . p ', 't', 'v', 'sq', 'ot', 'a.b.c.d', 'pkg.', '.p', '1x', 'pkg p', '"pkg', 'top@link', 'pkg.p@link.world', 'dbms_output.put_line', 'sys.dbms_output'];
+BEGIN
+  FOR i IN 1 .. array_length(names, 1) LOOP
+    public.resolve(names[i]);
+  END LOOP;
+  public.resolve(NULL);
+END;
+/
+NOTICE:  PKG (1): REGRESS_NR_OWN | PKG | <NULL> | <NULL> | 9, number
+NOTICE:  pkg.p (1): REGRESS_NR_OWN | PKG | P | <NULL> | 9, number
+NOTICE:  PKG.NOPE (1): REGRESS_NR_OWN | PKG | NOPE | <NULL> | 9, number
+NOTICE:  regress_nr_own.pkg.p (1): REGRESS_NR_OWN | PKG | P | <NULL> | 9, number
+NOTICE:  TOP (1): REGRESS_NR_OWN | <NULL> | TOP | <NULL> | 7, number
+NOTICE:  fn (1): REGRESS_NR_OWN | <NULL> | FN | <NULL> | 8, number
+NOTICE:  regress_nr_own.top (1): REGRESS_NR_OWN | <NULL> | TOP | <NULL> | 7, number
+NOTICE:  regress_nr_own.nope (1): -6564 ORA-06564: object regress_nr_own.nope does not exist or is not accessible to the user
+NOTICE:  nope (1): -6564 ORA-06564: object nope does not exist or is not accessible to the user
+NOTICE:  nope.nope (1): -6564 ORA-06564: object nope.nope does not exist or is not accessible to the user
+NOTICE:  nope.nope.nope (1): -6564 ORA-06564: object nope.nope.nope does not exist or is not accessible to the user
+NOTICE:  syn (1): REGRESS_NR_OWN | PKG | <NULL> | <NULL> | 9, number
+NOTICE:  syn.p (1): REGRESS_NR_OWN | PKG | P | <NULL> | 9, number
+NOTICE:  syn2.p (1): REGRESS_NR_OWN | PKG | P | <NULL> | 9, number
+NOTICE:  regress_nr_top (1): REGRESS_NR_OWN | <NULL> | TOP | <NULL> | 7, number
+NOTICE:  gone (1): -6564 ORA-06564: object gone does not exist or is not accessible to the user
+NOTICE:  "MixedCase" (1): REGRESS_NR_OWN | <NULL> | MixedCase | <NULL> | 7, number
+NOTICE:  MixedCase (1): -6564 ORA-06564: object MixedCase does not exist or is not accessible to the user
+NOTICE:   pkg . p  (1): REGRESS_NR_OWN | PKG | P | <NULL> | 9, number
+NOTICE:  t (1): -4047 ORA-04047: object specified is incompatible with the flag specified
+NOTICE:  v (1): -4047 ORA-04047: object specified is incompatible with the flag specified
+NOTICE:  sq (1): -4047 ORA-04047: object specified is incompatible with the flag specified
+NOTICE:  ot (1): -4047 ORA-04047: object specified is incompatible with the flag specified
+NOTICE:  a.b.c.d (1): -931 ORA-00931: missing identifier
+NOTICE:  pkg. (1): -931 ORA-00931: missing identifier
+NOTICE:  .p (1): -931 ORA-00931: missing identifier
+NOTICE:  1x (1): -931 ORA-00931: missing identifier
+NOTICE:  pkg p (1): -931 ORA-00931: missing identifier
+NOTICE:  "pkg (1): -931 ORA-00931: missing identifier
+NOTICE:  top@link (1): TOP | <NULL> | <NULL> | LINK | 0, no number
+NOTICE:  pkg.p@link.world (1): PKG | P | <NULL> | LINK.WORLD | 0, no number
+NOTICE:  dbms_output.put_line (1): SYS | DBMS_OUTPUT | PUT_LINE | <NULL> | 9, number
+NOTICE:  sys.dbms_output (1): SYS | DBMS_OUTPUT | <NULL> | <NULL> | 9, number
+NOTICE:  <NULL> (1): -931 ORA-00931: missing identifier
+-- other contexts
+BEGIN
+  public.resolve('t', 0); public.resolve('v', 0); public.resolve('regress_nr_own.t', 0); public.resolve('t.c', 0); public.resolve('regress_nr_own.t.c', 0);
+  public.resolve('top', 0); public.resolve('syn', 0); public.resolve('nope', 0);
+  public.resolve('sq', 2); public.resolve('t', 2); public.resolve('tg', 3); public.resolve('t', 3); public.resolve('ot', 7); public.resolve('t', 7);
+  public.resolve('ix', 9); public.resolve('t', 9); public.resolve('pkg', 4); public.resolve('ot', 6); public.resolve('top', 10); public.resolve('top', NULL);
+  public.resolve('top', 11); public.resolve('top', -1); public.resolve('top', 1.4);
+END;
+/
+NOTICE:  t (0): REGRESS_NR_OWN | T | <NULL> | <NULL> | 2, number
+NOTICE:  v (0): REGRESS_NR_OWN | V | <NULL> | <NULL> | 4, number
+NOTICE:  regress_nr_own.t (0): REGRESS_NR_OWN | T | <NULL> | <NULL> | 2, number
+NOTICE:  t.c (0): -6563 ORA-06563: name has too many parts
+NOTICE:  regress_nr_own.t.c (0): -6563 ORA-06563: name has too many parts
+NOTICE:  top (0): -4047 ORA-04047: object specified is incompatible with the flag specified
+NOTICE:  syn (0): -4047 ORA-04047: object specified is incompatible with the flag specified
+NOTICE:  nope (0): -6564 ORA-06564: object nope does not exist or is not accessible to the user
+NOTICE:  sq (2): REGRESS_NR_OWN | SQ | <NULL> | <NULL> | 6, number
+NOTICE:  t (2): REGRESS_NR_OWN | T | <NULL> | <NULL> | 2, number
+NOTICE:  tg (3): REGRESS_NR_OWN | TG | <NULL> | <NULL> | 12, number
+NOTICE:  t (3): -6564 ORA-06564: object t does not exist or is not accessible to the user
+NOTICE:  ot (7): REGRESS_NR_OWN | OT | <NULL> | <NULL> | 13, number
+NOTICE:  t (7): -4047 ORA-04047: object specified is incompatible with the flag specified
+NOTICE:  ix (9): REGRESS_NR_OWN | IX | <NULL> | <NULL> | 1, number
+NOTICE:  t (9): -6564 ORA-06564: object t does not exist or is not accessible to the user
+NOTICE:  pkg (4): -6564 ORA-06564: object pkg does not exist or is not accessible to the user
+NOTICE:  ot (6): -4047 ORA-04047: object specified is incompatible with the flag specified
+NOTICE:  top (10): -6564 ORA-06564: object top does not exist or is not accessible to the user
+NOTICE:  top (<NULL>): -4047 ORA-04047: object specified is incompatible with the flag specified
+NOTICE:  top (11): -4047 ORA-04047: object specified is incompatible with the flag specified
+NOTICE:  top (-1): -20005 ORA-20005: ORU-10034: context argument must be integral, 0 to 11
+NOTICE:  top (1.4): -20005 ORA-20005: ORU-10034: context argument must be integral, 0 to 11
+-- what a driver does then
+DECLARE
+  s VARCHAR2(128); p1 VARCHAR2(128); p2 VARCHAR2(128); l VARCHAR2(128); t NUMBER; o NUMBER; n NUMBER;
+BEGIN
+  DBMS_UTILITY.NAME_RESOLVE('pkg.p', 1, s, p1, p2, l, t, o);
+  SELECT count(*) INTO n FROM all_arguments WHERE owner = s AND package_name = p1 AND object_name = p2 AND object_id = o;
+  RAISE NOTICE 'arguments of pkg.p: %', n;
+  DBMS_UTILITY.NAME_RESOLVE('regress_nr_top', 1, s, p1, p2, l, t, o);
+  SELECT count(*) INTO n FROM all_arguments WHERE owner = s AND package_name IS NULL AND object_name = p2 AND object_id = o;
+  RAISE NOTICE 'arguments of top: %', n;
+END;
+/
+NOTICE:  arguments of pkg.p: 1
+NOTICE:  arguments of top: 1
+-- another user only gets what that user may use
+SET SESSION AUTHORIZATION regress_nr_other;
+BEGIN
+  public.resolve('regress_nr_own.pkg.p'); public.resolve('regress_nr_own.top'); public.resolve('regress_nr_top');
+  public.resolve('regress_nr_own.t', 0);
+END;
+/
+NOTICE:  regress_nr_own.pkg.p (1): -6564 ORA-06564: object regress_nr_own.pkg.p does not exist or is not accessible to the user
+NOTICE:  regress_nr_own.top (1): -6564 ORA-06564: object regress_nr_own.top does not exist or is not accessible to the user
+NOTICE:  regress_nr_top (1): -6564 ORA-06564: object regress_nr_top does not exist or is not accessible to the user
+NOTICE:  regress_nr_own.t (0): -6564 ORA-06564: object regress_nr_own.t does not exist or is not accessible to the user
+SET SESSION AUTHORIZATION regress_nr_own;
+GRANT USAGE ON SCHEMA regress_nr_own TO regress_nr_other;
+GRANT EXECUTE ON PACKAGE pkg TO regress_nr_other;
+GRANT EXECUTE ON PROCEDURE top(number) TO regress_nr_other;
+SET SESSION AUTHORIZATION regress_nr_other;
+BEGIN
+  public.resolve('regress_nr_own.pkg.p'); public.resolve('regress_nr_own.top'); public.resolve('regress_nr_top');
+  public.resolve('regress_nr_own.t', 0);
+END;
+/
+NOTICE:  regress_nr_own.pkg.p (1): REGRESS_NR_OWN | PKG | P | <NULL> | 9, number
+NOTICE:  regress_nr_own.top (1): REGRESS_NR_OWN | <NULL> | TOP | <NULL> | 7, number
+NOTICE:  regress_nr_top (1): REGRESS_NR_OWN | <NULL> | TOP | <NULL> | 7, number
+NOTICE:  regress_nr_own.t (0): -6564 ORA-06564: object regress_nr_own.t does not exist or is not accessible to the user
+RESET SESSION AUTHORIZATION;
+DROP PUBLIC SYNONYM regress_nr_top;
+DROP PROCEDURE resolve(varchar2, number);
+SET client_min_messages = warning;
+DROP USER regress_nr_own CASCADE;
+DROP USER regress_nr_other CASCADE;
+RESET client_min_messages;

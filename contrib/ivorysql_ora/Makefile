@@ -174,6 +174,8 @@ ORA_REGRESS = \
 	ora_xml_documents \
 	ora_json_text ora_json_dates \
 	dbms_utility \
+	ora_name_resolve \
+	ora_driver_views \
 	dbms_utility_more \
 	ora_dbms_output \
 	ora_sys_collections \

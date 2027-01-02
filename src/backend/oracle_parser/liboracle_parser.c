@@ -1427,6 +1427,17 @@ ora_filtered_yylex(YYSTYPE *lvalp, YYLTYPE *llocp, ora_core_yyscan_t yyscanner)
 	}
 
 	/*
+	 * OUTER is only a keyword in an outer join.  ALL_JAVA_CLASSES has a column of
+	 * this name, which drivers select.
+	 */
+	if (cur_token == OUTER_P && yyextra->prev_token != LEFT &&
+		yyextra->prev_token != RIGHT && yyextra->prev_token != FULL)
+	{
+		lvalp->core_yystype.str = pstrdup("outer");
+		return IDENT;
+	}
+
+	/*
 	 * If this token isn't one that requires lookahead, just return it.  If it
 	 * does, determine the token length.  (We could get that via strlen(), but
 	 * since we have such a small set of possibilities, hardwiring seems

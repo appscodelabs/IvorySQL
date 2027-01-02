@@ -90,6 +90,7 @@
       <entry><literal><replaceable>x</replaceable>_PROCEDURES</literal>,
        <literal><replaceable>x</replaceable>_ARGUMENTS</literal>,
        <literal><replaceable>x</replaceable>_TRIGGERS</literal>,
+       <literal><replaceable>x</replaceable>_TRIGGER_COLS</literal>,
        <literal><replaceable>x</replaceable>_SOURCE</literal>,
        <literal><replaceable>x</replaceable>_ERRORS</literal></entry>
       <entry>Functions, procedures, packages and triggers</entry>
@@ -106,6 +107,16 @@
        <literal><replaceable>x</replaceable>_PLSQL_COLL_TYPES</literal></entry>
       <entry>Records and collections declared in the specifications of
        packages</entry>
+     </row>
+     <row>
+      <entry><literal>DBA_PENDING_TRANSACTIONS</literal></entry>
+      <entry>Prepared distributed transactions of the current database that the user
+       can end</entry>
+     </row>
+     <row>
+      <entry><literal><replaceable>x</replaceable>_JAVA_CLASSES</literal>,
+       <literal><replaceable>x</replaceable>_XML_SCHEMAS</literal></entry>
+      <entry>Nothing; they exist because drivers query them</entry>
      </row>
      <row>
       <entry><literal><replaceable>x</replaceable>_DEPENDENCIES</literal></entry>
@@ -228,7 +239,38 @@
      Default values, conditions and the text of views are shown as the server
      has them after parsing.  Simple default values, such as constants,
      <literal>SYSDATE</literal> and <literal>USER</literal>, look as they were
-     written.
+     written, as do expressions without strings in which these occur, such as
+     <literal>SYSDATE + 1</literal>.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <literal>ALL_ARGUMENTS</literal> shows arguments of the types
+     <type>INTEGER</type>, <type>SMALLINT</type>, <type>DECIMAL</type>,
+     <type>FLOAT</type>, <type>DOUBLE PRECISION</type> and <type>REAL</type> as
+     <literal>NUMBER</literal>, as the server only keeps that.  In packages,
+     <type>INTEGER</type> and the types that are the same have their precision and
+     the <literal>PLS_TYPE</literal> <literal>INTEGER</literal>.
+     <type>BINARY_INTEGER</type> has the <literal>PLS_TYPE</literal>
+     <literal>PLS_INTEGER</literal>.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     <literal><replaceable>x</replaceable>_TRIGGER_COLS</literal> finds the columns in
+     the text of the trigger.  <literal>COLUMN_USAGE</literal> has
+     <literal>OUT</literal> for a column that stands before <literal>:=</literal> or
+     in an <literal>INTO</literal> clause.  If it is an <literal>OUT</literal>
+     argument of a call, it is shown as <literal>IN</literal>.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     A column of a view is <literal>NOT NULL</literal> in
+     <literal>NULLABLE</literal>, if it is such a column of a table and no outer join
+     can make it null.  In <structname>pg_attribute</structname> and
+     <literal>information_schema</literal>, columns of views are never
+     <literal>NOT NULL</literal>.
     </para>
    </listitem>
    <listitem>
@@ -3259,6 +3301,19 @@ SYS_CONTEXT(<replaceable>namespace</replaceable>, <replaceable>attribute</replac
       Executes a <acronym>DDL</acronym> statement with the privileges of the
       caller.  Other statements are an error, while
       <productname>Oracle</productname> ignores them.
+     </para>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><literal>NAME_RESOLVE</literal></term>
+    <listitem>
+     <para>
+      Finds the object that a name stands for, and returns its schema and name as
+      the dictionary views show them, also if the name is a synonym.  Drivers use
+      this to describe the arguments of a routine.  The contexts for Java
+      objects never find anything.  A name with a database link is only split into
+      its parts.  As in <productname>Oracle</productname>, a routine of a package
+      isn't checked: the result is the same if the package has none with that name.
      </para>
     </listitem>
    </varlistentry>

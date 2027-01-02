@@ -42,9 +42,12 @@
 #include "funcapi.h"
 #include "mb/pg_wchar.h"
 #include "miscadmin.h"
+#include "nodes/nodeFuncs.h"
 #include "nodes/parsenodes.h"
 #include "parser/scansup.h"
+#include "parser/parsetree.h"
 #include "partitioning/partdesc.h"
+#include "rewrite/rewriteHandler.h"
 #include "utils/acl.h"
 #include "utils/array.h"
 #include "utils/builtins.h"
@@ -733,4 +736,87 @@ ora_dict_routine_is_valid(PG_FUNCTION_ARGS)
 
 	ReleaseSysCache(tuple);
 	PG_RETURN_BOOL(result);
+}
+
+/*
+ * Does a column of a table or view never have a null?  A column of a view
+ * doesn't if it is such a column of another relation, and no outer join or
+ * grouping set can make it null.  For anything else, the answer is false.
+ */
+static bool
+relation_column_not_null(Oid relid, AttrNumber attnum)
+{
+	Relation	rel;
+	bool		result = false;
+
+	check_stack_depth();
+
+	rel = try_relation_open(relid, AccessShareLock);
+	if (rel == NULL)
+		return false;
+
+	if (attnum < 1 || attnum > RelationGetNumberOfAttributes(rel))
+		 /* a system column */ ;
+	else if (rel->rd_rel->relkind != RELKIND_VIEW)
+		result = TupleDescAttr(RelationGetDescr(rel), attnum - 1)->attnotnull;
+	else if (rel->rd_rules != NULL) /* an invalid view can have none */
+	{
+		Query	   *query = get_view_query(rel);
+
+		/* go through subqueries in FROM */
+		while (query != NULL && query->setOperations == NULL &&
+			   query->groupingSets == NIL && attnum >= 1 &&
+			   attnum <= list_length(query->targetList))
+		{
+			TargetEntry *tle = list_nth_node(TargetEntry, query->targetList, attnum - 1);
+			Node	   *expr = (Node *) tle->expr;
+			Query	   *subquery = NULL;
+
+			for (;;)
+			{
+				Var		   *var;
+				RangeTblEntry *rte;
+
+				if (expr == NULL || !IsA(expr, Var))
+					break;
+				var = (Var *) expr;
+				if (var->varlevelsup != 0 || var->varattno < 1 ||
+					!bms_is_empty(var->varnullingrels))
+					break;
+				rte = rt_fetch(var->varno, query->rtable);
+				if (rte->rtekind == RTE_RELATION)
+				{
+					result = relation_column_not_null(rte->relid, var->varattno);
+					break;
+				}
+				if (rte->rtekind == RTE_SUBQUERY)
+				{
+					subquery = rte->subquery;
+					attnum = var->varattno;
+					break;
+				}
+				if (rte->rtekind == RTE_JOIN &&
+					var->varattno <= list_length(rte->joinaliasvars))
+					expr = list_nth(rte->joinaliasvars, var->varattno - 1);
+				else if (rte->rtekind == RTE_GROUP &&
+						 var->varattno <= list_length(rte->groupexprs))
+					expr = list_nth(rte->groupexprs, var->varattno - 1);
+				else
+					break;
+			}
+			query = subquery;
+		}
+	}
+	relation_close(rel, AccessShareLock);
+
+	return result;
+}
+
+PG_FUNCTION_INFO_V1(ora_dict_view_column_not_null);
+
+/* For NULLABLE in the views of columns */
+Datum
+ora_dict_view_column_not_null(PG_FUNCTION_ARGS)
+{
+	PG_RETURN_BOOL(relation_column_not_null(PG_GETARG_OID(0), PG_GETARG_INT16(1)));
 }

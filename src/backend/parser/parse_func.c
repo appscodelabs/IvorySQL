@@ -749,7 +749,14 @@ ParseFuncOrColumnInternal(ParseState *pstate, List *funcname, List *fargs,
 					 (list_length(funcname) == 2 ? !explicit_namespace :
 					  (list_length(funcname) == 3 &&
 					   strcmp(strVal(linitial(funcname)), "sys") == 0)))
+			{
 				sysname = OraXmlMethod(name, true);
+
+				/* XMLTYPE.GETCLOBVAL(x) is the same as x.GETCLOBVAL() */
+				if (sysname == NIL && nargs > 0 &&
+					OraIsXmlType(actual_arg_types[0]))
+					sysname = OraXmlMethod(name, false);
+			}
 
 			if (sysname != NIL)
 			{

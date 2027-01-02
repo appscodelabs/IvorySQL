@@ -207,6 +207,23 @@ BEGIN; DELETE FROM l; INSERT INTO l VALUES (1); SAVEPOINT a; INSERT INTO l VALUE
 BEGIN BEGIN EXECUTE IMMEDIATE 'BEGIN ins(3); SAVEPOINT a; ins(4); RAISE no_data_found; END;'; EXCEPTION WHEN no_data_found THEN NULL; END; ins(5); ROLLBACK TO a; END;
 /
 SELECT a FROM l ORDER BY a; ROLLBACK;
+-- also if it had gone back to a savepoint of the client before that one
+CREATE PROCEDURE later(tag text, stmt text) IS r text; BEGIN
+  BEGIN EXECUTE IMMEDIATE stmt; EXCEPTION WHEN no_data_found THEN NULL; END;
+  ins(5); ROLLBACK TO b; SELECT string_agg(a::text, ',' ORDER BY a) INTO r FROM l; RAISE NOTICE '%: %', tag, r;
+EXCEPTION WHEN OTHERS THEN RAISE NOTICE '%: %', tag, SQLERRM;
+END;
+/
+BEGIN; DELETE FROM l; INSERT INTO l VALUES (1); SAVEPOINT a; INSERT INTO l VALUES (2); SAVEPOINT b; INSERT INTO l VALUES (3);
+CALL later('set again', 'BEGIN ROLLBACK TO a; SAVEPOINT b; ins(4); RAISE no_data_found; END;'); ROLLBACK;
+BEGIN; DELETE FROM l; INSERT INTO l VALUES (1); SAVEPOINT a; INSERT INTO l VALUES (2); SAVEPOINT b; INSERT INTO l VALUES (3);
+CALL later('not set again', 'BEGIN ROLLBACK TO a; ins(4); RAISE no_data_found; END;'); ROLLBACK;
+BEGIN; DELETE FROM l; INSERT INTO l VALUES (1);
+BEGIN SAVEPOINT a; ins(2); SAVEPOINT b; ins(3); END;
+/
+CALL later('of another block', 'BEGIN ROLLBACK TO a; SAVEPOINT b; ins(4); RAISE no_data_found; END;'); ROLLBACK;
+BEGIN; DELETE FROM l; INSERT INTO l VALUES (1); SAVEPOINT a; INSERT INTO l VALUES (2);
+CALL later('never there', 'BEGIN ROLLBACK TO a; SAVEPOINT b; ins(4); RAISE no_data_found; END;'); ROLLBACK;
 -- 7 rights: the user is the right one after COMMIT, and after errors
 CREATE ROLE regress_cf1;
 CREATE ROLE regress_cf2;

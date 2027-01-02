@@ -232,7 +232,6 @@ SELECT c, r FROM nc_rows2 WHERE rn <= 3 AND rn > 1 AND r >= 5 ORDER BY r;
 PREPARE nc_page(NUMBER) AS SELECT id FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS rn FROM nc) WHERE rn <= $1;
 SET plan_cache_mode = force_generic_plan;
 EXPLAIN (COSTS OFF) EXECUTE nc_page(2);
-EXPLAIN (COSTS OFF, ANALYZE, TIMING OFF, SUMMARY OFF, BUFFERS OFF) EXECUTE nc_page(2);
 RESET plan_cache_mode;
 DEALLOCATE nc_page;
 

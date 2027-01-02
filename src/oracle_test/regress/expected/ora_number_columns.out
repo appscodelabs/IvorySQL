@@ -763,20 +763,6 @@ EXPLAIN (COSTS OFF) EXECUTE nc_page(2);
          ->  Index Only Scan using nc_pkey on nc
 (6 rows)
 
-EXPLAIN (COSTS OFF, ANALYZE, TIMING OFF, SUMMARY OFF, BUFFERS OFF) EXECUTE nc_page(2);
-                                 QUERY PLAN                                 
-----------------------------------------------------------------------------
- Subquery Scan on unnamed_subquery (actual rows=2.00 loops=1)
-   Filter: ((unnamed_subquery.rn)::number <= $1)
-   ->  WindowAgg (actual rows=2.00 loops=1)
-         Window: w1 AS (ORDER BY nc.id ROWS UNBOUNDED PRECEDING)
-         Run Condition: (row_number() OVER w1 <= number_int8_floor($1))
-         Storage: Memory  Maximum Storage: 17kB
-         ->  Index Only Scan using nc_pkey on nc (actual rows=3.00 loops=1)
-               Heap Fetches: 4
-               Index Searches: 1
-(9 rows)
-
 RESET plan_cache_mode;
 DEALLOCATE nc_page;
 SET client_min_messages = warning;

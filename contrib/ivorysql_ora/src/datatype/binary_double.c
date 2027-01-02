@@ -58,9 +58,8 @@ PG_FUNCTION_INFO_V1(binary_double_send);
 PG_FUNCTION_INFO_V1(binary_double_recv);
 
 
-static double binary_double_in_internal_opt_error(char *num, char **endptr_p, const char *type_name, 
-												const char *orig_string, bool *have_error);
-static double binary_double_in_internal(char *num, char **endptr_p, const char *type_name, const char *orig_string);
+static double binary_double_in_internal_safe(char *num, char **endptr_p, const char *type_name,
+											 const char *orig_string, Node *escontext);
 static char * binary_double_out_internal(double num);
 
 
@@ -75,22 +74,12 @@ binary_double_in(PG_FUNCTION_ARGS)
 {
 	char	   *num = PG_GETARG_CSTRING(0);
 
-	PG_RETURN_FLOAT8(binary_double_in_internal(num, NULL, "binary_double", num));
+	PG_RETURN_FLOAT8(binary_double_in_internal_safe(num, NULL, "binary_double", num,
+													fcinfo->context));
 }
 
-/* Convenience macro: set *have_error flag (if provided) or throw error */
-#define RETURN_ERROR(throw_error, have_error) \
-do { \
-	if (have_error) { \
-		*have_error = true; \
-		return 0.0; \
-	} else { \
-		throw_error; \
-	} \
-} while (0)
-
 /*
- * binary_double_in_internal_opt_error - guts of binary_double_in()
+ * binary_double_in_internal_safe - guts of binary_double_in()
  *
  * This is exposed for use by functions that want a reasonably
  * platform-independent way of inputting doubles.  The behavior is
@@ -107,20 +96,17 @@ do { \
  * "num" could validly be declared "const char *", but that results in an
  * unreasonable amount of extra casting both here and in callers, so we don't.
  *
- * When "*have_error" flag is provided, it's set instead of throwing an
- * error.  This is helpful when caller need to handle errors by itself.
+ * If escontext points to an ErrorSaveContext, errors are saved there, and the
+ * result is undefined.
  */
 static double
-binary_double_in_internal_opt_error(char *num, char **endptr_p,
-									const char *type_name, const char *orig_string,
-									bool *have_error)
+binary_double_in_internal_safe(char *num, char **endptr_p,
+							   const char *type_name, const char *orig_string,
+							   Node *escontext)
 {
 	double		val;
 	char	   *endptr;
 	bool		isliteral = false;
-
-	if (have_error)
-		*have_error = false;
 
 	/* skip leading whitespace */
 	while (*num != '\0' && isspace((unsigned char) *num))
@@ -131,11 +117,10 @@ binary_double_in_internal_opt_error(char *num, char **endptr_p,
 	 * strtod() on different platforms.
 	 */
 	if (*num == '\0')
-		RETURN_ERROR(ereport(ERROR,
-							 (errcode(ERRCODE_INVALID_TEXT_REPRESENTATION),
-							  errmsg("invalid input syntax for type %s: \"%s\"",
-									 type_name, orig_string))),
-					 have_error);
+		ereturn(escontext, 0.0,
+				(errcode(ERRCODE_INVALID_TEXT_REPRESENTATION),
+				 errmsg("invalid input syntax for type %s: \"%s\"",
+				 type_name, orig_string)));
 
 	if (pg_strncasecmp(num, "BD", 2) == 0)
 	{
@@ -224,20 +209,18 @@ binary_double_in_internal_opt_error(char *num, char **endptr_p,
 				char	   *errnumber = pstrdup(num);
 
 				errnumber[endptr - num] = '\0';
-				RETURN_ERROR(ereport(ERROR,
-									 (errcode(ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE),
-									  errmsg("\"%s\" is out of range for type binary_double",
-											 errnumber))),
-							 have_error);
+				ereturn(escontext, 0.0,
+						(errcode(ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE),
+						 errmsg("\"%s\" is out of range for type binary_double",
+						 errnumber)));
 			}
 		}
 		else
-			RETURN_ERROR(ereport(ERROR,
-								 (errcode(ERRCODE_INVALID_TEXT_REPRESENTATION),
-								  errmsg("invalid input syntax for type "
-										 "%s: \"%s\"",
-										 type_name, orig_string))),
-						 have_error);
+			ereturn(escontext, 0.0,
+					(errcode(ERRCODE_INVALID_TEXT_REPRESENTATION),
+					 errmsg("invalid input syntax for type "
+					 "%s: \"%s\"",
+					 type_name, orig_string)));
 	}
 
 	/* skip trailing whitespace */
@@ -248,25 +231,14 @@ binary_double_in_internal_opt_error(char *num, char **endptr_p,
 	if (endptr_p)
 		*endptr_p = endptr;
 	else if (*endptr != '\0')
-		RETURN_ERROR(ereport(ERROR,
-							 (errcode(ERRCODE_INVALID_TEXT_REPRESENTATION),
-							  errmsg("invalid input syntax for type "
-									 "%s: \"%s\"",
-									 type_name, orig_string))),
-					 have_error);
+		ereturn(escontext, 0.0,
+				(errcode(ERRCODE_INVALID_TEXT_REPRESENTATION),
+				 errmsg("invalid input syntax for type "
+				 "%s: \"%s\"",
+				 type_name, orig_string)));
 
 	return val;
 }
-
-/*
- * Interface to binary_double_in_internal_opt_error() without "have_error" argument.
- */
-static double
-binary_double_in_internal(char *num, char **endptr_p, const char *type_name, const char *orig_string)
-{
-	return binary_double_in_internal_opt_error(num, endptr_p, type_name, orig_string, NULL);
-}
-
 
 /*
  * binary_double_out - converts binary_double number to a string using a standard output format

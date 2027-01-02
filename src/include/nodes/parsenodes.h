@@ -2135,6 +2135,7 @@ typedef struct JsonTableColumn
 	TypeName   *typeName;		/* column type name */
 	JsonTablePathSpec *pathspec;	/* JSON path specification */
 	JsonFormat *format;			/* JSON format clause, if specified */
+	JsonDateTime date_time;		/* TRUNCATE TIME or PRESERVE TIME? */
 	JsonWrapper wrapper;		/* WRAPPER behavior for formatted columns */
 	JsonQuotes	quotes;			/* omit or keep quotes on scalar strings? */
 	List	   *columns;		/* nested columns */

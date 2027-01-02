@@ -363,7 +363,7 @@ order by 1;
 select to_jsonb(timestamp '2014-05-28 12:22:35.614298');
            to_jsonb           
 ------------------------------
- "2014-05-28 12:22:35.614298"
+ "2014-05-28T12:22:35.614298"
 (1 row)
 
 BEGIN;
@@ -383,9 +383,9 @@ select to_jsonb(timestamptz '2014-05-28 12:22:35.614298-04');
 
 COMMIT;
 select to_jsonb(date '2014-05-28');
-   to_jsonb   
---------------
- "2014-05-28"
+       to_jsonb        
+-----------------------
+ "2014-05-28T00:00:00"
 (1 row)
 
 select to_jsonb(date 'Infinity');

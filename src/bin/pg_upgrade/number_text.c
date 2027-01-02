@@ -10,6 +10,8 @@
  *
  *	In the same way, if JSON_VALUE returns one of Oracle's strings, a boolean used
  *	to be "t" and is "true" now, and new JSON objects and arrays have no blanks.
+ *	If it returns one of Oracle's types for dates or intervals, the formats of the
+ *	session decided what the string means.
  *
  *	Copyright (c) 2026-2027, IvorySQL Global Development Team
  *	src/bin/pg_upgrade/number_text.c
@@ -29,8 +31,8 @@
 #define OID_JSON	114
 
 /*
- * JSON_QUERY_OP, JSON_VALUE_OP, and JSCTOR_JSON_ARRAYAGG, which is the last one of those that
- * make an object or array.  PostgreSQL 19 has one more.
+ * JSON_QUERY_OP, JSON_VALUE_OP, and JSCTOR_JSON_ARRAYAGG, which is the last one
+ * of those that make an object or array.  PostgreSQL 19 has one more.
  */
 #define OP_JSON_QUERY	1
 #define OP_JSON_VALUE	2
@@ -75,6 +77,7 @@ typedef struct ExpressionInfo
 {
 	OidList		types;			/* numbers and intervals */
 	OidList		strings;		/* of Oracle */
+	OidList		dates;			/* of Oracle, and intervals */
 	OidList		functions;		/* of the system, which make a string of them */
 	OidList		user_functions;
 	OidList		user_operators;
@@ -86,6 +89,7 @@ static NumberTextDb *affected_dbs = NULL;
 /* What is different in the old cluster? */
 static bool old_number_text = false;
 static bool old_json_text = false;
+static bool old_json_dates = false;
 
 /*
  * The first rows have the OIDs that ExpressionInfo needs, the others the
@@ -109,6 +113,14 @@ static const char *const number_text_query =
 "  UNION "
 "    SELECT t.oid FROM pg_catalog.pg_type t "
 "    JOIN string_types b ON t.typbasetype = b.oid WHERE t.typtype = 'd' "
+"), date_types(oid) AS ( "
+"    SELECT t.oid FROM pg_catalog.pg_type t "
+"    JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace "
+"    WHERE n.nspname = 'sys' AND t.typname IN ('oradate', 'oratimestamp', "
+"          'oratimestamptz', 'oratimestampltz', 'dsinterval', 'yminterval') "
+"  UNION "
+"    SELECT t.oid FROM pg_catalog.pg_type t "
+"    JOIN date_types b ON t.typbasetype = b.oid WHERE t.typtype = 'd' "
 "), user_functions(oid) AS ( "
 "    SELECT p.oid FROM pg_catalog.pg_proc p "
 "    JOIN pg_catalog.pg_language l ON l.oid = p.prolang "
@@ -119,6 +131,8 @@ static const char *const number_text_query =
 "    FROM number_types "
 "  UNION ALL "
 "    SELECT 'S', 1, oid, 0, NULL, NULL, NULL FROM string_types "
+"  UNION ALL "
+"    SELECT 'D', 1, oid, 0, NULL, NULL, NULL FROM date_types "
 "  UNION ALL "
 "    SELECT 'F', 1, p.oid, 0, NULL, NULL, NULL FROM pg_catalog.pg_proc p "
 "    WHERE p.pronamespace = 'sys'::pg_catalog.regnamespace AND "
@@ -275,6 +289,11 @@ scan_node(const char *p, ExpressionInfo *info, Oid *type)
 			 variant <= CTOR_JSON_ARRAYAGG &&
 			 (returning == OID_JSON || has_oid(&info->strings, returning))))
 			found = NUMBER_TEXT_YES;
+
+		/* the default formats gave the same result for most strings */
+		else if (old_json_dates && IS_TAG("JSONEXPR") &&
+				 variant == OP_JSON_VALUE && has_oid(&info->dates, returning))
+			found = NUMBER_TEXT_MAYBE;
 	}
 	else if (IS_TAG("COERCEVIAIO"))
 	{
@@ -322,6 +341,9 @@ process_number_text(DbInfo *dbinfo, PGresult *res, void *arg)
 			case 'S':
 				add_oid(&info.strings, oid);
 				continue;
+			case 'D':
+				add_oid(&info.dates, oid);
+				continue;
 			case 'F':
 				add_oid(&info.functions, oid);
 				continue;
@@ -368,6 +390,7 @@ process_number_text(DbInfo *dbinfo, PGresult *res, void *arg)
 
 	pg_free(info.types.oids);
 	pg_free(info.strings.oids);
+	pg_free(info.dates.oids);
 	pg_free(info.functions.oids);
 	pg_free(info.user_functions.oids);
 	pg_free(info.user_operators.oids);
@@ -395,9 +418,11 @@ has_old_text(ClusterInfo *cluster)
 							"WHERE pronamespace = 'pg_catalog'::pg_catalog.regnamespace");
 	old_number_text = strcmp(PQgetvalue(res, 0, 0), "0") == 0;
 	old_json_text = strcmp(PQgetvalue(res, 0, 1), "0") == 0;
+	old_json_dates = old_json_text ||
+		cluster->controldata.cat_ver < JSON_DATES_CAT_VER;
 	PQclear(res);
 	PQfinish(conn);
-	return old_number_text || old_json_text;
+	return old_number_text || old_json_text || old_json_dates;
 }
 
 /*

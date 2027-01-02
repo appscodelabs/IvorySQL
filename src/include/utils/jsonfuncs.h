@@ -73,6 +73,8 @@ typedef enum
 	JSONTYPE_DATE,				/* we use special formatting for datetimes */
 	JSONTYPE_TIMESTAMP,
 	JSONTYPE_TIMESTAMPTZ,
+	JSONTYPE_ORA_DATE,			/* Oracle's types for dates and intervals; the
+								 * type takes the place of the function */
 	JSONTYPE_JSON,				/* JSON (and JSONB, if not is_jsonb) */
 	JSONTYPE_JSONB,				/* JSONB (if is_jsonb) */
 	JSONTYPE_ARRAY,				/* array */

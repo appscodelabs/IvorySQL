@@ -211,8 +211,8 @@ insert into copyjsontest_types values
 (3, 'null', 'null', '{}', null, null, null, null);
 -- full table
 copy copyjsontest_types to stdout (format json);
-{"id":1,"js":{"a":1},"jsb":{"b": 2},"arr":[1,2,3],"n":3.14,"b":true,"ts":"2024-01-15 10:30:00.000000","t":"hello"}
-{"id":2,"js":[1,null,"x"],"jsb":{"nested": {"k": "v"}},"arr":[4,5],"n":-99.99,"b":false,"ts":"2024-06-30 23:59:59.000000","t":"world"}
+{"id":1,"js":{"a":1},"jsb":{"b": 2},"arr":[1,2,3],"n":3.14,"b":true,"ts":"2024-01-15T10:30:00.000000","t":"hello"}
+{"id":2,"js":[1,null,"x"],"jsb":{"nested": {"k": "v"}},"arr":[4,5],"n":-99.99,"b":false,"ts":"2024-06-30T23:59:59.000000","t":"world"}
 {"id":3,"js":null,"jsb":null,"arr":[],"n":null,"b":null,"ts":null,"t":null}
 -- column subsets exercising each type
 copy copyjsontest_types (id, js, jsb) to stdout (format json);
@@ -228,8 +228,8 @@ copy copyjsontest_types (jsb, t) to stdout (format json);
 {"jsb":{"nested": {"k": "v"}},"t":"world"}
 {"jsb":null,"t":null}
 copy copyjsontest_types (id, ts) to stdout (format json);
-{"id":1,"ts":"2024-01-15 10:30:00.000000"}
-{"id":2,"ts":"2024-06-30 23:59:59.000000"}
+{"id":1,"ts":"2024-01-15T10:30:00.000000"}
+{"id":2,"ts":"2024-06-30T23:59:59.000000"}
 {"id":3,"ts":null}
 -- single column: json and jsonb
 copy copyjsontest_types (js) to stdout (format json);
@@ -267,11 +267,11 @@ insert into copyjsontest (f1) values
 (E'aaa\rbbb'::text),
 (E'aaa\tbbb'::text);
 copy copyjsontest to stdout json;
-{"id":1,"f1":"line with \" in it: 1","f2":"1997-02-10 17:32:01.000000 AMERICA/LOS_ANGELES"}
-{"id":2,"f1":"line with ' in it: 2","f2":"1997-02-10 17:32:01.000000 AMERICA/LOS_ANGELES"}
-{"id":3,"f1":"line with \" in it: 3","f2":"1997-02-10 17:32:01.000000 AMERICA/LOS_ANGELES"}
-{"id":4,"f1":"line with ' in it: 4","f2":"1997-02-10 17:32:01.000000 AMERICA/LOS_ANGELES"}
-{"id":5,"f1":"line with \" in it: 5","f2":"1997-02-10 17:32:01.000000 AMERICA/LOS_ANGELES"}
+{"id":1,"f1":"line with \" in it: 1","f2":"1997-02-10T17:32:01.000000-08:00"}
+{"id":2,"f1":"line with ' in it: 2","f2":"1997-02-10T17:32:01.000000-08:00"}
+{"id":3,"f1":"line with \" in it: 3","f2":"1997-02-10T17:32:01.000000-08:00"}
+{"id":4,"f1":"line with ' in it: 4","f2":"1997-02-10T17:32:01.000000-08:00"}
+{"id":5,"f1":"line with \" in it: 5","f2":"1997-02-10T17:32:01.000000-08:00"}
 {"id":1,"f1":"aaa\"bbb","f2":null}
 {"id":2,"f1":"aaa\\bbb","f2":null}
 {"id":3,"f1":"aaa/bbb","f2":null}

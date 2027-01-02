@@ -858,9 +858,9 @@ COPY tz_copied (id, t) TO stdout;
 RESET nls_timestamp_tz_format;
 -- JSON and XML
 SELECT json_build_object('t', t) FROM tz_copied WHERE id = 1;
-                 json_build_object                  
-----------------------------------------------------
- {"t" : "2026-10-25 02:30:00.000000 EUROPE/BERLIN"}
+             json_build_object              
+--------------------------------------------
+ {"t" : "2026-10-25T02:30:00.000000+02:00"}
 (1 row)
 
 SELECT to_char(t), TO_TIMESTAMP_TZ(to_char(t)) - t AS difference FROM tz_copied WHERE id = 2;

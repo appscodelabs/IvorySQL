@@ -5856,6 +5856,14 @@ transformJsonOutput(ParseState *pstate, const JsonOutput *output,
 				errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
 				errmsg("returning pseudo-types is not supported in SQL/JSON functions"));
 
+	if (ret->date_time != JS_TIME_DEFAULT && ret->typid != ORADATEOID)
+		ereport(ERROR,
+				errcode(ERRCODE_SYNTAX_ERROR),
+				errmsg("TRUNCATE TIME and PRESERVE TIME can only be used for type DATE"),
+				parser_errposition(pstate, output->typeName->location));
+	if (ret->date_time == JS_TIME_TRUNCATE)
+		ret->date_time = JS_TIME_DEFAULT;
+
 	if (ret->format->format_type == JS_FORMAT_DEFAULT)
 		/* assign JSONB format when returning jsonb, or JSON format otherwise */
 		ret->format->format_type =

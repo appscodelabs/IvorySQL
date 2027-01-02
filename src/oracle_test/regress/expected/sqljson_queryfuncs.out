@@ -574,11 +574,17 @@ SELECT JSON_VALUE(jsonb 'null', '$ts' PASSING timestamptz '2018-02-21 12:34:56 +
 (1 row)
 
 SELECT JSON_VALUE(jsonb 'null', '$ts' PASSING timestamptz '2018-02-21 12:34:56 +10' AS ts RETURNING timestamptz);
-ERROR:  ORA-01858: a non-numeric character was found where a numeric was expected
-DETAIL:  The value "Tue " is invalid for "YYYY".
+            json_value             
+-----------------------------------
+ 2018-02-21 02:34:56.000000 +00:00
+(1 row)
+
 SELECT JSON_VALUE(jsonb 'null', '$ts' PASSING timestamptz '2018-02-21 12:34:56 +10' AS ts RETURNING timestamp);
-ERROR:  ORA-01858: a non-numeric character was found where a numeric was expected
-DETAIL:  The value "Tue " is invalid for "YYYY".
+         json_value         
+----------------------------
+ 2018-02-21 02:34:56.000000
+(1 row)
+
 SELECT JSON_VALUE(jsonb 'null', '$ts' PASSING date '2018-02-21 12:34:56 +10' AS ts RETURNING date);
 ERROR:  trailing characters remain in input string after datetime format
 SELECT JSON_VALUE(jsonb 'null', '$ts' PASSING time '2018-02-21 12:34:56 +10' AS ts RETURNING time);
@@ -590,7 +596,11 @@ SELECT JSON_VALUE(jsonb 'null', '$ts' PASSING timetz '2018-02-21 12:34:56 +10' A
 (1 row)
 
 SELECT JSON_VALUE(jsonb 'null', '$ts' PASSING timestamp '2018-02-21 12:34:56 +10' AS ts RETURNING timestamp);
-ERROR:  ORA-01830: date format picture ends before converting entire input string
+         json_value         
+----------------------------
+ 2018-02-21 02:34:56.000000
+(1 row)
+
 -- Also test RETURNING json[b]
 SELECT JSON_VALUE(jsonb 'null', '$ts' PASSING timestamptz '2018-02-21 12:34:56 +10' AS ts RETURNING json);
          json_value          

@@ -233,6 +233,11 @@ SELECT * FROM number_text_pg;
 SELECT p.pkgname, EXISTS (SELECT 1 FROM aclexplode(p.pkgacl) a WHERE a.grantee = 0) AS public
 	FROM pg_package p WHERE p.pkgname IN ('dbms_session', 'dbms_application_info') ORDER BY p.pkgname COLLATE "C";
 
+-- Dates in JSON
+SELECT id, TO_CHAR(a, 'YYYY-MM-DD HH24:MI:SS') AS a, o FROM json_dates;
+SELECT id, TO_CHAR(day, 'YYYY-MM-DD HH24:MI:SS') AS day, TO_CHAR(a, 'YYYY-MM-DD HH24:MI:SS') AS a FROM json_dates_v;
+SELECT pg_get_indexdef('json_dates_idx'::regclass);
+
 -- Years BC
 SELECT to_char(d, 'SYYYY-MM-DD'), to_char(t, 'SYYYY-MM-DD HH24:MI:SS.FF'), to_char(z, 'SYYYY-MM-DD HH24:MI:SS.FF'), to_char(l, 'SYYYY-MM-DD HH24:MI:SS.FF'), p
   FROM year_bc ORDER BY d;

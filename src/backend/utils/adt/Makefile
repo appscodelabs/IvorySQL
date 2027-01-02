@@ -85,6 +85,7 @@ OBJS = \
 	ora_errnum.o \
 	ora_lob.o \
 	ora_calendar.o \
+	ora_json.o \
 	ora_nls.o \
 	ora_nls_data.o \
 	ora_nls_file.o \

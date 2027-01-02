@@ -52,15 +52,24 @@ sub check_database
 	return $output;
 }
 
+# Name the types that INTEGER and SMALLINT were in older versions.
+sub write_out_integers
+{
+	my ($text) = @_;
+	$text =~ s/(?<!\.)\bint(eger)?\b/pg_catalog.int4/gi;
+	$text =~ s/(?<!\.)\bsmallint\b/pg_catalog.int2/gi;
+	return $text;
+}
+
 sub create_objects
 {
-	my ($node) = @_;
+	my ($node, $file) = @_;
 	$node->safe_psql('postgres', 'CREATE DATABASE src');
 	$node->command_ok(
 		[
 			'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '--host' => $node->host,
 			'--port' => $node->oraport, '--dbname' => 'src',
-			'--file' => "$sqldir/objects.sql"
+			'--file' => $file // "$sqldir/objects.sql"
 		],
 		'create objects in the ' . $node->name . ' cluster');
 }
@@ -98,6 +107,10 @@ END $$;
 create_objects($old);
 my $has_integer_types = $old->safe_psql('postgres',
 	q{SELECT current_setting('ivorysql.integer_types', true) IS NOT NULL}) eq 't';
+# INTEGER was int4, and columns keep their type.
+my $integer_is_number = $old->safe_psql('postgres',
+	q{SELECT pg_typeof(CAST(1 AS INTEGER)) = 'sys.number'::regtype},
+	connect_to_oraport => 1) eq 't';
 my $relations_query = q{
 SELECT c.oid, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
   WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'sys', 'pg_toast') ORDER BY c.oid};
@@ -198,10 +211,29 @@ $fresh->start;
 	# version only had that of PostgreSQL for integers, make these in the same way.
 	local $ENV{PGOPTIONS} = ($ENV{PGOPTIONS} // '')
 	  . ($has_integer_types ? '' : ' -c ivorysql.integer_types=postgres');
-	create_objects($fresh);
+	my $file = "$sqldir/objects.sql";
+	if (!$integer_is_number)
+	{
+		my $objects = write_out_integers(slurp_file($file));
+		$file = $PostgreSQL::Test::Utils::tmp_check . '/objects.sql';
+		append_to_file($file, $objects);
+	}
+	create_objects($fresh, $file);
 	drop_time_zones($fresh) if !$has_time_zones;
 }
-is($contents, check_database($fresh),
+my $fresh_contents = check_database($fresh);
+if (!$integer_is_number)
+{
+	# The sources of routines have them, and so other widths of the columns.
+	foreach ($contents, $fresh_contents)
+	{
+		$_ = write_out_integers($_);
+		s/ +(?=\+?$)//mg;
+		s/ {2,}/ /g;
+		s/-{3,}/---/g;
+	}
+}
+is($contents, $fresh_contents,
 	'the objects are as if the new version had made them');
 $fresh->stop;
 

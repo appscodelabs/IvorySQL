@@ -648,6 +648,7 @@ END;
    indexes, stored columns or partition keys with a function without the clause,
    <application>pg_upgrade</application> keeps them, but a dump can only be
    restored after the clause has been added to the declaration of the function.
+   <application>pg_dump</application> warns of them.
    <application>pg_upgrade</application> stops if it finds such virtual columns
    or row filters, and lists them.
   </para>

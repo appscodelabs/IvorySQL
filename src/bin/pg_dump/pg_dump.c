@@ -1164,6 +1164,7 @@ main(int argc, char **argv)
 	 * objects we intend to dump.
 	 */
 	tblinfo = getSchemaData(fout, &numTables);
+	warnPackageFunctions(fout);
 
 	if (dopt.dumpData)
 	{
@@ -7820,6 +7821,227 @@ getPackages(Archive *fout, int *numPkgs)
 	PQclear(res);
 	destroyPQExpBuffer(query);
 	return pkginfo;
+}
+
+/*
+ * Skip white space, comments and strings in the source of a package.
+ */
+static const char *
+skip_package_source(const char *s)
+{
+	for (;;)
+	{
+		const char *end;
+
+		if (isspace((unsigned char) *s))
+			s++;
+		else if (s[0] == '-' && s[1] == '-')
+			s += strcspn(s, "\n");
+		else if (s[0] == '/' && s[1] == '*')
+		{
+			end = strstr(s + 2, "*/");
+			s = end ? end + 2 : s + strlen(s);
+		}
+		else if ((s[0] == 'q' || s[0] == 'Q') && s[1] == '\'' && s[2] != '\0')
+		{
+			/* q'[...]' */
+			char		close[3] = {s[2], '\'', '\0'};
+
+			if (s[2] == '[')
+				close[0] = ']';
+			else if (s[2] == '(')
+				close[0] = ')';
+			else if (s[2] == '{')
+				close[0] = '}';
+			else if (s[2] == '<')
+				close[0] = '>';
+			end = strstr(s + 3, close);
+			s = end ? end + 2 : s + strlen(s);
+		}
+		else if (s[0] == '\'')
+		{
+			end = strchr(s + 1, '\'');
+			s = end ? end + 1 : s + strlen(s);
+		}
+		else
+			return s;
+	}
+}
+
+/*
+ * Read an identifier or keyword, without its quotes, and return what follows.
+ */
+static const char *
+read_package_word(const char *s, PQExpBuffer word)
+{
+	resetPQExpBuffer(word);
+	if (*s == '"')
+	{
+		for (s++; *s != '\0'; s++)
+		{
+			if (*s == '"' && *++s != '"')
+				break;
+			appendPQExpBufferChar(word, *s);
+		}
+	}
+	else
+	{
+		while (isalnum((unsigned char) *s) || *s == '_' || *s == '$' ||
+			   *s == '#' || IS_HIGHBIT_SET(*s))
+			appendPQExpBufferChar(word, *s++);
+	}
+	return s;
+}
+
+/*
+ * Does the source of a package declare this function without DETERMINISTIC?
+ *
+ * If there are several functions with this name, one without it is enough.
+ */
+static bool
+package_function_is_undeclared(const char *source, const char *function)
+{
+	PQExpBuffer word = createPQExpBuffer();
+	bool		result = false;
+	const char *s = skip_package_source(source);
+
+	while (*s != '\0' && !result)
+	{
+		const char *next = read_package_word(s, word);
+		bool		deterministic = false;
+		int			depth = 0;
+
+		if (next == s)
+			next++;
+		s = skip_package_source(next);
+		if (pg_strcasecmp(word->data, "function") != 0)
+			continue;
+
+		s = skip_package_source(read_package_word(s, word));
+		if (pg_strcasecmp(word->data, function) != 0)
+			continue;
+		while (*s != '\0' && (*s != ';' || depth > 0))
+		{
+			bool		quoted = *s == '"';
+
+			if (*s == '(')
+				depth++;
+			else if (*s == ')')
+				depth--;
+			next = read_package_word(s, word);
+			if (!quoted && pg_strcasecmp(word->data, "deterministic") == 0)
+				deterministic = true;
+			s = skip_package_source(next == s ? next + 1 : next);
+		}
+		result = !deterministic;
+	}
+
+	destroyPQExpBuffer(word);
+	return result;
+}
+
+/*
+ * warnPackageFunctions
+ *	  Warn of expressions that can't be restored
+ *
+ * An index, a stored generated column and a partition key can only use a
+ * function of a package, or a method of an object type, that is declared as
+ * DETERMINISTIC.  Former versions didn't check that.  pg_upgrade keeps these
+ * objects.
+ */
+void
+warnPackageFunctions(Archive *fout)
+{
+	DumpOptions *dopt = fout->dopt;
+	PGresult   *res;
+	PQExpBuffer word;
+	PQExpBuffer prefix;
+	bool		found = false;
+
+	if (!dopt->dumpSchema || dopt->binary_upgrade || !hasPackageCatalog(fout))
+		return;
+
+	res = ExecuteSqlQuery(fout,
+						  "WITH uses AS ("
+						  " SELECT d.classid, d.objid, d.objsubid, n.nspname, p.pkgname, p.pkgsrc"
+						  " FROM pg_catalog.pg_depend d"
+						  " JOIN pg_catalog.pg_package p ON d.refclassid = p.tableoid AND d.refobjid = p.oid"
+						  " JOIN pg_catalog.pg_namespace n ON n.oid = p.pkgnamespace"
+						  ") "
+						  "SELECT 'i' AS kind, i.indrelid AS relid, c.relname AS name,"
+						  " pg_catalog.pg_get_indexdef(i.indexrelid) AS def, u.nspname, u.pkgname, u.pkgsrc "
+						  "FROM uses u "
+						  "JOIN pg_catalog.pg_index i ON i.indexrelid = u.objid "
+						  "JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid "
+						  "WHERE u.classid = 'pg_catalog.pg_class'::pg_catalog.regclass "
+						  "UNION "
+						  "SELECT 's', a.attrelid, a.attname,"
+						  " pg_catalog.pg_get_expr(ad.adbin, ad.adrelid), u.nspname, u.pkgname, u.pkgsrc "
+						  "FROM uses u "
+						  "JOIN pg_catalog.pg_attrdef ad ON ad.oid = u.objid "
+						  "JOIN pg_catalog.pg_attribute a ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum "
+						  "WHERE u.classid = 'pg_catalog.pg_attrdef'::pg_catalog.regclass AND"
+						  " a.attgenerated = 's' "
+						  "UNION "
+						  "SELECT 'p', p.partrelid, '',"
+						  " pg_catalog.pg_get_partkeydef(p.partrelid), u.nspname, u.pkgname, u.pkgsrc "
+						  "FROM uses u "
+						  "JOIN pg_catalog.pg_partitioned_table p ON p.partrelid = u.objid "
+						  "WHERE u.classid = 'pg_catalog.pg_class'::pg_catalog.regclass "
+						  "ORDER BY relid, kind, name, nspname, pkgname",
+						  PGRES_TUPLES_OK);
+
+	word = createPQExpBuffer();
+	prefix = createPQExpBuffer();
+	for (int i = 0; i < PQntuples(res); i++)
+	{
+		char		kind = *PQgetvalue(res, i, 0);
+		TableInfo  *table = findTableByOid(atooid(PQgetvalue(res, i, 1)));
+		const char *name = PQgetvalue(res, i, 2);
+		const char *schema = PQgetvalue(res, i, 4);
+		const char *package = PQgetvalue(res, i, 5);
+		SimpleStringList seen = {NULL, NULL};
+
+		if (table == NULL || !(table->dobj.dump & DUMP_COMPONENT_DEFINITION))
+			continue;
+
+		/* search_path is empty, so the calls have the name of the schema */
+		resetPQExpBuffer(prefix);
+		appendPQExpBuffer(prefix, "%s.", fmtId(schema));
+		appendPQExpBuffer(prefix, "%s.", fmtId(package));
+		for (const char *s = strstr(PQgetvalue(res, i, 3), prefix->data);
+			 s != NULL; s = strstr(s, prefix->data))
+		{
+			s = read_package_word(s + prefix->len, word);
+			if (*s != '(' || simple_string_list_member(&seen, word->data) ||
+				!package_function_is_undeclared(PQgetvalue(res, i, 6), word->data))
+				continue;
+			simple_string_list_append(&seen, word->data);
+			found = true;
+			if (kind == 'i')
+				pg_log_warning("index \"%s\" of table \"%s.%s\" uses function \"%s\" of package \"%s.%s\", which is not declared as DETERMINISTIC",
+							   name, table->dobj.namespace->dobj.name,
+							   table->dobj.name, word->data, schema, package);
+			else if (kind == 's')
+				pg_log_warning("generated column \"%s\" of table \"%s.%s\" uses function \"%s\" of package \"%s.%s\", which is not declared as DETERMINISTIC",
+							   name, table->dobj.namespace->dobj.name,
+							   table->dobj.name, word->data, schema, package);
+			else
+				pg_log_warning("partition key of table \"%s.%s\" uses function \"%s\" of package \"%s.%s\", which is not declared as DETERMINISTIC",
+							   table->dobj.namespace->dobj.name,
+							   table->dobj.name, word->data, schema, package);
+		}
+		simple_string_list_destroy(&seen);
+	}
+	if (found)
+	{
+		pg_log_warning_detail("These objects can't be restored.");
+		pg_log_warning_hint("Add DETERMINISTIC to the declarations in the packages before you make the dump.");
+	}
+
+	destroyPQExpBuffer(word);
+	destroyPQExpBuffer(prefix);
+	PQclear(res);
 }
 
 /*

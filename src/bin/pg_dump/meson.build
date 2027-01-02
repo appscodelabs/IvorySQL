@@ -140,6 +140,7 @@ tests += {
       't/oracle/011_system_privileges.pl',
       't/oracle/012_rowid_copy.pl',
       't/oracle/013_scheduler_jobs.pl',
+      't/oracle/014_package_functions.pl',
     ],
   },
 }

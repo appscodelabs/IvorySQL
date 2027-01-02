@@ -67,6 +67,7 @@
 #include "rewrite/rewriteManip.h"
 #include "utils/acl.h"
 #include "utils/builtins.h"
+#include "utils/fmgroids.h"
 #include "utils/lsyscache.h"
 #include "utils/ora_nls.h"
 #include "utils/partcache.h"
@@ -121,6 +122,8 @@ typedef struct
 } CreateSchemaStmtContext;
 
 
+static void setVirtualColumnType(ParseState *pstate, ColumnDef *column,
+								 List *columns, RangeVar *rel);
 static void transformColumnDefinition(CreateStmtContext *cxt,
 									  ColumnDef *column);
 static void transformTableConstraint(CreateStmtContext *cxt,
@@ -382,6 +385,16 @@ transformCreateStmt(CreateStmt *stmt, const char *queryString)
 			ereport(ERROR,
 					(errcode(ERRCODE_INVALID_OBJECT_DEFINITION),
 					 errmsg("cannot create partitioned table as inheritance child")));
+	}
+
+	/* The type of a virtual column can depend on columns that come later */
+	if (stmt->ofTypename == NULL && stmt->partbound == NULL)
+	{
+		foreach_ptr(ColumnDef, column, stmt->tableElts)
+		{
+			if (IsA(column, ColumnDef) && column->typeName == NULL)
+				setVirtualColumnType(pstate, column, stmt->tableElts, NULL);
+		}
 	}
 
 	/*
@@ -767,6 +780,128 @@ generateSerialExtraStmts(CreateStmtContext *cxt, ColumnDef *column,
 }
 
 /*
+ * DEFAULT ON NULL
+ *
+ * There is no catalog column for this.  The default is stored as a call of the
+ * function ora_default_on_null(expression, for UPDATE as well), which the
+ * rewriter and ruleutils.c know.  In a raw parse tree it is the same call, in a
+ * format that users can't write.
+ */
+Node *
+makeDefaultOnNull(Node *expr, bool update, int location)
+{
+	A_Const    *con = makeNode(A_Const);
+
+	con->val.boolval.type = T_Boolean;
+	con->val.boolval.boolval = update;
+	con->location = -1;
+	return (Node *) makeFuncCall(SystemFuncName("ora_default_on_null"),
+								 list_make2(expr, con),
+								 COERCE_SQL_SYNTAX, location);
+}
+
+/* The expression of a raw parse tree with DEFAULT ON NULL, or NULL if it has none */
+Node *
+splitDefaultOnNull(Node *raw_default, bool *update)
+{
+	FuncCall   *call = (FuncCall *) raw_default;
+
+	if (raw_default == NULL || !IsA(raw_default, FuncCall) ||
+		call->funcformat != COERCE_SQL_SYNTAX ||
+		strcmp(strVal(llast(call->funcname)), "ora_default_on_null") != 0)
+		return NULL;
+	if (update)
+		*update = boolVal(&lsecond_node(A_Const, call->args)->val);
+	return linitial(call->args);
+}
+
+/*
+ * The same for the expression in the catalog.  Users can't call the function, see
+ * ParseFuncOrColumn(), but rather check what its arguments are.
+ */
+Node *
+getDefaultOnNull(Node *expr, bool *update)
+{
+	FuncExpr   *call = (FuncExpr *) expr;
+	Const	   *flag;
+
+	if (expr == NULL || !IsA(expr, FuncExpr) ||
+		call->funcid != F_ORA_DEFAULT_ON_NULL ||
+		!FUNC_EXPR_FROM_PG_PROC(call->function_from) ||
+		list_length(call->args) != 2)
+		return NULL;
+	flag = lsecond(call->args);
+	if (!IsA(flag, Const) || flag->consttype != BOOLOID || flag->constisnull)
+		return NULL;
+	if (update)
+		*update = DatumGetBool(flag->constvalue);
+	return linitial(call->args);
+}
+
+/*
+ * In Oracle mode, a virtual column can have no type.  Then find the type of its
+ * expression: that of a query on the other columns, which are in "columns", or are
+ * those of the table "rel" that exists already.
+ */
+static void
+setVirtualColumnType(ParseState *pstate, ColumnDef *column, List *columns,
+					 RangeVar *rel)
+{
+	SelectStmt *outer = makeNode(SelectStmt);
+	ResTarget  *target = makeNode(ResTarget);
+	Query	   *query;
+	Node	   *expr;
+
+	foreach_node(Constraint, constraint, column->constraints)
+	{
+		if (constraint->contype == CONSTR_GENERATED)
+			target->val = copyObject(constraint->raw_expr);
+	}
+	Assert(target->val != NULL);
+	target->location = -1;
+	outer->targetList = list_make1(target);
+
+	if (rel != NULL)
+		outer->fromClause = list_make1(copyObject(rel));
+	else
+	{
+		SelectStmt *inner = makeNode(SelectStmt);
+		RangeSubselect *range = makeNode(RangeSubselect);
+
+		foreach_ptr(Node, element, columns)
+		{
+			ColumnDef  *def = (ColumnDef *) element;
+			ResTarget  *field;
+			TypeCast   *cast;
+			A_Const    *con;
+
+			if (!IsA(element, ColumnDef) || def->typeName == NULL)
+				continue;
+			con = makeNode(A_Const);
+			con->isnull = true;
+			con->location = -1;
+			cast = makeNode(TypeCast);
+			cast->arg = (Node *) con;
+			cast->typeName = copyObject(def->typeName);
+			cast->location = -1;
+			field = makeNode(ResTarget);
+			field->name = pstrdup(def->colname);
+			field->val = (Node *) cast;
+			field->location = -1;
+			inner->targetList = lappend(inner->targetList, field);
+		}
+		range->subquery = (Node *) inner;
+		range->alias = makeAlias(pstrdup("columns"), NIL);
+		outer->fromClause = list_make1(range);
+	}
+
+	query = parse_sub_analyze((Node *) outer, pstate, NULL, false, true);
+	expr = (Node *) linitial_node(TargetEntry, query->targetList)->expr;
+	column->typeName = makeTypeNameFromOid(exprType(expr), exprTypmod(expr));
+	column->typeName->location = column->location;
+}
+
+/*
  * transformColumnDefinition -
  *		transform a single ColumnDef within CREATE TABLE
  *		Also used in ALTER TABLE ADD COLUMN
@@ -1012,6 +1147,20 @@ transformColumnDefinition(CreateStmtContext *cxt, ColumnDef *column)
 				column->raw_default = constraint->raw_expr;
 				Assert(constraint->cooked_expr == NULL);
 				saw_default = true;
+
+				/* DEFAULT ON NULL makes the column NOT NULL */
+				if (splitDefaultOnNull(constraint->raw_expr, NULL) != NULL)
+				{
+					if (saw_nullable && !column->is_not_null)
+						ereport(ERROR,
+								(errcode(ERRCODE_SYNTAX_ERROR),
+								 errmsg("conflicting NULL/NOT NULL declarations for column \"%s\" of table \"%s\"",
+										column->colname, cxt->relation->relname),
+								 parser_errposition(cxt->pstate,
+													constraint->location)));
+					if (!column->is_not_null)
+						need_notnull = true;
+				}
 				break;
 
 			case CONSTR_IDENTITY:
@@ -3957,6 +4106,8 @@ transformAlterTableStmt(Oid relid, AlterTableStmt *stmt,
 				{
 					ColumnDef  *def = castNode(ColumnDef, cmd->def);
 
+					if (def->typeName == NULL)
+						setVirtualColumnType(pstate, def, NIL, cxt.relation);
 					transformColumnDefinition(&cxt, def);
 
 					/*

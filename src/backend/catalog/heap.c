@@ -62,12 +62,14 @@
 #include "commands/typecmds.h"
 #include "common/int.h"
 #include "miscadmin.h"
+#include "nodes/makefuncs.h"
 #include "nodes/nodeFuncs.h"
 #include "optimizer/optimizer.h"
 #include "parser/parse_coerce.h"
 #include "parser/parse_collate.h"
 #include "parser/parse_expr.h"
 #include "parser/parse_relation.h"
+#include "parser/parse_utilcmd.h"
 #include "parser/parsetree.h"
 #include "partitioning/partdesc.h"
 #include "pgstat.h"
@@ -3806,8 +3808,12 @@ cookDefault(ParseState *pstate,
 			char attgenerated)
 {
 	Node	   *expr;
+	bool		for_update = false;
+	Node	   *on_null = splitDefaultOnNull(raw_default, &for_update);
 
 	Assert(raw_default != NULL);
+	if (on_null != NULL)
+		raw_default = on_null;
 
 	/*
 	 * Transform raw parsetree to executable expression.
@@ -3864,6 +3870,12 @@ cookDefault(ParseState *pstate,
 							format_type_be(type_id)),
 					 errhint("You will need to rewrite or cast the expression.")));
 	}
+
+	/* DEFAULT ON NULL, see makeDefaultOnNull() */
+	if (on_null != NULL)
+		expr = (Node *) makeFuncExpr(F_ORA_DEFAULT_ON_NULL, exprType(expr),
+									 list_make2(expr, makeBoolConst(for_update, false)),
+									 InvalidOid, InvalidOid, COERCE_EXPLICIT_CALL);
 
 	/*
 	 * Finally, take care of collations in the finished expression.

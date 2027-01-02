@@ -5894,6 +5894,38 @@ ALTER TABLE <replaceable>table</replaceable> MODIFY { CONSTRAINT <replaceable>na
   </sect3>
  </sect2>
 
+ <sect2 id="ivorysql-ora-default-on-null">
+  <title><literal>DEFAULT ON NULL</literal> and Virtual Columns</title>
+
+  <para>
+   In Oracle mode, a column can have a default that also replaces a null value:
+<programlisting>
+CREATE TABLE orders (id NUMBER DEFAULT ON NULL order_ids.NEXTVAL, status VARCHAR2(10) DEFAULT ON NULL 'new');
+INSERT INTO orders VALUES (NULL, NULL);
+</programlisting>
+   The column is <literal>NOT NULL</literal>.  The default is for
+   <command>INSERT</command>, including that of <command>MERGE</command>.  With
+   <literal>DEFAULT ON NULL FOR INSERT AND UPDATE</literal>, it is for
+   <command>UPDATE</command> as well.  The default isn't evaluated if there is a value.
+   Two things don't use it: a <literal>BEFORE</literal> trigger that sets the column to
+   null, and <command>COPY</command> of a null value.  Both raise an error.
+   <command>ALTER TABLE ... MODIFY</command> can set or replace such a default, and the
+   column stays <literal>NOT NULL</literal> if the new one is without
+   <literal>ON NULL</literal>.
+  </para>
+
+  <para>
+   <literal>GENERATED ALWAYS</literal> is optional for a virtual column, and so is its
+   type, which is that of the expression then, as in
+   <command>CREATE TABLE AS</command>:
+<programlisting>
+CREATE TABLE items (price NUMBER, quantity NUMBER, total NUMBER AS (price * quantity), vat AS (price * 0.2) VIRTUAL);
+</programlisting>
+   The column is virtual unless it has the word <literal>STORED</literal>, which
+   <productname>Oracle</productname> doesn't have.
+  </para>
+ </sect2>
+
  <sect2 id="ivorysql-ora-invalid-views">
   <title>Invalid Views</title>
 

@@ -39,6 +39,7 @@
 #include "parser/parse_coerce.h"
 #include "parser/parse_ora_rowid.h"
 #include "parser/parse_relation.h"
+#include "parser/parse_utilcmd.h"
 #include "parser/parsetree.h"
 #include "rewrite/oraJoinView.h"
 #include "rewrite/rewriteDefine.h"
@@ -83,6 +84,7 @@ static Query *rewriteRuleAction(Query *parsetree,
 								CmdType event,
 								bool *returning_flag);
 static List *adjustJoinTreeList(Query *parsetree, bool removert, int rt_index);
+static bool get_default_on_null(Relation rel, int attrno, bool *for_update);
 static List *rewriteTargetListIU(List *targetList,
 								 CmdType commandType,
 								 OverridingKind override,
@@ -1331,6 +1333,36 @@ rewriteTargetListIU(List *targetList,
 								   NameStr(att_tup->attname))));
 		}
 
+		/*
+		 * DEFAULT ON NULL also replaces a NULL that is given.  Whether it is one
+		 * can only be known when the statement runs, except for a constant.
+		 */
+		if (!apply_default && new_tle && att_tup->atthasdef &&
+			(commandType == CMD_INSERT || commandType == CMD_UPDATE) &&
+			!IsA(new_tle->expr, FieldStore) && !IsA(new_tle->expr, SubscriptingRef))
+		{
+			bool		for_update;
+
+			if (get_default_on_null(target_relation, attrno, &for_update) &&
+				(commandType == CMD_INSERT || for_update))
+			{
+				if (!IsA(new_tle->expr, Const))
+				{
+					CoalesceExpr *coalesce = makeNode(CoalesceExpr);
+
+					coalesce->coalescetype = att_tup->atttypid;
+					coalesce->coalescecollid = att_tup->attcollation;
+					coalesce->args = list_make2(new_tle->expr,
+												build_column_default(target_relation, attrno));
+					coalesce->location = -1;
+					new_tle = flatCopyTargetEntry(new_tle);
+					new_tle->expr = (Expr *) coalesce;
+				}
+				else if (((Const *) new_tle->expr)->constisnull)
+					apply_default = true;
+			}
+		}
+
 		if (att_tup->attgenerated)
 		{
 			/*
@@ -1580,6 +1612,16 @@ get_assignment_input(Node *node)
 }
 
 /*
+ * Does the column have a DEFAULT ON NULL?  If so, is it also for UPDATE?
+ */
+static bool
+get_default_on_null(Relation rel, int attrno, bool *for_update)
+{
+	return getDefaultOnNull(TupleDescGetDefault(RelationGetDescr(rel), attrno),
+							for_update) != NULL;
+}
+
+/*
  * Make an expression tree for the default value for a column.
  *
  * If there is no default, return a NULL instead.
@@ -1592,6 +1634,7 @@ build_column_default(Relation rel, int attrno)
 	Oid			atttype = att_tup->atttypid;
 	int32		atttypmod = att_tup->atttypmod;
 	Node	   *expr = NULL;
+	Node	   *on_null;
 	Oid			exprtype;
 	Oid			nvetype;
 
@@ -1622,6 +1665,11 @@ build_column_default(Relation rel, int attrno)
 		if (expr == NULL)
 			elog(ERROR, "default expression not found for attribute %d of relation \"%s\"",
 				 attrno, RelationGetRelationName(rel));
+
+		/* without the marker of DEFAULT ON NULL */
+		on_null = getDefaultOnNull(expr, NULL);
+		if (on_null != NULL)
+			expr = on_null;
 	}
 
 	/*
@@ -1958,10 +2006,15 @@ rewriteValuesRTE(Query *parsetree, RangeTblEntry *rte, int rti,
 	foreach(lc, parsetree->targetList)
 	{
 		TargetEntry *tle = (TargetEntry *) lfirst(lc);
+		Expr	   *expr = tle->expr;
 
-		if (IsA(tle->expr, Var))
+		/* rewriteTargetListIU() does this for DEFAULT ON NULL */
+		if (IsA(expr, CoalesceExpr))
+			expr = linitial(((CoalesceExpr *) expr)->args);
+
+		if (IsA(expr, Var))
 		{
-			Var		   *var = (Var *) tle->expr;
+			Var		   *var = (Var *) expr;
 
 			if (var->varno == rti)
 			{

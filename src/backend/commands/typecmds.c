@@ -74,6 +74,7 @@
 #include "parser/parse_expr.h"
 #include "parser/parse_func.h"
 #include "parser/parse_type.h"
+#include "parser/parse_utilcmd.h"
 #include "tcop/utility.h"
 #include "utils/builtins.h"
 #include "utils/catcache.h"
@@ -907,6 +908,15 @@ replace_type_acl(Oid typeOid, Oid ownerId, Acl *acl)
 	table_close(rel, RowExclusiveLock);
 }
 
+static void
+domain_default_on_null(void)
+{
+	ereport(ERROR,
+			(errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
+			 errmsg("DEFAULT ON NULL is not supported for a domain"),
+			 errhint("Use it for the columns of this type.")));
+}
+
 /*
  * DefineDomain
  *		Registers a new domain.
@@ -1118,6 +1128,8 @@ DefineDomain(ParseState *pstate, CreateDomainStmt *stmt)
 					 * Cook the constr->raw_expr into an expression. Note:
 					 * name is strictly for error message
 					 */
+					if (splitDefaultOnNull(constr->raw_expr, NULL) != NULL)
+						domain_default_on_null();
 					defaultExpr = cookDefault(pstate, constr->raw_expr,
 											  basetypeoid,
 											  basetypeMod,
@@ -3366,6 +3378,8 @@ AlterDomainDefault(List *names, Node *defaultRaw)
 		 * Cook the colDef->raw_expr into an expression. Note: Name is
 		 * strictly for error message
 		 */
+		if (splitDefaultOnNull(defaultRaw, NULL) != NULL)
+			domain_default_on_null();
 		defaultExpr = cookDefault(pstate, defaultRaw,
 								  typTup->typbasetype,
 								  typTup->typtypmod,

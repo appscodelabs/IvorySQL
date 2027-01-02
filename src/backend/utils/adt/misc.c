@@ -1118,3 +1118,16 @@ any_value_transfn(PG_FUNCTION_ARGS)
 {
 	PG_RETURN_DATUM(PG_GETARG_DATUM(0));
 }
+
+/*
+ * ora_default_on_null(expression, for UPDATE as well)
+ *
+ * The rewriter takes the expression out before it is used; see makeDefaultOnNull().
+ */
+Datum
+ora_default_on_null(PG_FUNCTION_ARGS)
+{
+	if (PG_ARGISNULL(0))
+		PG_RETURN_NULL();
+	PG_RETURN_DATUM(PG_GETARG_DATUM(0));
+}

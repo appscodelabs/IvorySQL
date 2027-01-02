@@ -461,9 +461,11 @@ data_scale           number        sys._ora_type_size(a.atttypid, a.atttypmod, '
 nullable             varchar2(1)   CASE WHEN a.attnotnull THEN 'N' ELSE 'Y' END
 column_id            number        (SELECT pg_catalog.count(*) FROM pg_catalog.pg_attribute b
 	WHERE b.attrelid = a.attrelid AND b.attnum > 0 AND b.attnum <= a.attnum AND NOT b.attisdropped)
-default_length       number        CASE WHEN a.atthasdef THEN (SELECT pg_catalog.octet_length(sys._ora_default_text(pg_catalog.pg_get_expr(d.adbin, d.adrelid)))
+default_length       number        CASE WHEN a.atthasdef THEN (SELECT pg_catalog.octet_length(sys._ora_default_text(pg_catalog.substring(
+		pg_catalog.pg_get_expr(d.adbin, d.adrelid), '^(?:ON NULL (?:FOR INSERT AND UPDATE )?)?(.*)$')))
 	FROM pg_catalog.pg_attrdef d WHERE d.adrelid = a.attrelid AND d.adnum = a.attnum) END
-data_default         long          CASE WHEN a.atthasdef THEN (SELECT sys._ora_default_text(pg_catalog.pg_get_expr(d.adbin, d.adrelid))
+data_default         long          CASE WHEN a.atthasdef THEN (SELECT sys._ora_default_text(pg_catalog.substring(
+		pg_catalog.pg_get_expr(d.adbin, d.adrelid), '^(?:ON NULL (?:FOR INSERT AND UPDATE )?)?(.*)$'))
 	FROM pg_catalog.pg_attrdef d WHERE d.adrelid = a.attrelid AND d.adnum = a.attnum) END
 num_distinct         number        CASE WHEN pg_catalog.has_column_privilege(c.oid, a.attnum, 'SELECT')
 		AND NOT (c.relrowsecurity AND pg_catalog.row_security_active(c.oid))
@@ -506,7 +508,8 @@ internal_column_id   number        a.attnum
 histogram            varchar2(15)  'NONE'
 qualified_col_name   varchar2(4000) sys._ora_name(a.attname)
 user_generated       varchar2(3)   'YES'
-default_on_null      varchar2(3)   CASE a.attidentity WHEN 'n' THEN 'YES' ELSE 'NO' END
+default_on_null      varchar2(3)   CASE WHEN a.attidentity = 'n' OR a.atthasdef AND (SELECT pg_catalog.pg_get_expr(d.adbin, d.adrelid) LIKE 'ON NULL %'
+	FROM pg_catalog.pg_attrdef d WHERE d.adrelid = a.attrelid AND d.adnum = a.attnum) THEN 'YES' ELSE 'NO' END
 identity_column      varchar2(3)   CASE WHEN a.attidentity IN ('a', 'd', 'i', 'o', 'n') THEN 'YES' ELSE 'NO' END
 evaluation_edition   varchar2(128) NULL
 unusable_before      varchar2(128) NULL

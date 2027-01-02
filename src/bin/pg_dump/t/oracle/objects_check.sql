@@ -206,6 +206,11 @@ SELECT tableoid::regclass, count(*), count(DISTINCT rowid), min((rowid).rowno) F
 SELECT count(*), count(DISTINCT rowid), min((rowid).rowno) FROM rk_logged;
 SELECT count(*), count(DISTINCT rowid), min((rowid).rowno) FROM rk_log;
 
+-- DEFAULT ON NULL
+INSERT INTO default_on_null (id, a, b) VALUES (NULL, NULL, 'y');
+UPDATE default_on_null SET b = NULL WHERE b = 'y';
+SELECT * FROM default_on_null ORDER BY id;
+
 -- Contexts
 SELECT * FROM dba_context ORDER BY namespace;
 SELECT ctxname, pg_get_userbyid(ctxowner) = current_user AS mine, obj_description(oid, 'pg_context') FROM pg_context ORDER BY 1;

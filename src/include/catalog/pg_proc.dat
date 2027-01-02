@@ -13165,6 +13165,12 @@
   proname => 'ora_json_compact', prorettype => 'json', proargtypes => 'json',
   prosrc => 'ora_json_compact' },
 
+# DEFAULT ON NULL of a column, see makeDefaultOnNull() in parse_utilcmd.c
+{ oid => '9880', descr => 'mark a default as that of DEFAULT ON NULL',
+  proname => 'ora_default_on_null', proisstrict => 'f',
+  prorettype => 'anyelement', proargtypes => 'anyelement bool',
+  prosrc => 'ora_default_on_null' },
+
 # The parser makes calls of these, see ora_number.c
 { oid => '9869', descr => 'convert a number to a string as Oracle does',
   proname => 'ora_number_to_text', prorettype => 'text',

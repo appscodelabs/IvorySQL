@@ -47,4 +47,8 @@ extern IndexStmt *generateClonedIndexStmt(RangeVar *heapRel,
 extern void warn_timestamp_precision(ParseState *pstate, const TypeName *typeName,
 									 Oid type, int32 typmod);
 
+extern Node *makeDefaultOnNull(Node *expr, bool update, int location);
+extern Node *splitDefaultOnNull(Node *raw_default, bool *update);
+extern Node *getDefaultOnNull(Node *expr, bool *update);
+
 #endif							/* PARSE_UTILCMD_H */

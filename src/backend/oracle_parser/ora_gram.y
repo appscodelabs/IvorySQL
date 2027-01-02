@@ -58,6 +58,7 @@
 #include "ora_gramparse.h"
 #include "nodes/makefuncs.h"
 #include "nodes/nodeFuncs.h"
+#include "parser/parse_utilcmd.h"
 #include "parser/parse_target.h"
 #include "parser/parse_type.h"
 #include "parser/parser.h"
@@ -233,6 +234,10 @@ static Node *makeBoolAConst(bool state, int location);
 static Node *makeBitStringConst(char *str, int location);
 static Node *makeBFloatConst(char *str, int location);
 static Node *makeBDoubleConst(char *str, int location);
+static Node *makeGeneratedColumn(Node *expr, char kind, int location);
+static Node *makeVirtualColumn(char *name, TypeName *type, Node *generated,
+							   List *qualList, bool invisible, int location,
+							   ora_core_yyscan_t yyscanner);
 static Node *makeNullAConst(int location);
 static Node *makeAConst(Node *v, int location);
 static RoleSpec *makeRoleSpec(RoleSpecType type, int location);
@@ -475,6 +480,7 @@ static char *expression_name(Node *expr, int start, int end, ora_core_yyscan_t y
 %type <str>			utility_option_name
 %type <node>		utility_option_arg
 
+%type <node>	default_on_null
 %type <node>	alter_column_default opclass_item opclass_drop alter_using
 %type <ival>	add_drop opt_asc_desc opt_nulls_order
 
@@ -4650,6 +4656,7 @@ alter_table_cmd:
 
 alter_column_default:
 			SET DEFAULT a_expr			{ $$ = $3; }
+			| SET default_on_null		{ $$ = $2; }
 			| DROP DEFAULT				{ $$ = NULL; }
 		;
 
@@ -4909,7 +4916,23 @@ modify_column_null:
 		;
 
 modify_column_default:
-			DEFAULT b_expr
+			default_on_null
+				{
+					AlterTableCmd *n = makeNode(AlterTableCmd);
+
+					n->subtype = AT_ColumnDefault;
+					n->def = $1;
+					$$ = lcons(n, makeModifyNotNull(NULL, 0, @1, yyscanner));
+				}
+			| default_on_null NOT NULL_P
+				{
+					AlterTableCmd *n = makeNode(AlterTableCmd);
+
+					n->subtype = AT_ColumnDefault;
+					n->def = $1;
+					$$ = lcons(n, makeModifyNotNull(NULL, 0, @2, yyscanner));
+				}
+			| DEFAULT b_expr
 				{
 					AlterTableCmd *n = makeNode(AlterTableCmd);
 
@@ -5664,6 +5687,27 @@ columnDef:	ColId Typename opt_column_storage opt_column_compression create_gener
 					n->location = @1;
 					$$ = (Node *) n;
 				}
+			/*
+			 * In Oracle, GENERATED ALWAYS is optional.  This isn't a
+			 * ColConstraintElem because AS also begins an option of identity
+			 * columns.  A virtual column without a type gets that of its
+			 * expression.
+			 */
+			| ColId Typename AS '(' a_expr ')' opt_virtual_or_stored ColQualList column_invisible
+				{
+					$$ = makeVirtualColumn($1, $2, makeGeneratedColumn($5, $7, @3),
+										   $8, $9, @1, yyscanner);
+				}
+			| ColId AS '(' a_expr ')' opt_virtual_or_stored ColQualList column_invisible
+				{
+					$$ = makeVirtualColumn($1, NULL, makeGeneratedColumn($4, $6, @2),
+										   $7, $8, @1, yyscanner);
+				}
+			| ColId GENERATED ALWAYS AS '(' a_expr ')' opt_virtual_or_stored ColQualList column_invisible
+				{
+					$$ = makeVirtualColumn($1, NULL, makeGeneratedColumn($6, $8, @2),
+										   $9, $10, @1, yyscanner);
+				}
 		;
 
 columnOptions:	ColId ColQualList column_invisible
@@ -5850,6 +5894,16 @@ ColConstraintElem:
 					n->initially_valid = true;
 					$$ = (Node *) n;
 				}
+			| default_on_null
+				{
+					Constraint *n = makeNode(Constraint);
+
+					n->contype = CONSTR_DEFAULT;
+					n->location = @1;
+					n->raw_expr = $1;
+					n->cooked_expr = NULL;
+					$$ = (Node *) n;
+				}
 			| DEFAULT b_expr
 				{
 					Constraint *n = makeNode(Constraint);
@@ -5922,6 +5976,22 @@ opt_unique_null_treatment:
 			NULLS_P DISTINCT		{ $$ = true; }
 			| NULLS_P NOT DISTINCT	{ $$ = false; }
 			| /*EMPTY*/				{ $$ = true; }
+		;
+
+/* The default that replaces a NULL as well.  It is for INSERT, if nothing is given. */
+default_on_null:
+			DEFAULT ON NULL_P b_expr
+				{
+					$$ = makeDefaultOnNull($4, false, @1);
+				}
+			| DEFAULT ON NULL_P FOR INSERT ONLY b_expr
+				{
+					$$ = makeDefaultOnNull($7, false, @1);
+				}
+			| DEFAULT ON NULL_P FOR INSERT AND UPDATE b_expr
+				{
+					$$ = makeDefaultOnNull($8, true, @1);
+				}
 		;
 
 generated_when:
@@ -26661,6 +26731,36 @@ makeBitStringConst(char *str, int location)
 	n->location = location;
 
    return (Node *) n;
+}
+
+/* GENERATED ALWAYS AS (expression) */
+static Node *
+makeGeneratedColumn(Node *expr, char kind, int location)
+{
+	Constraint *n = makeNode(Constraint);
+
+	n->contype = CONSTR_GENERATED;
+	n->generated_when = ATTRIBUTE_IDENTITY_ALWAYS;
+	n->raw_expr = expr;
+	n->generated_kind = kind;
+	n->location = location;
+	return (Node *) n;
+}
+
+static Node *
+makeVirtualColumn(char *name, TypeName *type, Node *generated, List *qualList,
+				  bool invisible, int location, ora_core_yyscan_t yyscanner)
+{
+	ColumnDef  *n = makeNode(ColumnDef);
+
+	n->colname = name;
+	n->typeName = type;
+	n->is_local = true;
+	SplitColQualList(lcons(generated, qualList), name, &n->constraints, &n->collClause,
+					 yyscanner);
+	n->is_invisible = invisible;
+	n->location = location;
+	return (Node *) n;
 }
 
 static Node *

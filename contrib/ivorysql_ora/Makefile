@@ -161,6 +161,7 @@ ORA_REGRESS = \
 	ora_misc_functions \
 	ora_vsize \
 	ora_merge \
+	ora_default_on_null \
 	datatype_and_func_bugs \
 	ora_sysview \
 	ora_view_security \

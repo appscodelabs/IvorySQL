@@ -515,6 +515,12 @@ CREATE VIEW agg_window_view AS
          COUNT(*) OVER (ORDER BY h RANGE BETWEEN 2 PRECEDING AND INTERVAL '1' DAY FOLLOWING) AS w
   FROM agg;
 
+-- DEFAULT ON NULL, and virtual columns without GENERATED ALWAYS and without a type
+CREATE SEQUENCE default_on_null_seq;
+CREATE TABLE default_on_null (id number DEFAULT ON NULL default_on_null_seq.NEXTVAL, a number DEFAULT ON NULL 5,
+  b varchar2(10) DEFAULT ON NULL FOR INSERT AND UPDATE 'x' || 1, twice number AS (a * 2), label AS (b || '!'), kept AS (a + 1) STORED);
+INSERT INTO default_on_null (id, a, b) VALUES (NULL, NULL, NULL);
+
 -- PIVOT and UNPIVOT
 CREATE VIEW pivot_view AS SELECT * FROM (SELECT d, id, n FROM agg)
   PIVOT (SUM(id) s, MAX(id) FOR n IN ('a', 'b' AS two, NULL AS n));

@@ -436,13 +436,22 @@ check_call_types(FunctionCallInfo fcinfo, Form_pg_proc procStruct,
 		function->fn_rettype != procStruct->prorettype)
 	{
 		Oid			expected = InvalidOid;
+		Oid			rettype = function->fn_rettype;
 		char	   *rettypename = NULL;
 
 		if (IsA(call, FuncExpr))
+		{
 			expected = ((FuncExpr *) call)->funcresulttype;
+
+			/* Outside FROM, it is the collection and not the type of the rows */
+			if (function->fn_pipelined && !((FuncExpr *) call)->funcretset)
+				rettype = OidIsValid(function->fn_rowcoll->schematypoid) ?
+					function->fn_rowcoll->schematypoid :
+					function->fn_rowcoll->arraytypoid;
+		}
 		else if (IsA(call, OpExpr))
 			expected = ((OpExpr *) call)->opresulttype;
-		if (OidIsValid(expected) && expected != function->fn_rettype)
+		if (OidIsValid(expected) && expected != rettype)
 			get_func_typename_info(procTup, NULL, &rettypename);
 		if (rettypename != NULL)
 			ereport(ERROR,

@@ -2029,8 +2029,9 @@ get_subproc_kind(FuncExpr *fexpr)
 }
 
 /*
- * get the collection type of a pipelined function of a package, or InvalidOid
- * if SQL doesn't know the type
+ * get the collection type of a pipelined function of a package, which is an
+ * array type if the collection type is declared there, or InvalidOid if the
+ * function isn't pipelined
  */
 Oid
 get_subproc_collection_type(void *parent_func, int fno)

@@ -155,6 +155,7 @@ tests += {
       'plisql_pipelined',
       'plisql_pipelined_expr',
       'plisql_pipelined_end',
+      'plisql_pipelined_package',
       'plisql_type_strictness',
       'plisql_object_values',
       'plisql_object_refs',

@@ -5185,20 +5185,24 @@ plisql_subproc_is_deterministic(FuncExpr *fexpr)
 
 
 /*
- * Get the collection type of a pipelined function.  It is InvalidOid if the
- * type is declared in the package, because SQL has no values of such a type.
+ * Get the collection type of a pipelined function.  If the type is declared in
+ * the package, it is the array type that SQL has for the values, as for other
+ * functions that return the collection.
  */
 Oid
 plisql_get_subproc_collection_type(void *parent_func, int fno)
 {
 	PLiSQL_function *function = (PLiSQL_function *) parent_func;
+	PLiSQL_tbl_type *tbltype;
 
 	if (fno < 0 || fno >= function->nsubprocfuncs)
 		elog(ERROR, "invalid fno %d", fno);
 	if (!function->subprocfuncs[fno]->function->fn_pipelined)
 		return InvalidOid;
 
-	return function->subprocfuncs[fno]->rettype->tbltype->schematypoid;
+	tbltype = function->subprocfuncs[fno]->rettype->tbltype;
+	return OidIsValid(tbltype->schematypoid) ? tbltype->schematypoid :
+		tbltype->arraytypoid;
 }
 
 

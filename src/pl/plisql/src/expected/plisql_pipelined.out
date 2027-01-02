@@ -413,11 +413,11 @@ NOTICE:  2 ROW 2
 NOTICE:  (1,n1)
 NOTICE:  3 n3
 SELECT pl_pkg.r(2) FROM dual;
-ERROR:  pipelined function "pl_pkg.r" can only be called in the FROM clause of a query
-LINE 1: SELECT pl_pkg.r(2) FROM dual;
-               ^
-DETAIL:  Its result type is declared in a package.
-HINT:  Use SELECT ... FROM TABLE(pl_pkg.r(...)).
+          r          
+---------------------
+ {"(1,n1)","(2,n2)"}
+(1 row)
+
 -- views
 CREATE VIEW pl_v AS SELECT t.id, t.name FROM TABLE(pl_pkg.r(2)) t;
 CREATE VIEW pl_v2 AS SELECT * FROM TABLE(pl_f(2));

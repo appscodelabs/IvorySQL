@@ -34,6 +34,7 @@ SELECT * FROM TABLE(aa_pipe_small(2));
 SELECT * FROM TABLE(aa_pipe_small(3));
 SELECT * FROM aa_pipe_v;
 SELECT * FROM aa_pipe_v2;
+SELECT * FROM aa_pipe_v3;
 SELECT a, b, c, n, pg_typeof(a), pg_typeof(b), pg_typeof(c) FROM aa_conv_v;
 SELECT pg_get_functiondef('aa_pipe'::regproc), pg_get_functiondef('aa_pipe_pkg'::regproc) FROM dual;
 BEGIN;

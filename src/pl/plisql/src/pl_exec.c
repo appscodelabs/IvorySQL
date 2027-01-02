@@ -916,7 +916,16 @@ plisql_exec_function(PLiSQL_function * func, FunctionCallInfo fcinfo,
 
 		/* No rows are an empty collection and not NULL. */
 		result = makeArrayResult(estate.piped_elements, CurrentMemoryContext);
-		domain_check(result, false, colltype, NULL, NULL);
+		if (OidIsValid(colltype))
+			domain_check(result, false, colltype, NULL, NULL);
+		else if (func->fn_rowcoll->tbl_kind == PLISQL_TBL_VARRAY &&
+				 func->fn_rowcoll->varray_limit >= 0 &&
+				 estate.piped_elements->nelems > func->fn_rowcoll->varray_limit)
+			ereport(ERROR,
+					(errcode(errnum_to_oracle_class_sqlstate(-6532)),
+					 errmsg("the limit of the VARRAY type is %d elements, but the value has %d",
+							func->fn_rowcoll->varray_limit,
+							estate.piped_elements->nelems)));
 		estate.retval = SPI_datumTransfer(result, false, -1);
 		fcinfo->isnull = false;
 	}
@@ -9893,8 +9902,7 @@ plisql_estate_setup(PLiSQL_execstate * estate,
 	estate->rows_piped = 0;
 	estate->rows_done = false;
 	estate->piped_elements = NULL;
-	if (func->fn_pipelined && rsi == NULL &&
-		OidIsValid(func->fn_rowcoll->schematypoid))
+	if (func->fn_pipelined && rsi == NULL)
 		estate->piped_elements = initArrayResult(func->fn_rowcoll->elemtypoid,
 												 CurrentMemoryContext, false);
 	estate->eval_tuptable = NULL;

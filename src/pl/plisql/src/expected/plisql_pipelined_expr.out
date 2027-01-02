@@ -331,13 +331,13 @@ SELECT * FROM px_view2;
  {1,2} | 2
 (2 rows)
 
--- SQL doesn't know the type of a package
+-- SQL takes a type of a package as an array
 SELECT px_pkg.g(1) AS g FROM dual;
-ERROR:  pipelined function "px_pkg.g" can only be called in the FROM clause of a query
-LINE 1: SELECT px_pkg.g(1) AS g FROM dual;
-               ^
-DETAIL:  Its result type is declared in a package.
-HINT:  Use SELECT ... FROM TABLE(px_pkg.g(...)).
+  g  
+-----
+ {1}
+(1 row)
+
 SELECT * FROM TABLE(px_pkg.g(1));
  column_value 
 --------------

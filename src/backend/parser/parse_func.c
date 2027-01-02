@@ -2056,7 +2056,6 @@ ParseFuncOrColumnInternal(ParseState *pstate, List *funcname, List *fargs,
 					(errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
 					 errmsg("pipelined function \"%s\" can only be called in the FROM clause of a query",
 							NameListToString(funcname)),
-					 errdetail("Its result type is declared in a package."),
 					 errhint("Use SELECT ... FROM TABLE(%s(...)).",
 							 NameListToString(funcname)),
 					 parser_errposition(pstate, location)));
@@ -4778,8 +4777,8 @@ LookupFuncWithArgs(ObjectType objtype, ObjectWithArgs *func, bool missing_ok)
 
 /*
  * PipelinedCollectionType
- *		Return the collection type of a pipelined table function, or
- *		InvalidOid if that is a type of a package, which SQL doesn't know
+ *		Return the collection type of a pipelined table function.  If that is
+ *		a type of a package, it is the array type that SQL has for the values.
  */
 Oid
 PipelinedCollectionType(char function_from, Oid funcid,
@@ -4798,7 +4797,7 @@ PipelinedCollectionType(char function_from, Oid funcid,
 	result = get_func_declared_rettype(tup, &typmod);
 	ReleaseSysCache(tup);
 
-	return get_typcollkind(result) != TYPCOLL_NONE ? result : InvalidOid;
+	return result;
 }
 
 /*

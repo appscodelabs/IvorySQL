@@ -159,7 +159,7 @@ SELECT * FROM TABLE(px_pkg.f(CARDINALITY(px_pkg.f(2))));
 SELECT * FROM TABLE(CAST(px_pkg.f(2) AS px_num));
 CREATE VIEW px_view2 AS SELECT px_pkg.f(2) AS f, r.column_value AS c FROM TABLE(px_pkg.f(2)) r;
 SELECT * FROM px_view2;
--- SQL doesn't know the type of a package
+-- SQL takes a type of a package as an array
 SELECT px_pkg.g(1) AS g FROM dual;
 SELECT * FROM TABLE(px_pkg.g(1));
 SELECT * FROM TABLE(CAST(px_pkg.g(1) AS px_num));

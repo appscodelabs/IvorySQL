@@ -1,0 +1,337 @@
+--
+-- Pipelined functions with collection types of packages, outside of FROM
+--
+CREATE TYPE pp_obj AS OBJECT (a NUMBER, b VARCHAR2(5));
+/
+CREATE TABLE pp_tab (x NUMBER, y VARCHAR2(5));
+INSERT INTO pp_tab VALUES (1, 'p'), (2, 'q');
+CREATE PACKAGE pp IS
+  TYPE rec IS RECORD (a NUMBER, b VARCHAR2(5));
+  TYPE nums IS TABLE OF NUMBER;
+  TYPE nums2 IS TABLE OF NUMBER;
+  TYPE strs IS TABLE OF VARCHAR2(3) NOT NULL;
+  TYPE few IS VARRAY(2) OF NUMBER;
+  TYPE recs IS TABLE OF rec;
+  TYPE objs IS TABLE OF pp_obj;
+  TYPE tabs IS TABLE OF pp_tab%ROWTYPE;
+  TYPE lists IS TABLE OF nums;
+  FUNCTION n(c NUMBER) RETURN nums PIPELINED;
+  FUNCTION s(v VARCHAR2) RETURN strs PIPELINED;
+  FUNCTION f(c NUMBER) RETURN few PIPELINED;
+  FUNCTION r(c NUMBER) RETURN recs PIPELINED;
+  FUNCTION o RETURN objs PIPELINED;
+  FUNCTION t RETURN tabs PIPELINED;
+  FUNCTION cnt(c nums) RETURN NUMBER;
+  FUNCTION cnt_r(c recs) RETURN VARCHAR2;
+  FUNCTION own RETURN VARCHAR2;
+END;
+/
+CREATE PACKAGE BODY pp IS
+  FUNCTION n(c NUMBER) RETURN nums PIPELINED IS BEGIN FOR i IN 1..c LOOP PIPE ROW(i * 1.5); END LOOP; END;
+  FUNCTION s(v VARCHAR2) RETURN strs PIPELINED IS BEGIN PIPE ROW('a'); PIPE ROW(v); END;
+  FUNCTION f(c NUMBER) RETURN few PIPELINED IS BEGIN FOR i IN 1..c LOOP PIPE ROW(i); END LOOP; END;
+  FUNCTION r(c NUMBER) RETURN recs PIPELINED IS
+    v rec;
+  BEGIN
+    FOR i IN 1..c LOOP v.a := i; v.b := 'r' || i; PIPE ROW(v); END LOOP;
+    IF c > 2 THEN PIPE ROW(NULL); END IF;
+  END;
+  FUNCTION o RETURN objs PIPELINED IS BEGIN PIPE ROW(pp_obj(1, 'x')); PIPE ROW(NULL); END;
+  FUNCTION t RETURN tabs PIPELINED IS BEGIN FOR i IN (SELECT * FROM pp_tab ORDER BY x) LOOP PIPE ROW(i); END LOOP; END;
+  FUNCTION cnt(c nums) RETURN NUMBER IS BEGIN RETURN c.COUNT; END;
+  FUNCTION cnt_r(c recs) RETURN VARCHAR2 IS BEGIN RETURN c.COUNT || c(1).b; END;
+  FUNCTION own RETURN VARCHAR2 IS
+    v nums;
+  BEGIN
+    v := n(3);
+    RETURN v.COUNT || ' ' || v(3) || ' ' || cnt(n(4)) || ' ' || cnt_r(r(2));
+  END;
+END;
+/
+SELECT pp.n(3) AS n, pp.n(0) AS none, pp.s('b') AS s, pp.f(2) AS f, pp.r(3) AS r, pp.o() AS o, pp.t() AS t FROM dual;
+      n      | none |   s   |   f   |                 r                 |       o        |         t         
+-------------+------+-------+-------+-----------------------------------+----------------+-------------------
+ {1.5,3,4.5} | {}   | {a,b} | {1,2} | {"(1,r1)","(2,r2)","(3,r3)",NULL} | {"(1,x)",NULL} | {"(1,p)","(2,q)"}
+(1 row)
+
+SELECT pp.cnt(pp.n(5)) AS c, pp.cnt_r(pp.r(2)) AS r, CARDINALITY(pp.n(4)) AS card, pp.own() AS own FROM dual;
+ c |  r  | card |     own     
+---+-----+------+-------------
+ 5 | 2r1 |    4 | 3 4.5 4 2r1
+(1 row)
+
+SELECT x, pp.n(x) AS n FROM pp_tab ORDER BY x;
+ x |    n    
+---+---------
+ 1 | {1.5}
+ 2 | {1.5,3}
+(2 rows)
+
+SELECT x FROM pp_tab WHERE pp.cnt(pp.n(x)) = 2;
+ x 
+---
+ 2
+(1 row)
+
+-- in FROM as before
+SELECT * FROM TABLE(pp.n(2));
+ column_value 
+--------------
+ 1.5
+ 3
+(2 rows)
+
+SELECT * FROM TABLE(pp.r(2));
+ a | b  
+---+----
+ 1 | r1
+ 2 | r2
+(2 rows)
+
+SELECT * FROM TABLE(CAST(pp.n(2) AS pp_obj));
+ERROR:  cannot cast the result of a pipelined function whose type is declared in a package
+LINE 1: SELECT * FROM TABLE(CAST(pp.n(2) AS pp_obj));
+                            ^
+HINT:  Use TABLE() without CAST.
+-- the constraints of the types
+SELECT pp.s('long') AS s FROM dual;
+ERROR:  value too long for type varchar2(3 byte)
+CONTEXT:  PL/iSQL function public.pp.s line 2 at PIPE ROW
+SELECT pp.s(NULL) AS s FROM dual;
+ERROR:  null value cannot be assigned to an element of collection type "strs", whose elements are NOT NULL
+CONTEXT:  PL/iSQL function public.pp.s line 2 at PIPE ROW
+SELECT pp.f(3) AS f FROM dual;
+ERROR:  the limit of the VARRAY type is 2 elements, but the value has 3
+CONTEXT:  PL/iSQL function public.pp.f while casting return value to function's return type
+-- in PL/iSQL
+DECLARE
+  a pp.nums := pp.n(2);
+  b pp.recs;
+  c pp.tabs;
+  d pp.objs;
+BEGIN
+  RAISE NOTICE '% %', a.COUNT, a(2);
+  b := pp.r(2);
+  RAISE NOTICE '% %', b.COUNT, b(2).b;
+  SELECT pp.r(1) INTO b FROM dual;
+  RAISE NOTICE '% %', b.COUNT, b(1).b;
+  c := pp.t();
+  RAISE NOTICE '% %', c.COUNT, c(2).y;
+  d := pp.o();
+  RAISE NOTICE '% %', d.COUNT, d(1).b;
+  RAISE NOTICE '%', pp.cnt(pp.n(6));
+END;
+/
+NOTICE:  2 3
+NOTICE:  2 r2
+NOTICE:  1 r1
+NOTICE:  2 q
+NOTICE:  2 x
+NOTICE:  6
+DECLARE a pp.nums2; BEGIN a := pp.n(2); END;
+/
+ERROR:  a value of collection type nums cannot be used as type nums2
+DETAIL:  Collection types are different even if their elements have the same type.
+CONTEXT:  PL/iSQL function inline_code_block line 1 at assignment
+-- functions of their own with the types
+CREATE FUNCTION pp_n(c NUMBER) RETURN pp.nums PIPELINED IS BEGIN FOR i IN 1..c LOOP PIPE ROW(i); END LOOP; END;
+/
+CREATE FUNCTION pp_r RETURN pp.recs PIPELINED IS v pp.rec; BEGIN v.a := 7; PIPE ROW(v); PIPE ROW(NULL); END;
+/
+CREATE FUNCTION pp_f(c NUMBER) RETURN pp.few PIPELINED IS BEGIN FOR i IN 1..c LOOP PIPE ROW(i); END LOOP; END;
+/
+SELECT pp_n(2) AS n, pp_r() AS r, pp_f(2) AS f, pp.cnt(pp_n(3)) AS c FROM dual;
+   n   |       r       |   f   | c 
+-------+---------------+-------+---
+ {1,2} | {"(7,)",NULL} | {1,2} | 3
+(1 row)
+
+SELECT * FROM TABLE(pp_n(2));
+ column_value 
+--------------
+ 1
+ 2
+(2 rows)
+
+SELECT * FROM TABLE(CAST(pp_n(2) AS pp_obj));
+ERROR:  cannot cast the result of a pipelined function whose type is declared in a package
+LINE 1: SELECT * FROM TABLE(CAST(pp_n(2) AS pp_obj));
+                            ^
+HINT:  Use TABLE() without CAST.
+SELECT pp_f(3) AS f FROM dual;
+ERROR:  the limit of the VARRAY type is 2 elements, but the value has 3
+CONTEXT:  PL/iSQL function pp_f(number) while casting return value to function's return type
+DECLARE
+  a pp.nums := pp_n(2);
+  b pp.recs;
+BEGIN
+  SELECT pp_r() INTO b FROM dual;
+  RAISE NOTICE '% % %', a.COUNT, b.COUNT, b(1).a;
+  b := pp_r();
+  RAISE NOTICE '% %', pp.cnt(pp_n(4)), b.COUNT;
+END;
+/
+NOTICE:  2 2 7
+NOTICE:  4 2
+DROP FUNCTION pp_r, pp_f;
+CREATE VIEW pp_view2 AS SELECT pp_n(2) AS n FROM dual;
+SELECT * FROM pp_view2;
+   n   
+-------
+ {1,2}
+(1 row)
+
+-- a package that is created again between two calls of a prepared statement
+CREATE VIEW pp_view AS SELECT pp.n(2) AS n FROM dual;
+SELECT * FROM pp_view;
+    n    
+---------
+ {1.5,3}
+(1 row)
+
+SELECT pp.n($1) AS n FROM dual \parse pp_stmt
+\bind_named pp_stmt 2 \g
+    n    
+---------
+ {1.5,3}
+(1 row)
+
+SELECT pp.r(1) AS r FROM dual \parse pp_stmt2
+\bind_named pp_stmt2 \g
+     r      
+------------
+ {"(1,r1)"}
+(1 row)
+
+CREATE OR REPLACE PACKAGE BODY pp IS
+  FUNCTION n(c NUMBER) RETURN nums PIPELINED IS BEGIN PIPE ROW(c * 100); END;
+  FUNCTION s(v VARCHAR2) RETURN strs PIPELINED IS BEGIN NULL; END;
+  FUNCTION f(c NUMBER) RETURN few PIPELINED IS BEGIN NULL; END;
+  FUNCTION r(c NUMBER) RETURN recs PIPELINED IS BEGIN NULL; END;
+  FUNCTION o RETURN objs PIPELINED IS BEGIN NULL; END;
+  FUNCTION t RETURN tabs PIPELINED IS BEGIN NULL; END;
+  FUNCTION cnt(c nums) RETURN NUMBER IS BEGIN RETURN 0; END;
+  FUNCTION cnt_r(c recs) RETURN VARCHAR2 IS BEGIN RETURN ''; END;
+  FUNCTION own RETURN VARCHAR2 IS BEGIN RETURN ''; END;
+END;
+/
+\bind_named pp_stmt 2 \g
+   n   
+-------
+ {200}
+(1 row)
+
+\bind_named pp_stmt2 \g
+ r  
+----
+ {}
+(1 row)
+
+SELECT * FROM pp_view;
+   n   
+-------
+ {200}
+(1 row)
+
+-- with another element type, as a function that isn't pipelined, and without it
+CREATE OR REPLACE PACKAGE pp IS TYPE nums IS TABLE OF VARCHAR2(9); FUNCTION n(c NUMBER) RETURN nums PIPELINED; END;
+/
+CREATE OR REPLACE PACKAGE BODY pp IS FUNCTION n(c NUMBER) RETURN nums PIPELINED IS BEGIN PIPE ROW('n' || c); END; END;
+/
+\bind_named pp_stmt 2 \g
+ERROR:  cached plan must not change result type
+\bind_named pp_stmt2 \g
+ERROR:  "r" doesn't exist in package "pp" at character 8
+SELECT * FROM pp_view;
+ERROR:  result type of function "n" has changed
+HINT:  Create the view or other object that calls the function again.
+SELECT pp.n(2) AS n FROM dual;
+  n   
+------
+ {n2}
+(1 row)
+
+SELECT * FROM pp_view2;
+   n   
+-------
+ {1,2}
+(1 row)
+
+SELECT pp_n(2) AS n FROM dual;
+   n   
+-------
+ {1,2}
+(1 row)
+
+CREATE OR REPLACE PACKAGE pp IS TYPE nums IS TABLE OF NUMBER; FUNCTION n(c NUMBER) RETURN nums; END;
+/
+CREATE OR REPLACE PACKAGE BODY pp IS FUNCTION n(c NUMBER) RETURN nums IS BEGIN RETURN nums(c, c); END; END;
+/
+\bind_named pp_stmt 2 \g
+   n   
+-------
+ {2,2}
+(1 row)
+
+SELECT * FROM pp_view;
+   n   
+-------
+ {2,2}
+(1 row)
+
+SELECT * FROM pp_view2;
+   n   
+-------
+ {1,2}
+(1 row)
+
+DROP PACKAGE pp;
+\bind_named pp_stmt 2 \g
+ERROR:  schema "pp" does not exist at character 8
+SELECT * FROM pp_view;
+ERROR:  ORA-04063: view "public.pp_view" has errors
+SELECT * FROM pp_view2;
+ERROR:  cross-database references are not implemented: public.pp.nums
+CREATE PACKAGE pp IS TYPE nums IS TABLE OF NUMBER; FUNCTION n(c NUMBER) RETURN nums PIPELINED; END;
+/
+CREATE PACKAGE BODY pp IS FUNCTION n(c NUMBER) RETURN nums PIPELINED IS BEGIN PIPE ROW(c); PIPE ROW(-c); END; END;
+/
+SELECT * FROM pp_view;
+   n    
+--------
+ {2,-2}
+(1 row)
+
+-- functions of packages are not parallel safe
+SET debug_parallel_query = on;
+SET parallel_setup_cost = 0;
+SET parallel_tuple_cost = 0;
+SET min_parallel_table_scan_size = 0;
+EXPLAIN (COSTS OFF) SELECT x, pp.n(x) AS n FROM pp_tab;
+     QUERY PLAN     
+--------------------
+ Seq Scan on pp_tab
+(1 row)
+
+SELECT x, pp.n(x) AS n FROM pp_tab ORDER BY x;
+ x |   n    
+---+--------
+ 1 | {1,-1}
+ 2 | {2,-2}
+(2 rows)
+
+SELECT SUM(CARDINALITY(pp.n(x))) AS s FROM pp_tab;
+ s 
+---
+ 4
+(1 row)
+
+RESET debug_parallel_query;
+RESET parallel_setup_cost;
+RESET parallel_tuple_cost;
+RESET min_parallel_table_scan_size;
+DROP VIEW pp_view, pp_view2;
+DROP FUNCTION pp_n;
+DROP PACKAGE pp;
+DROP TABLE pp_tab;
+DROP TYPE pp_obj;

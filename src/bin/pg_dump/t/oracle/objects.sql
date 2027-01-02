@@ -193,6 +193,7 @@ INSERT INTO pipe_tab VALUES (3, aa_pipe(3));
 CREATE VIEW pipe_view AS SELECT p.id, aa_pipe(p.id) AS l, CARDINALITY(pipes.people()) AS c, r.column_value AS v
   FROM pipe_tab p, TABLE(aa_pipe(CARDINALITY(aa_pipe(p.id)))) r;
 CREATE MATERIALIZED VIEW pipe_mv AS SELECT aa_pipe(2) AS l, pipes.people() AS p FROM dual;
+CREATE VIEW aa_pipe_v3 AS SELECT aa_pipe_small(2) AS s, CARDINALITY(pipes.f(3)) AS c, CARDINALITY(aa_pipe_pkg()) AS p FROM dual;
 CREATE VIEW aa_pipe_v AS SELECT COLUMN_VALUE AS v FROM TABLE(aa_pipe(3));
 CREATE VIEW aa_pipe_v2 AS SELECT a.id, b.name, c.* FROM TABLE(pipes.f(2)) a, TABLE(aa_pipe_pkg()) b, TABLE(pipes.people) c WHERE a.id = b.id;
 -- Conversions between collection types, and expressions that keep the type

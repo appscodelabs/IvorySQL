@@ -817,9 +817,9 @@ SELECT squares(3) FROM dual;
 
 SELECT * FROM TABLE(squares(CARDINALITY(squares(2))));
 </programlisting>
-   This needs a type made by <command>CREATE TYPE</command>; a function whose type
-   is declared in a package can only be called in <literal>FROM</literal>.  A
-   collection of all rows has to fit the limit of a varray type.  Unlike in
+   If the type is declared in a package, <acronym>SQL</acronym> sees the value as an
+   array of the elements.  A collection of all rows has to fit the limit of a varray
+   type.  Unlike in
    <productname>Oracle</productname>, <application>PL/iSQL</application> code can
    also assign the result to a variable.
   </para>

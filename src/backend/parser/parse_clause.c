@@ -543,7 +543,7 @@ transformPipelinedCast(ParseState *pstate, Node *expr)
 	rettype = PipelinedCollectionType(funcexpr->function_from,
 									  funcexpr->funcid,
 									  funcexpr->parent_func);
-	if (!OidIsValid(rettype))
+	if (get_typcollkind(rettype) == TYPCOLL_NONE)
 		ereport(ERROR,
 				(errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
 				 errmsg("cannot cast the result of a pipelined function whose type is declared in a package"),

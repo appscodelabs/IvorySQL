@@ -46,6 +46,91 @@ SELECT count(*) FROM dba_trigger_cols WHERE trigger_name = 'T1';
      5
 (1 row)
 
+-- other names for the rows, with characters that mean something in patterns and lists
+CREATE TABLE rn (a NUMBER, b NUMBER, größe NUMBER);
+INSERT INTO rn VALUES (1, 2, 3);
+CREATE TRIGGER rn1 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "a(" OLD AS "b)" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn2 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "a|b" OLD AS "a|c" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn3 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "(x)" OLD AS "(y)" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn4 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "a\" OLD AS "\1" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn5 BEFORE UPDATE OF a ON rn REFERENCING NEW AS größer OLD AS "Ältere" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn6 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "new, row" OLD AS "old, ""row""" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn7 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "New Row" OLD AS "it's -- old" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn8 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "n.new" OLD AS "(a+)+$" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn9 BEFORE UPDATE OF größe ON rn FOR EACH ROW DECLARE r rn%ROWTYPE; "x new.b" NUMBER; BEGIN r.a := 1; "x new.b" := :new . a; r.größe := :OLD.größe; END;
+/
+SELECT trigger_name, column_name, column_usage FROM all_trigger_cols WHERE table_name = 'RN' ORDER BY trigger_name, column_name COLLATE "C";
+ trigger_name | column_name | column_usage 
+--------------+-------------+--------------
+ RN1          | A           | NONE
+ RN2          | A           | NONE
+ RN3          | A           | NONE
+ RN4          | A           | NONE
+ RN5          | A           | NONE
+ RN6          | A           | NONE
+ RN7          | A           | NONE
+ RN8          | A           | NONE
+ RN9          | A           | NEW IN
+ RN9          | GRÖßE       | OLD IN
+(10 rows)
+
+SELECT trigger_name, referencing_names FROM all_triggers WHERE table_name = 'RN' OR trigger_name = 'T2' ORDER BY trigger_name;
+ trigger_name |                  referencing_names                  
+--------------+-----------------------------------------------------
+ RN1          | REFERENCING NEW AS "A(" OLD AS "B)"
+ RN2          | REFERENCING NEW AS "A|B" OLD AS "A|C"
+ RN3          | REFERENCING NEW AS "(X)" OLD AS "(Y)"
+ RN4          | REFERENCING NEW AS "A\" OLD AS "\1"
+ RN5          | REFERENCING NEW AS GRÖßER OLD AS "Ältere"
+ RN6          | REFERENCING NEW AS "NEW, ROW" OLD AS "OLD, ""ROW"""
+ RN7          | REFERENCING NEW AS "New Row" OLD AS "IT'S -- OLD"
+ RN8          | REFERENCING NEW AS "N.NEW" OLD AS "(A+)+$"
+ RN9          | REFERENCING NEW AS NEW OLD AS OLD
+ T2           | REFERENCING NEW AS N OLD AS O
+(10 rows)
+
+UPDATE rn SET a = 1;
+-- the time doesn't grow faster than the source
+SET statement_timeout = '20s';
+SELECT count(*) AS n FROM generate_series(1, 7) i, LATERAL sys._ora_trigger_columns(
+  repeat((ARRAY['/*', '"', 'into a,', 'a.', 'a ', '''"', 'new.a'||chr(9)])[i], 20000), ARRAY['NEW', 'OLD']);
+ n 
+---
+ 1
+(1 row)
+
+RESET statement_timeout;
+-- sources with such names
+SELECT n.source, c.* FROM (VALUES (1, ':"a(".a := :"b)".b', ARRAY['A(', 'B)']), (2, ':"a|b".a := :"a|c".b + :a.b', ARRAY['A|B', 'A|C']),
+    (3, ':"a\".a := :"\1".b', ARRAY['A\', '\1']), (4, ':größer.a := :"Ältere".größe', ARRAY['GRÖßER', 'Ältere']),
+    (5, 'SELECT :"it''s -- old".b, 1 INTO :"new, row" . a, n FROM dual', ARRAY['NEW, ROW', 'IT''S -- OLD']),
+    (6, '"x new.b" := '':new.c'' || pkg.new.d -- :new.e
+      || /* :new.f * / */ :new.g', ARRAY['NEW', 'OLD'])) n (source, text, names), sys._ora_trigger_columns(n.text, n.names) c
+  ORDER BY n.source, c.column_name COLLATE "C";
+ source | column_name |  usage  
+--------+-------------+---------
+      1 | A           | NEW OUT
+      1 | B           | OLD IN
+      2 | A           | NEW OUT
+      2 | B           | OLD IN
+      3 | A           | NEW OUT
+      3 | B           | OLD IN
+      4 | A           | NEW OUT
+      4 | GRÖßE       | OLD IN
+      5 | A           | NEW OUT
+      5 | B           | OLD IN
+      6 | G           | NEW IN
+(11 rows)
+
+DROP TABLE rn;
 -- these are empty
 SELECT * FROM all_java_classes;
  owner | name | major | minor | kind | accessibility | is_inner | is_abstract | is_final | is_debug | source | super | outer 

@@ -25,6 +25,43 @@ SELECT trigger_owner = table_owner AS same_owner, trigger_name, table_name, colu
   WHERE table_name = 'T' AND trigger_name IN ('T1', 'T2', 'T3') ORDER BY trigger_name, column_name COLLATE "C";
 SELECT count(*) FROM user_trigger_cols WHERE trigger_name = 'T1';
 SELECT count(*) FROM dba_trigger_cols WHERE trigger_name = 'T1';
+-- other names for the rows, with characters that mean something in patterns and lists
+CREATE TABLE rn (a NUMBER, b NUMBER, größe NUMBER);
+INSERT INTO rn VALUES (1, 2, 3);
+CREATE TRIGGER rn1 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "a(" OLD AS "b)" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn2 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "a|b" OLD AS "a|c" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn3 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "(x)" OLD AS "(y)" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn4 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "a\" OLD AS "\1" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn5 BEFORE UPDATE OF a ON rn REFERENCING NEW AS größer OLD AS "Ältere" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn6 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "new, row" OLD AS "old, ""row""" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn7 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "New Row" OLD AS "it's -- old" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn8 BEFORE UPDATE OF a ON rn REFERENCING NEW AS "n.new" OLD AS "(a+)+$" FOR EACH ROW BEGIN NULL; END;
+/
+CREATE TRIGGER rn9 BEFORE UPDATE OF größe ON rn FOR EACH ROW DECLARE r rn%ROWTYPE; "x new.b" NUMBER; BEGIN r.a := 1; "x new.b" := :new . a; r.größe := :OLD.größe; END;
+/
+SELECT trigger_name, column_name, column_usage FROM all_trigger_cols WHERE table_name = 'RN' ORDER BY trigger_name, column_name COLLATE "C";
+SELECT trigger_name, referencing_names FROM all_triggers WHERE table_name = 'RN' OR trigger_name = 'T2' ORDER BY trigger_name;
+UPDATE rn SET a = 1;
+-- the time doesn't grow faster than the source
+SET statement_timeout = '20s';
+SELECT count(*) AS n FROM generate_series(1, 7) i, LATERAL sys._ora_trigger_columns(
+  repeat((ARRAY['/*', '"', 'into a,', 'a.', 'a ', '''"', 'new.a'||chr(9)])[i], 20000), ARRAY['NEW', 'OLD']);
+RESET statement_timeout;
+-- sources with such names
+SELECT n.source, c.* FROM (VALUES (1, ':"a(".a := :"b)".b', ARRAY['A(', 'B)']), (2, ':"a|b".a := :"a|c".b + :a.b', ARRAY['A|B', 'A|C']),
+    (3, ':"a\".a := :"\1".b', ARRAY['A\', '\1']), (4, ':größer.a := :"Ältere".größe', ARRAY['GRÖßER', 'Ältere']),
+    (5, 'SELECT :"it''s -- old".b, 1 INTO :"new, row" . a, n FROM dual', ARRAY['NEW, ROW', 'IT''S -- OLD']),
+    (6, '"x new.b" := '':new.c'' || pkg.new.d -- :new.e
+      || /* :new.f * / */ :new.g', ARRAY['NEW', 'OLD'])) n (source, text, names), sys._ora_trigger_columns(n.text, n.names) c
+  ORDER BY n.source, c.column_name COLLATE "C";
+DROP TABLE rn;
 -- these are empty
 SELECT * FROM all_java_classes;
 SELECT * FROM all_xml_schemas;

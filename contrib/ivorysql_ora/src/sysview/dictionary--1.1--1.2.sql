@@ -873,6 +873,23 @@ FROM (SELECT t.oid, false AS system, p.oid AS funcid, p.prosrc, pg_catalog.pg_ge
 	FROM pg_catalog.pg_system_trigger t
 	JOIN pg_catalog.pg_proc p ON p.oid = t.stgfoid) d;
 
+/*
+ * The names of the new and the old row in the body of a trigger, as the other
+ * views show names.  The function has them in probin, as identifiers.
+ */
+CREATE FUNCTION sys._ora_trigger_row_names(names pg_catalog.text) RETURNS pg_catalog.text[]
+LANGUAGE sql STABLE STRICT PARALLEL SAFE
+RETURN (SELECT pg_catalog.array_agg(sys._ora_name(COALESCE(pg_catalog.replace(m.part[1], '""', '"'),
+		m.part[2])::pg_catalog.name)::pg_catalog.text ORDER BY m.ord)
+	FROM pg_catalog.regexp_matches($1, '"((?:[^"]|"")+)"|([^", ]+)', 'g') WITH ORDINALITY m(part, ord));
+
+/* A name as the views show it, in double quotes if it needs them */
+CREATE FUNCTION sys._ora_quoted(pg_catalog.text) RETURNS pg_catalog.text
+LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+RETURN CASE WHEN $1 OPERATOR(pg_catalog.=) pg_catalog.upper($1)
+		AND $1 OPERATOR(pg_catalog.~) '^[^\x01-\x40\x5b-\x60\x7b-\x7f][^\x01-\x22\x25-\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]*$' THEN $1
+	ELSE pg_catalog.concat('"', pg_catalog.replace($1, '"', '""'), '"') END;
+
 SELECT sys._ora_create_dictionary_views('triggers', 'Triggers %s',
 $c$
 owner             varchar2(128) CASE WHEN d.system THEN sys._ora_owner(s.stgowner, s.stgnamespace) ELSE sys._ora_owner(c.relowner, c.relnamespace) END
@@ -890,8 +907,8 @@ base_object_type  varchar2(18)  CASE WHEN s.stgschema = 0 THEN 'DATABASE' WHEN d
 table_name        varchar2(128) sys._ora_name(c.relname)
 column_name       varchar2(4000) NULL
 referencing_names varchar2(422) CASE WHEN d.inline AND NOT d.system THEN 'REFERENCING NEW AS '
-	|| pg_catalog.upper(pg_catalog.split_part(p.probin, ', ', 1)) || ' OLD AS '
-	|| pg_catalog.upper(pg_catalog.split_part(p.probin, ', ', 2)) ELSE 'REFERENCING NEW AS NEW OLD AS OLD' END
+	|| sys._ora_quoted((sys._ora_trigger_row_names(p.probin))[1]) || ' OLD AS '
+	|| sys._ora_quoted((sys._ora_trigger_row_names(p.probin))[2]) ELSE 'REFERENCING NEW AS NEW OLD AS OLD' END
 when_clause       varchar2(4000) CASE WHEN t.tgqual IS NOT NULL OR s.stgqual IS NOT NULL
 	THEN (pg_catalog.regexp_match(d.header, ' WHEN \((.*)\)\s*$'))[1] END
 status            varchar2(8)   CASE WHEN t.tgenabled = 'D' OR NOT s.stgenabled OR (d.system AND NOT sys._ora_system_trigger_is_active(d.oid))
@@ -936,37 +953,46 @@ WHERE sys._ora_shows_schema(c.relnamespace)$s$, '{trigger_owner}');
 /*
  * The columns that the source of a trigger uses, with USAGE as in
  * ALL_TRIGGER_COLS.  This only reads the text: a column gets a value if it
- * stands before := or in an INTO clause.
+ * stands before := or in an INTO clause.  The names of the rows are as
+ * sys._ora_trigger_row_names() returns them.
+ *
+ * The names and the source are text of any user.  So the patterns here are
+ * constants, which split the source into names, and everything else compares
+ * strings.  They must not look through the rest of the source again and again if
+ * something isn't complete, such as a comment.  In them, every character beyond
+ * ASCII is a letter, whatever the locale of the database is.
  */
-CREATE FUNCTION sys._ora_trigger_columns(source pg_catalog.text, new_name pg_catalog.text, old_name pg_catalog.text)
+CREATE FUNCTION sys._ora_trigger_columns(source pg_catalog.text, row_names pg_catalog.text[])
 RETURNS TABLE (column_name pg_catalog.text, usage pg_catalog.text)
-LANGUAGE sql IMMUTABLE PARALLEL SAFE
+LANGUAGE sql STABLE PARALLEL SAFE
 SET search_path TO pg_catalog
 AS $$
 	WITH code(t) AS (
-		/* without comments and strings */
-		SELECT pg_catalog.regexp_replace($1, '--[^\n]*|/\*([^*]|\*+[^*/])*\*+/|''[^'']*''', ' ', 'g')),
-	lists(t) AS (
-		SELECT m[1] FROM code, pg_catalog.regexp_matches(t,
-			'\minto\M\s*((?::?[[:alpha:]"][[:alnum:]_$#."]*\s*,\s*)*:?[[:alpha:]"][[:alnum:]_$#."]*)', 'gi') m),
-	refs(tuple, name, is_out) AS (
-		SELECT pg_catalog.lower(m[1]), m[2], m[3] IS NOT NULL
-		FROM code, pg_catalog.regexp_matches(pg_catalog.regexp_replace(t,
-				'\minto\M\s*((?::?[[:alpha:]"][[:alnum:]_$#."]*\s*,\s*)*:?[[:alpha:]"][[:alnum:]_$#."]*)', ' ', 'gi'),
-			'(?:^|[^[:alnum:]_$#."])(' || $2 || '|' || $3 || ')\s*\.\s*("[^"]+"|[[:alpha:]][[:alnum:]_$#]*)(?:\s*(:=))?', 'gi') m
+		/* without comments and strings, but not if they are in a quoted name */
+		SELECT pg_catalog.regexp_replace($1,
+			'("[^"]*")|--[^\n]*|/\*(?:[^*]|\*+[^*/])*(?:\*+/|\**$)|''[^'']*''', '\1 ', 'g')),
+	words(list, name, attributes, is_out) AS (
+		/* a list after INTO, or a name with those after the dots, and := */
+		SELECT m[1], m[2], m[3], m[4] IS NOT NULL
+		FROM code, pg_catalog.regexp_matches(t,
+			'\minto\M\s*(:?(?:"[^"]+"|[^\x01-\x40\x5b-\x60\x7b-\x7f][^\x01-\x22\x25-\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]*)(?:\s*\.\s*(?:"[^"]+"|[^\x01-\x40\x5b-\x60\x7b-\x7f][^\x01-\x22\x25-\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]*))*(?:\s*,\s*:?(?:"[^"]+"|[^\x01-\x40\x5b-\x60\x7b-\x7f][^\x01-\x22\x25-\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]*)(?:\s*\.\s*(?:"[^"]+"|[^\x01-\x40\x5b-\x60\x7b-\x7f][^\x01-\x22\x25-\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]*))*)*)|((?:"[^"]+"|[^\x01-\x40\x5b-\x60\x7b-\x7f][^\x01-\x22\x25-\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]*))((?:\s*\.\s*(?:"[^"]+"|[^\x01-\x40\x5b-\x60\x7b-\x7f][^\x01-\x22\x25-\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]*))*)(\s*:=)?', 'gi') m),
+	refs(name, attributes, is_out) AS (
+		SELECT name, attributes, is_out FROM words WHERE pg_catalog.length(attributes) > 0
 		UNION ALL
-		SELECT 'new', m[1], true
-		FROM lists, pg_catalog.regexp_matches(t, '(?:^|[^[:alnum:]_$#."])' || $2 || '\.("[^"]+"|[[:alpha:]][[:alnum:]_$#]*)', 'gi') m),
+		SELECT m[1], m[2], true FROM words, pg_catalog.regexp_matches(list,
+			'((?:"[^"]+"|[^\x01-\x40\x5b-\x60\x7b-\x7f][^\x01-\x22\x25-\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]*))((?:\s*\.\s*(?:"[^"]+"|[^\x01-\x40\x5b-\x60\x7b-\x7f][^\x01-\x22\x25-\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]*))*)', 'gi') m
+		WHERE pg_catalog.length(m[2]) > 0),
 	named(tuple, name, is_out) AS (
-		SELECT CASE WHEN tuple = pg_catalog.lower($3) AND tuple <> pg_catalog.lower($2) THEN 'OLD' ELSE 'NEW' END,
-			sys._ora_identifier(name), is_out
+		SELECT CASE sys._ora_identifier(name) WHEN $2[1] THEN 'NEW' WHEN $2[2] THEN 'OLD' END,
+			sys._ora_identifier(pg_catalog.substring(attributes,
+				'^\s*\.\s*((?:"[^"]+"|[^\x01-\x40\x5b-\x60\x7b-\x7f][^\x01-\x22\x25-\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]*))')), is_out
 		FROM refs)
 	SELECT name, pg_catalog.concat_ws(' ',
 		CASE WHEN pg_catalog.bool_or(tuple = 'NEW') THEN pg_catalog.concat_ws(' ', 'NEW',
 			CASE WHEN pg_catalog.bool_or(tuple = 'NEW' AND NOT is_out) THEN 'IN' END,
 			CASE WHEN pg_catalog.bool_or(tuple = 'NEW' AND is_out) THEN 'OUT' END) END,
 		CASE WHEN pg_catalog.bool_or(tuple = 'OLD') THEN 'OLD IN' END)
-	FROM named GROUP BY name
+	FROM named WHERE tuple IS NOT NULL GROUP BY name
 $$;
 
 SELECT sys._ora_create_dictionary_views('trigger_cols', 'Columns used by triggers %s',
@@ -986,8 +1012,7 @@ JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
 JOIN pg_catalog.pg_proc p ON p.oid = d.funcid
 JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
 LEFT JOIN LATERAL sys._ora_trigger_columns(p.prosrc,
-	CASE WHEN d.inline THEN pg_catalog.split_part(p.probin, ', ', 1) ELSE 'new' END,
-	CASE WHEN d.inline THEN pg_catalog.split_part(p.probin, ', ', 2) ELSE 'old' END) u
+	CASE WHEN d.inline THEN sys._ora_trigger_row_names(p.probin) ELSE '{NEW,OLD}' END) u
 	ON u.column_name = sys._ora_name(a.attname)::pg_catalog.text
 WHERE sys._ora_shows_schema(c.relnamespace)
 	AND (u.usage IS NOT NULL OR a.attnum = ANY (t.tgattr::pg_catalog.int2[]))$s$, '{}');

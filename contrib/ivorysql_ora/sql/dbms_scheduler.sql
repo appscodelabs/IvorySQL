@@ -805,8 +805,88 @@ SELECT job_owner, job_name, status FROM sys.scheduler_job_run_details
 
 -- cleanup
 RESET SESSION AUTHORIZATION;
+
+--
+-- jobs belong to a user, not to a name
+--
+SET client_min_messages = error;
+BEGIN
+  dbms_scheduler.create_program('sched_regress_u1.owned_prog', 'PLSQL_BLOCK', 'BEGIN NULL; END;', 0, TRUE);
+  dbms_scheduler.create_schedule('sched_regress_u1.owned_sched', NULL, 'FREQ=YEARLY');
+  dbms_scheduler.create_job(job_name => 'sched_regress_u1.owned_job', program_name => 'sched_regress_u1.owned_prog',
+    schedule_name => 'sched_regress_u1.owned_sched', enabled => TRUE);
+  dbms_scheduler.create_job(job_name => 'sched_regress_u2.user_of_u1', program_name => 'sched_regress_u1.owned_prog',
+    schedule_name => 'sched_regress_u1.owned_sched', enabled => TRUE);
+  dbms_scheduler.run_job('sched_regress_u1.owned_job');
+END;
+/
+RESET client_min_messages;
+-- they follow a user who is renamed
+ALTER USER sched_regress_u1 RENAME TO sched_regress_new;
+ALTER SCHEMA sched_regress_u1 RENAME TO sched_regress_new;
+CREATE USER sched_regress_u1;
+SELECT owner, job_name, program_owner, schedule_owner, enabled FROM dba_scheduler_jobs WHERE program_name = 'OWNED_PROG' ORDER BY owner;
+SET SESSION AUTHORIZATION sched_regress_u1;
+SELECT (SELECT count(*) FROM user_scheduler_jobs) AS jobs, (SELECT count(*) FROM user_scheduler_programs) AS programs,
+  (SELECT count(*) FROM user_scheduler_schedules) AS schedules, (SELECT count(*) FROM user_scheduler_job_run_details) AS runs FROM dual;
+SET SESSION AUTHORIZATION sched_regress_new;
+SELECT (SELECT count(*) FROM user_scheduler_jobs) AS jobs, (SELECT count(*) FROM user_scheduler_programs) AS programs,
+  (SELECT count(*) FROM user_scheduler_schedules) AS schedules, (SELECT count(*) FROM user_scheduler_job_run_details) AS runs FROM dual;
+BEGIN dbms_scheduler.run_job('owned_job'); END;
+/
+SET SESSION AUTHORIZATION regress_dbms_scheduler;
+-- the user can't be dropped without them
+DROP USER sched_regress_new;
+DROP ROLE sched_regress_new;
+START TRANSACTION;
+REASSIGN OWNED BY sched_regress_new TO sched_regress_u1;
+ROLLBACK;
+SET SESSION AUTHORIZATION sched_regress_u2;
+DROP OWNED BY sched_regress_new;
+SELECT sys._ora_scheduler_drop_owned((SELECT oid FROM pg_roles WHERE rolname = 'sched_regress_new'));
+SET SESSION AUTHORIZATION regress_dbms_scheduler;
+-- CASCADE drops them, unless a job of somebody else needs them
+DROP USER sched_regress_new CASCADE;
+BEGIN dbms_scheduler.drop_job('sched_regress_u2.user_of_u1'); END;
+/
+DROP USER sched_regress_new CASCADE;
+SELECT count(*) FROM dba_scheduler_jobs WHERE program_name = 'OWNED_PROG';
+SELECT count(*) FROM dba_scheduler_programs WHERE program_name = 'OWNED_PROG';
+SELECT count(*) FROM dba_scheduler_job_run_details WHERE job_name = 'OWNED_JOB';
+-- without jobs, a user can be dropped as before
+RESET SESSION AUTHORIZATION;
 DROP USER sched_regress_u1;
 DROP USER sched_regress_u2;
+-- changes that are rolled back, and DROP OWNED
+CREATE USER sched_regress_u1;
+START TRANSACTION;
+BEGIN dbms_scheduler.create_schedule('sched_regress_u1.s', NULL, 'FREQ=YEARLY'); END;
+/
+ROLLBACK;
+DROP USER sched_regress_u1;
+CREATE USER sched_regress_u1;
+BEGIN dbms_scheduler.create_schedule('sched_regress_u1.s', NULL, 'FREQ=YEARLY'); END;
+/
+DROP ROLE sched_regress_u1;
+DROP OWNED BY sched_regress_u1 CASCADE;
+DROP ROLE sched_regress_u1;
+-- somebody who may create users can drop them with their jobs
+CREATE ROLE sched_regress_admin CREATEROLE;
+DO $$ BEGIN EXECUTE 'GRANT CREATE ON DATABASE ' || quote_ident(current_database()) || ' TO sched_regress_admin'; END $$;
+/
+SET SESSION AUTHORIZATION sched_regress_admin;
+CREATE USER sched_regress_u3;
+SET SESSION AUTHORIZATION sched_regress_u3;
+BEGIN dbms_scheduler.create_schedule('s', NULL, 'FREQ=YEARLY'); END;
+/
+SET SESSION AUTHORIZATION sched_regress_admin;
+DROP USER sched_regress_u3;
+DROP USER sched_regress_u3 CASCADE;
+RESET SESSION AUTHORIZATION;
+SELECT count(*) FROM dba_scheduler_schedules WHERE schedule_name = 'S';
+DO $$ BEGIN EXECUTE 'REVOKE CREATE ON DATABASE ' || quote_ident(current_database()) || ' FROM sched_regress_admin'; END $$;
+/
+DROP ROLE sched_regress_admin;
 DROP TABLE sched_reg_t;
 DROP PROCEDURE sched_reg_proc;
 -- load bearing: the PURGE_LOG tests deliberately leave an 'r' row behind, and

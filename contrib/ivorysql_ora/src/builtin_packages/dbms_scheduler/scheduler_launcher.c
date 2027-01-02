@@ -67,6 +67,7 @@
 
 #include "access/xact.h"
 #include "catalog/pg_extension.h"
+#include "catalog/pg_type.h"
 #include "commands/extension.h"
 #include "executor/spi.h"
 #include "miscadmin.h"
@@ -83,6 +84,7 @@
 #include "utils/memutils.h"
 #include "utils/resowner.h"
 #include "utils/snapmgr.h"
+#include "utils/syscache.h"
 #include "utils/timestamp.h"
 #include "utils/varlena.h"
 
@@ -915,6 +917,7 @@ scheduler_purge_expired(bool *drained)
 typedef struct SchedDueRow
 {
 	int64		job_id;
+	Oid			owner;
 	char	   *job_owner;
 	char	   *job_name;
 	TimestampTz req_start;
@@ -932,17 +935,15 @@ typedef struct SchedDueRow
  * it.
  */
 static void
-sched_disable_broken_job(const char *job_owner, const char *job_name)
+sched_disable_broken_job(int64 job_id)
 {
-	Oid			argtypes[2] = {TEXTOID, TEXTOID};
-	Datum		values[2];
+	Oid			argtypes[1] = {INT8OID};
+	Datum		values[1] = {Int64GetDatum(job_id)};
 
-	values[0] = CStringGetTextDatum(job_owner);
-	values[1] = CStringGetTextDatum(job_name);
 	sched_meta_dml("UPDATE sys.scheduler_jobs SET enabled = false,"
 				   " state = 'DISABLED', next_run_date = NULL"
-				   " WHERE job_owner = $1 AND job_name = $2",
-				   2, argtypes, values, NULL);
+				   " WHERE job_id = $1",
+				   1, argtypes, values, NULL);
 }
 
 /*
@@ -973,13 +974,13 @@ sched_claim_one_job(SchedDueRow *row, MemoryContext caller_ctx, List **due)
 			has_next = false;
 	}
 
-	roloid = get_role_oid(row->job_owner, true);
-	if (!OidIsValid(roloid))
+	roloid = row->owner;
+	if (!SearchSysCacheExists1(AUTHOID, ObjectIdGetDatum(roloid)))
 	{
 		ereport(LOG,
 				(errmsg("disabling scheduler job \"%s\".\"%s\": owner role does not exist",
 						row->job_owner, row->job_name)));
-		sched_disable_broken_job(row->job_owner, row->job_name);
+		sched_disable_broken_job(row->job_id);
 		return;
 	}
 
@@ -1014,14 +1015,14 @@ sched_claim_one_job(SchedDueRow *row, MemoryContext caller_ctx, List **due)
 
 	/* create the running-log row */
 	{
-		Oid			at4[4] = {TEXTOID, TEXTOID, INT8OID, TIMESTAMPTZOID};
+		Oid			at4[4] = {REGROLEOID, TEXTOID, INT8OID, TIMESTAMPTZOID};
 		Datum		v4[4];
 		bool		isnull;
 		int64		log_id;
 		SchedDueJob *job;
 		MemoryContext oldcxt;
 
-		v4[0] = CStringGetTextDatum(row->job_owner);
+		v4[0] = ObjectIdGetDatum(roloid);
 		v4[1] = CStringGetTextDatum(row->job_name);
 		v4[2] = Int64GetDatum(row->job_id);
 		v4[3] = TimestampTzGetDatum(row->req_start);
@@ -1104,10 +1105,14 @@ scheduler_claim_due_jobs(int limit, TimestampTz *next_due)
 		HeapTuple	tup = SPI_tuptable->vals[i];
 		TupleDesc	desc = SPI_tuptable->tupdesc;
 		bool		isnull;
-		char	   *owner = SPI_getvalue(tup, desc, 2);
+		char	   *owner;
 		char	   *name = SPI_getvalue(tup, desc, 3);
 		char	   *interval = SPI_getvalue(tup, desc, 6);
 
+		rows[i].owner = DatumGetObjectId(SPI_getbinval(tup, desc, 2, &isnull));
+		owner = GetUserNameFromId(rows[i].owner, true);
+		if (owner == NULL)
+			owner = psprintf("%u", rows[i].owner);
 		rows[i].job_id = DatumGetInt64(SPI_getbinval(tup, desc, 1, &isnull));
 		rows[i].req_start = sched_get_moment(tup, desc, 4, &isnull);
 		rows[i].start_date = sched_get_moment(tup, desc, 5, &rows[i].start_isnull);
@@ -1171,7 +1176,7 @@ scheduler_claim_due_jobs(int limit, TimestampTz *next_due)
 							rows[i].job_owner, rows[i].job_name),
 					 errdetail_internal("%s", edata->message)));
 			FreeErrorData(edata);
-			sched_disable_broken_job(rows[i].job_owner, rows[i].job_name);
+			sched_disable_broken_job(rows[i].job_id);
 		}
 		PG_END_TRY();
 	}

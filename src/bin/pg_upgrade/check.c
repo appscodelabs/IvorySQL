@@ -34,6 +34,7 @@ static void check_for_tables_with_oids(ClusterInfo *cluster);
 static void check_for_not_null_inheritance(ClusterInfo *cluster);
 static void check_for_gist_inet_ops(ClusterInfo *cluster);
 static void check_for_functions_in_expressions(ClusterInfo *cluster);
+static void check_for_jobs_without_owner(ClusterInfo *cluster);
 static void check_for_pg_role_prefix(ClusterInfo *cluster);
 static void check_for_new_tablespace_dir(void);
 static void check_for_user_defined_encoding_conversions(ClusterInfo *cluster);
@@ -761,6 +762,10 @@ check_and_dump_old_cluster(void)
 
 	/* Virtual columns and row filters don't take package functions anymore. */
 	check_for_functions_in_expressions(&old_cluster);
+
+	/* DROP ROLE looks at the jobs of DBMS_SCHEDULER now. */
+	if (old_cluster.controldata.database_mode_is_oracle)
+		check_for_jobs_without_owner(&old_cluster);
 
 	/* B-tree indexes on character don't use deduplication anymore. */
 	if (user_opts.check)
@@ -1795,6 +1800,80 @@ process_user_defined_postfix_ops(DbInfo *dbinfo, PGresult *res, void *arg)
 				PQgetvalue(res, rowno, i_oprname),
 				PQgetvalue(res, rowno, i_typnsp),
 				PQgetvalue(res, rowno, i_typname));
+}
+
+/*
+ * check_for_jobs_without_owner()
+ *
+ * In older versions, users could be dropped although they had jobs of Oracle's
+ * DBMS_SCHEDULER.  These can't run, and pg_dump leaves them out, so say that.
+ */
+static void
+check_for_jobs_without_owner(ClusterInfo *cluster)
+{
+	FILE	   *script = NULL;
+	char		output_path[MAXPGPATH];
+
+	prep_status("Checking for jobs whose owner was dropped");
+	snprintf(output_path, sizeof(output_path), "%s/%s",
+			 log_opts.basedir, "jobs_without_owner.txt");
+
+	for (int dbnum = 0; dbnum < cluster->dbarr.ndbs; dbnum++)
+	{
+		DbInfo	   *active_db = &cluster->dbarr.dbs[dbnum];
+		PGconn	   *conn = connectToServer(cluster, active_db->db_name);
+		PGresult   *res;
+		bool		by_name;
+		bool		db_used = false;
+
+		/* newer versions have the OIDs of the owners */
+		res = executeQueryOrDie(conn,
+								"SELECT 1 FROM pg_catalog.pg_attribute a "
+								"JOIN pg_catalog.pg_class c ON c.oid = a.attrelid "
+								"JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+								"WHERE n.nspname = 'sys' AND c.relname = 'scheduler_jobs' "
+								"AND a.attname = 'job_owner' "
+								"AND a.atttypid = 'pg_catalog.name'::pg_catalog.regtype");
+		by_name = PQntuples(res) > 0;
+		PQclear(res);
+
+		if (by_name)
+		{
+			res = executeQueryOrDie(conn,
+									"SELECT o.kind, o.owner, o.name FROM ("
+									"SELECT 'job' AS kind, job_owner AS owner, job_name AS name FROM sys.scheduler_jobs "
+									"UNION ALL SELECT 'program', program_owner, program_name FROM sys.scheduler_programs "
+									"UNION ALL SELECT 'schedule', schedule_owner, schedule_name FROM sys.scheduler_schedules) o "
+									"WHERE NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles r WHERE r.rolname = o.owner) "
+									"ORDER BY 1, 2, 3");
+			for (int rowno = 0; rowno < PQntuples(res); rowno++)
+			{
+				if (script == NULL && (script = fopen_priv(output_path, "w")) == NULL)
+					pg_fatal("could not open file \"%s\": %m", output_path);
+				if (!db_used)
+				{
+					fprintf(script, "In database: %s\n", active_db->db_name);
+					db_used = true;
+				}
+				fprintf(script, "  %s %s.%s\n", PQgetvalue(res, rowno, 0),
+						PQgetvalue(res, rowno, 1), PQgetvalue(res, rowno, 2));
+			}
+			PQclear(res);
+		}
+		PQfinish(conn);
+	}
+
+	if (script)
+	{
+		fclose(script);
+		report_status(PG_WARNING, "warning");
+		pg_log(PG_WARNING, "Your installation contains jobs, programs or schedules of DBMS_SCHEDULER whose\n"
+			   "owner was dropped.  They can't run and will not be in the new cluster.  If you\n"
+			   "need them, create the user again before the upgrade.  A list is in the file:\n"
+			   "    %s", output_path);
+	}
+	else
+		check_ok();
 }
 
 /*

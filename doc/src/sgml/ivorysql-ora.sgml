@@ -3353,7 +3353,43 @@ SYS_CONTEXT(<replaceable>namespace</replaceable>, <replaceable>attribute</replac
   <para>
    <application>pg_upgrade</application> starts both servers with the scheduler off, so
    that no job runs during the upgrade.  It doesn't change the configuration
-   files.  Jobs whose owner was dropped are taken over as they are.
+   files.
+  </para>
+
+  <para>
+   In older versions, a user who had jobs could be dropped.  Such jobs could not run
+   anymore, and <application>pg_dump</application> and
+   <application>pg_upgrade</application> leave them out with a warning.  The latter
+   also writes a list of them, with <option>--check</option> as well, so the user can
+   be created again before the upgrade.
+  </para>
+ </sect2>
+
+ <sect2 id="ivorysql-ora-scheduler-owner">
+  <title>Users Who Have Jobs of <literal>DBMS_SCHEDULER</literal></title>
+
+  <para>
+   As in <productname>Oracle</productname>, <command>DROP USER</command> without
+   <literal>CASCADE</literal> is an error if the user has jobs, programs or schedules,
+   and <literal>CASCADE</literal> drops them, and the log of the runs as well.  It
+   is an error if a job of another user needs one of the programs or schedules, or
+   while a job of the user is running.  The log of the runs is kept after
+   <command>DROP ROLE</command>, but isn't included in dumps then.
+   <command>DROP ROLE</command> is always an error then.  <command>DROP
+   OWNED</command> drops them like other objects, while <command>REASSIGN
+   OWNED</command> doesn't change them, since a job would run with the rights of the
+   new owner then.
+  </para>
+
+  <para>
+   These commands only change the current database.  If the user has any of these
+   objects in another one, the user can't be dropped, and the error names that
+   database.  Connect to it and use <command>DROP OWNED</command> first.
+  </para>
+
+  <para>
+   If a user is renamed, the jobs, programs and schedules stay with that user in all
+   databases.
   </para>
  </sect2>
 

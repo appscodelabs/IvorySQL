@@ -73,6 +73,10 @@ typedef enum DependencyType
  * storage don't need this: they are protected by the existence of a physical
  * file in the tablespace.)
  *
+ * (f) a SHARED_DEPENDENCY_SCHEDULER entry means that the referenced object is
+ * a role that has jobs, programs or schedules of Oracle's DBMS_SCHEDULER in the
+ * database.  The dependent object is the table with the jobs.
+ *
  * SHARED_DEPENDENCY_INVALID is a value used as a parameter in internal
  * routines, and is not valid in the catalog itself.
  */
@@ -83,6 +87,7 @@ typedef enum SharedDependencyType
 	SHARED_DEPENDENCY_INITACL = 'i',
 	SHARED_DEPENDENCY_POLICY = 'r',
 	SHARED_DEPENDENCY_TABLESPACE = 't',
+	SHARED_DEPENDENCY_SCHEDULER = 's',
 	SHARED_DEPENDENCY_INVALID = 0,
 } SharedDependencyType;
 
@@ -236,6 +241,9 @@ extern void recordDependencyOnOwner(Oid classId, Oid objectId, Oid owner);
 
 extern void changeDependencyOnOwner(Oid classId, Oid objectId,
 									Oid newOwnerId);
+
+extern void recordSchedulerDependency(Oid relid, Oid roleid, bool has_objects);
+extern void shdepDropSchedulerObjects(Oid roleid);
 
 extern void recordDependencyOnTablespace(Oid classId, Oid objectId,
 										 Oid tablespace);

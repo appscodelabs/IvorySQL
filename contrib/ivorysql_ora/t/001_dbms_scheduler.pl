@@ -130,6 +130,43 @@ is( $node->safe_psql(
 	'failed job records state, failure count and error message');
 
 # ---------------------------------------------------------------------
+# a user can't be dropped while a job runs, and can be renamed
+# ---------------------------------------------------------------------
+$node->append_conf('postgresql.conf', 'ivorysql.scheduler_job_timeout = 0');
+$node->reload;
+ora_sql(q{CREATE USER tap_u LOGIN});
+ora_sql(q{
+BEGIN
+  dbms_scheduler.create_job(job_name => 'tap_u.tap_running', job_type => 'PLSQL_BLOCK',
+    job_action => 'BEGIN PERFORM pg_sleep(600); END;',
+    repeat_interval => 'FREQ=YEARLY', start_date => SYSTIMESTAMP - 400, enabled => TRUE);
+  dbms_scheduler.create_job(job_name => 'tap_u.tap_renamed', job_type => 'PLSQL_BLOCK',
+    job_action => 'BEGIN WHILE (SELECT count(*) FROM pg_roles WHERE rolname = ''tap_new'') = 0 LOOP PERFORM pg_sleep(0.1); END LOOP; END;',
+    enabled => TRUE);
+END;});
+ora_sql(q{UPDATE sys.scheduler_jobs SET next_run_date = now() WHERE job_name = 'TAP_RUNNING'});
+$node->poll_query_until($db,
+	"SELECT count(*) = 2 FROM sys.scheduler_job_run_details WHERE job_name IN ('TAP_RUNNING', 'TAP_RENAMED') AND worker_pid IS NOT NULL"
+) or die "jobs of the user did not start";
+my ($rc, $stdout, $stderr) = $node->psql($db, 'DROP USER tap_u CASCADE', connect_to_oraport => 1);
+like($stderr, qr/job "tap_u"\."TAP_R\w+" is running\nHINT:  Stop it/, 'a user cannot be dropped while a job runs');
+ora_sql(q{ALTER USER tap_u RENAME TO tap_new});
+$node->poll_query_until($db,
+	"SELECT state = 'SUCCEEDED' AND run_count = 1 FROM sys.scheduler_jobs WHERE job_name = 'TAP_RENAMED'"
+) or die "job of the renamed user did not complete";
+ok(1, 'a job goes on if its owner is renamed');
+ora_sql(q{BEGIN dbms_scheduler.stop_job('tap_new.tap_running', TRUE); END;});
+$node->poll_query_until($db,
+	"SELECT count(*) = 0 FROM sys.scheduler_job_run_details WHERE status = 'r' AND job_name = 'TAP_RUNNING'"
+) or die "job did not stop";
+ora_sql(q{DROP OWNED BY tap_new CASCADE});
+ora_sql(q{DROP USER tap_new});
+is($node->safe_psql($db, "SELECT count(*) FROM sys.scheduler_job_run_details WHERE job_name LIKE 'TAP_R%ING'"), '0',
+	'the log of a dropped user is gone, too');
+$node->append_conf('postgresql.conf', 'ivorysql.scheduler_job_timeout = 2s');
+$node->reload;
+
+# ---------------------------------------------------------------------
 # a job running past scheduler_job_timeout is cancelled
 # ---------------------------------------------------------------------
 ora_sql(q{
@@ -521,6 +558,7 @@ ora_sql(q{BEGIN dbms_scheduler.disable('tap_survivor'); END;});
 # The real schedule is daily, which a test cannot wait for, so it is moved to
 # every second.  A retention of one day is likewise beyond waiting for, so the
 # rows to purge are given an age directly.
+$node->safe_psql($db, 'CREATE ROLE tap_purge_owner');
 $node->safe_psql($db, q{
 INSERT INTO sys.scheduler_job_run_details (job_owner, job_name, status, log_date)
   VALUES ('tap_purge_owner', 'TAP_PURGE_OLD', 's', now() - '10 days'::pg_catalog.interval),

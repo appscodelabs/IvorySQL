@@ -38,7 +38,7 @@ SELECT 'schedule', to_jsonb(s) - '{start_date,end_date}'::text[], @{[$moment->('
 SELECT 'job', to_jsonb(j) - '{start_date,end_date,next_run_date,last_start_date,last_end_date}'::text[],
   @{[$moment->('start_date')]}, @{[$moment->('end_date')]}, @{[$moment->('next_run_date')]},
   @{[$moment->('last_start_date')]}, @{[$moment->('last_end_date')]}
-  FROM sys.scheduler_jobs j ORDER BY job_owner, job_name;
+  FROM sys.scheduler_jobs j WHERE job_name <> 'ORPHAN' ORDER BY job_name;
 SELECT 'value', to_jsonb(a) FROM sys.scheduler_job_args a ORDER BY job_name, argument_position;
 SELECT 'run', log_id, job_owner, job_name, job_id, status, error_no, error_message, run_duration,
   @{[$moment->('log_date')]}, @{[$moment->('req_start_date')]}, @{[$moment->('actual_start_date')]}
@@ -75,9 +75,11 @@ BEGIN
 END;
 /
 }, connect_to_oraport => 1);
-$old->safe_psql('postgres', 'DROP ROLE regress_gone');
+# Older versions let a user with jobs be dropped.  Nobody can have these.
+my ($rc, $stdout, $stderr) = $old->psql('postgres', 'DROP ROLE regress_gone');
+my $orphans = $rc == 0 ? 0 : 1;
 my $contents = contents($old);
-like($contents, qr/"BUSY".*"GREET_JOB".*"ORPHAN".*\nrun\|/s, 'there are jobs in the old cluster');
+like($contents, qr/"BUSY".*"GREET_JOB".*\nrun\|/s, 'there are jobs in the old cluster');
 $old->stop;
 
 foreach my $node ($old, $new)
@@ -93,7 +95,7 @@ log_min_messages = log
 
 # pg_upgrade writes its scripts to the current directory.
 chdir $PostgreSQL::Test::Utils::tmp_check;
-command_ok(
+command_like(
 	[
 		'pg_upgrade', '--no-sync', '--retain',
 		'--old-datadir' => $old->data_dir,
@@ -105,7 +107,10 @@ command_ok(
 		'--new-port' => $new->port,
 		$mode
 	],
-	'pg_upgrade');
+	$orphans
+	? qr/Checking for jobs whose owner was dropped\s+ok/
+	: qr/jobs_without_owner\.txt/,
+	'pg_upgrade, with a warning if there are jobs without an owner');
 my $logs = '';
 $logs .= slurp_file($_) foreach glob($new->data_dir . '/pg_upgrade_output.d/*/log/pg_upgrade_server.log');
 like($logs, qr/database system is ready/, 'there is a log of the servers');
@@ -115,6 +120,8 @@ unlike($logs, qr/scheduler launcher started/, 'the scheduler does not start whil
 $new->append_conf('postgresql.conf', 'ivorysql.scheduler = off');
 $new->start;
 is(contents($new), $contents, 'jobs, programs, schedules and the log are the same');
+is($new->safe_psql('src', q{SELECT count(*) FROM sys.scheduler_jobs WHERE job_name = 'ORPHAN'}),
+	$orphans, 'jobs without an owner are left out');
 is( $new->safe_psql(
 		'src', q{
 SELECT nextval('sys.scheduler_job_id_seq') > (SELECT max(job_id) FROM sys.scheduler_jobs),

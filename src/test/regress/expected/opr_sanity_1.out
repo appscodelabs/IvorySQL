@@ -2369,10 +2369,17 @@ FROM (SELECT indexrelid, indrelid, unnest(indkey) as ikey,
 WHERE a.attrelid = indrelid AND a.attnum = ikey AND opc.oid = iclass AND
       (opcintype != atttypid OR icoll != attcollation)
 ORDER BY 1;
-        indexrelid        |   indrelid   | attname  | atttypid | opcname 
---------------------------+--------------+----------+----------+---------
- pg_aggregate_fnoid_index | pg_aggregate | aggfnoid | regproc  | oid_ops
-(1 row)
+              indexrelid               |           indrelid            |    attname     | atttypid | opcname 
+---------------------------------------+-------------------------------+----------------+----------+---------
+ pg_aggregate_fnoid_index              | pg_aggregate                  | aggfnoid       | regproc  | oid_ops
+ sys.scheduler_programs_pkey           | sys.scheduler_programs        | program_owner  | regrole  | oid_ops
+ sys.scheduler_program_args_pkey       | sys.scheduler_program_args    | program_owner  | regrole  | oid_ops
+ sys.scheduler_program_args_name_idx   | sys.scheduler_program_args    | program_owner  | regrole  | oid_ops
+ sys.scheduler_schedules_pkey          | sys.scheduler_schedules       | schedule_owner | regrole  | oid_ops
+ sys.scheduler_jobs_pkey               | sys.scheduler_jobs            | job_owner      | regrole  | oid_ops
+ sys.scheduler_job_args_pkey           | sys.scheduler_job_args        | job_owner      | regrole  | oid_ops
+ sys.scheduler_job_run_details_job_idx | sys.scheduler_job_run_details | job_owner      | regrole  | oid_ops
+(8 rows)
 
 -- Check for system catalogs with collation-sensitive ordering.  This is not
 -- a representational error in pg_index, but simply wrong catalog design.

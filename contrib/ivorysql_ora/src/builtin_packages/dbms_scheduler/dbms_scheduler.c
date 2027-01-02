@@ -32,25 +32,36 @@
 #include "parser/scansup.h"
 
 #include "access/autonomous.h"
+#include "access/genam.h"
+#include "access/relation.h"
+#include "access/skey.h"
+#include "access/table.h"
 #include "access/xact.h"
+#include "catalog/dependency.h"
 #include "catalog/namespace.h"
+#include "catalog/pg_authid.h"
 #include "catalog/pg_class.h"
 #include "catalog/pg_collation.h"
 #include "catalog/pg_type.h"
 #include "executor/spi.h"
 #include "fmgr.h"
 #include "miscadmin.h"
+#include "nodes/makefuncs.h"
 #include "storage/latch.h"
+#include "storage/lmgr.h"
 #include "storage/proc.h"
 #include "storage/procarray.h"
 #include "utils/acl.h"
 #include "utils/builtins.h"
+#include "utils/fmgroids.h"
 #include "utils/fmgrprotos.h"
 #include "utils/formatting.h"
 #include "utils/guc.h"
 #include "utils/lsyscache.h"
 #include "utils/memutils.h"
+#include "utils/rel.h"
 #include "utils/resowner.h"
+#include "utils/snapmgr.h"
 #include "utils/syscache.h"
 #include "utils/timestamp.h"
 #include "utils/varlena.h"
@@ -94,6 +105,7 @@ PG_FUNCTION_INFO_V1(ora_dbms_scheduler_get_scheduler_job);
 PG_FUNCTION_INFO_V1(ora_dbms_scheduler_restore);
 PG_FUNCTION_INFO_V1(ora_dbms_scheduler_drop);
 PG_FUNCTION_INFO_V1(ora_dbms_scheduler_restore_log);
+PG_FUNCTION_INFO_V1(ora_dbms_scheduler_drop_owned);
 
 /* ------------------------------------------------------------------
  * Small helpers
@@ -216,6 +228,27 @@ static char *
 sched_getstring(int row, int col)
 {
 	return SPI_getvalue(SPI_tuptable->vals[row], SPI_tuptable->tupdesc, col);
+}
+
+/*
+ * The name of the owner in a column, or NULL.  The tables have the OIDs of the
+ * owners, so that objects stay with their user when that is renamed.
+ */
+static char *
+sched_getowner(int row, int col)
+{
+	bool		isnull;
+	Datum		d = SPI_getbinval(SPI_tuptable->vals[row], SPI_tuptable->tupdesc,
+								  col, &isnull);
+
+	return isnull ? NULL : GetUserNameFromId(DatumGetObjectId(d), true);
+}
+
+/* A parameter that is an owner */
+static Datum
+sched_owner_datum(const char *owner)
+{
+	return ObjectIdGetDatum(get_role_oid(owner, false));
 }
 
 static Datum
@@ -433,11 +466,11 @@ sched_parse_name(const char *raw, const char *what, SchedName *result)
 static char
 sched_object_kind(const SchedName *n)
 {
-	Oid			argtypes[2] = {TEXTOID, TEXTOID};
+	Oid			argtypes[2] = {REGROLEOID, TEXTOID};
 	Datum		values[2];
 	char	   *kind;
 
-	values[0] = CStringGetTextDatum(n->owner);
+	values[0] = sched_owner_datum(n->owner);
 	values[1] = CStringGetTextDatum(n->name);
 
 	if (sched_meta_select("SELECT CASE"
@@ -475,6 +508,48 @@ sched_check_name_free(const SchedName *n)
 				 errdetail("A %s of that name already exists; jobs, programs and schedules share one namespace.",
 						   kind == SCHED_KIND_JOB ? "job" :
 						   kind == SCHED_KIND_PROGRAM ? "program" : "schedule")));
+}
+
+/* Does a table have a row with this owner, which its primary key starts with? */
+static bool
+sched_table_has_owner(const char *table, Oid roleid)
+{
+	Relation	rel = table_openrv(makeRangeVar("sys", pstrdup(table), -1), AccessShareLock);
+	ScanKeyData key;
+	SysScanDesc scan;
+	bool		found;
+
+	/*
+	 * Not the snapshot of the transaction, which can be older than the last
+	 * change in another session.
+	 */
+	ScanKeyInit(&key, 1, BTEqualStrategyNumber, F_OIDEQ, ObjectIdGetDatum(roleid));
+	scan = systable_beginscan(rel, RelationGetPrimaryKeyIndex(rel, false), true,
+							  SnapshotSelf, 1, &key);
+	found = HeapTupleIsValid(systable_getnext(scan));
+	systable_endscan(scan);
+	table_close(rel, NoLock);
+
+	return found;
+}
+
+/*
+ * After a change of jobs, programs or schedules, record if the user has any in
+ * this database.  Then DROP USER, also in other databases, knows of them.
+ */
+static void
+sched_record_owner(const char *owner)
+{
+	Oid			roleid = get_role_oid(owner, false);
+
+	/* one session after the other, so that each sees what the last one did */
+	LockDatabaseObject(AuthIdRelationId, roleid, 0, ExclusiveLock);
+	recordSchedulerDependency(RangeVarGetRelid(makeRangeVar("sys", "scheduler_jobs", -1),
+											   NoLock, false),
+							  roleid,
+							  sched_table_has_owner("scheduler_jobs", roleid) ||
+							  sched_table_has_owner("scheduler_programs", roleid) ||
+							  sched_table_has_owner("scheduler_schedules", roleid));
 }
 
 /* Validate commit_semantics; the value is accepted but has no effect. */
@@ -602,7 +677,7 @@ sched_check_args_complete(const char *job_owner, const char *job_name,
 						  const char *prog_owner, const char *prog_name,
 						  int nargs)
 {
-	Oid			argtypes[5] = {TEXTOID, TEXTOID, TEXTOID, TEXTOID, INT4OID};
+	Oid			argtypes[5] = {REGROLEOID, TEXTOID, REGROLEOID, TEXTOID, INT4OID};
 	Datum		values[5];
 	char		nulls[5];
 	uint64		missing;
@@ -613,7 +688,7 @@ sched_check_args_complete(const char *job_owner, const char *job_name,
 	if (job_owner == NULL || job_name == NULL)
 		elog(ERROR, "scheduler job owner or name is null");
 
-	values[0] = CStringGetTextDatum(job_owner);
+	values[0] = sched_owner_datum(job_owner);
 	values[1] = CStringGetTextDatum(job_name);
 	nulls[0] = nulls[1] = ' ';
 	if (prog_name != NULL)
@@ -622,7 +697,7 @@ sched_check_args_complete(const char *job_owner, const char *job_name,
 		if (prog_owner == NULL)
 			elog(ERROR, "job \"%s\".\"%s\" has an incomplete program reference",
 				 job_owner, job_name);
-		values[2] = CStringGetTextDatum(prog_owner);
+		values[2] = sched_owner_datum(prog_owner);
 		values[3] = CStringGetTextDatum(prog_name);
 		nulls[2] = nulls[3] = ' ';
 	}
@@ -789,7 +864,7 @@ sched_request_scheduler_wakeup(void)
 static void
 sched_enable_job(const SchedName *job)
 {
-	Oid			argtypes[2] = {TEXTOID, TEXTOID};
+	Oid			argtypes[2] = {REGROLEOID, TEXTOID};
 	Datum		values[2];
 	char	   *job_type;
 	int			nargs = 0;
@@ -804,7 +879,7 @@ sched_enable_job(const SchedName *job)
 	bool		isnull;
 	Datum		d;
 
-	values[0] = CStringGetTextDatum(job->owner);
+	values[0] = sched_owner_datum(job->owner);
 	values[1] = CStringGetTextDatum(job->name);
 
 	if (sched_meta_select("SELECT job_type, number_of_arguments,"
@@ -819,7 +894,7 @@ sched_enable_job(const SchedName *job)
 	d = sched_getdatum(0, 2, &isnull);
 	if (!isnull)
 		nargs = DatumGetInt32(d);
-	prog_owner = sched_getstring(0, 3);
+	prog_owner = sched_getowner(0, 3);
 	prog_name = sched_getstring(0, 4);
 
 	start_date = sched_get_moment(SPI_tuptable->vals[0], SPI_tuptable->tupdesc,
@@ -831,9 +906,9 @@ sched_enable_job(const SchedName *job)
 	if (job_type == NULL)
 	{
 		/* named-program job: pull execution and schedule metadata */
-		char	   *sched_owner = sched_getstring(0, 5);
+		char	   *sched_owner = sched_getowner(0, 5);
 		char	   *sched_name = sched_getstring(0, 6);
-		Oid			at2[2] = {TEXTOID, TEXTOID};
+		Oid			at2[2] = {REGROLEOID, TEXTOID};
 		Datum		v2[2];
 
 		if (prog_owner == NULL || prog_name == NULL)
@@ -843,7 +918,7 @@ sched_enable_job(const SchedName *job)
 			elog(ERROR, "job \"%s\".\"%s\" has an incomplete schedule reference",
 				 job->owner, job->name);
 
-		v2[0] = CStringGetTextDatum(prog_owner);
+		v2[0] = sched_owner_datum(prog_owner);
 		v2[1] = CStringGetTextDatum(prog_name);
 		if (sched_meta_select("SELECT program_type, number_of_arguments, enabled"
 						 " FROM sys.scheduler_programs"
@@ -866,7 +941,7 @@ sched_enable_job(const SchedName *job)
 							job->owner, job->name, prog_owner, prog_name),
 					 errhint("Enable the program first.")));
 
-		v2[0] = CStringGetTextDatum(sched_owner);
+		v2[0] = sched_owner_datum(sched_owner);
 		v2[1] = CStringGetTextDatum(sched_name);
 		if (sched_meta_select("SELECT start_date, repeat_interval, end_date"
 						 " FROM sys.scheduler_schedules"
@@ -891,10 +966,10 @@ sched_enable_job(const SchedName *job)
 								end_date, end_isnull, job);
 
 	{
-		Oid			at3[3] = {TEXTOID, TEXTOID, TIMESTAMPTZOID};
+		Oid			at3[3] = {REGROLEOID, TEXTOID, TIMESTAMPTZOID};
 		Datum		v3[3];
 
-		v3[0] = CStringGetTextDatum(job->owner);
+		v3[0] = sched_owner_datum(job->owner);
 		v3[1] = CStringGetTextDatum(job->name);
 		v3[2] = TimestampTzGetDatum(next);
 		/*
@@ -932,14 +1007,14 @@ sched_enable_job(const SchedName *job)
 static void
 sched_enable_program(const SchedName *prog)
 {
-	Oid			argtypes[2] = {TEXTOID, TEXTOID};
+	Oid			argtypes[2] = {REGROLEOID, TEXTOID};
 	Datum		values[2];
 	char	   *ptype;
 	int			nargs;
 	bool		isnull;
 	Datum		d;
 
-	values[0] = CStringGetTextDatum(prog->owner);
+	values[0] = sched_owner_datum(prog->owner);
 	values[1] = CStringGetTextDatum(prog->name);
 	if (sched_meta_select("SELECT program_type, number_of_arguments"
 					 " FROM sys.scheduler_programs"
@@ -953,7 +1028,7 @@ sched_enable_program(const SchedName *prog)
 
 	if (strcmp(ptype, "STORED_PROCEDURE") == 0 && nargs > 0)
 	{
-		Oid			at[3] = {TEXTOID, TEXTOID, INT4OID};
+		Oid			at[3] = {REGROLEOID, TEXTOID, INT4OID};
 		Datum		v[3];
 
 		v[0] = values[0];
@@ -998,8 +1073,7 @@ ora_dbms_scheduler_create_job_inline(PG_FUNCTION_ARGS)
 	bool		auto_drop = PG_ARGISNULL(9) ? true : PG_GETARG_BOOL(9);
 	char	   *comments = text_arg_or_null(fcinfo, 10);
 	SchedName	job;
-	Oid			argtypes[11] = {TEXTOID, TEXTOID, TEXTOID, TEXTOID, INT4OID,
-	ORATIMESTAMPTZOID, TEXTOID, ORATIMESTAMPTZOID, TEXTOID, BOOLOID, TEXTOID};
+	Oid			argtypes[11] = {REGROLEOID, TEXTOID, TEXTOID, TEXTOID, INT4OID, ORATIMESTAMPTZOID, TEXTOID, ORATIMESTAMPTZOID, TEXTOID, BOOLOID, TEXTOID};
 	Datum		values[11];
 	char		nulls[11];
 
@@ -1042,7 +1116,7 @@ ora_dbms_scheduler_create_job_inline(PG_FUNCTION_ARGS)
 				(errcode(ERRCODE_INVALID_PARAMETER_VALUE),
 				 errmsg("end_date must be later than start_date")));
 
-	values[0] = CStringGetTextDatum(job.owner);
+	values[0] = sched_owner_datum(job.owner);
 	values[1] = CStringGetTextDatum(job.name);
 	values[2] = CStringGetTextDatum(job_type);
 	values[3] = CStringGetTextDatum(job_action);
@@ -1071,6 +1145,7 @@ ora_dbms_scheduler_create_job_inline(PG_FUNCTION_ARGS)
 			  "  job_class, auto_drop, comments)"
 			  " VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
 			  11, argtypes, values, nulls);
+	sched_record_owner(job.owner);
 
 	if (enabled)
 		sched_enable_job(&job);
@@ -1092,8 +1167,7 @@ ora_dbms_scheduler_create_job_named(PG_FUNCTION_ARGS)
 	SchedName	job;
 	SchedName	prog;
 	SchedName	sched;
-	Oid			argtypes[9] = {TEXTOID, TEXTOID, TEXTOID, TEXTOID, TEXTOID,
-	TEXTOID, TEXTOID, BOOLOID, TEXTOID};
+	Oid			argtypes[9] = {REGROLEOID, TEXTOID, REGROLEOID, TEXTOID, REGROLEOID, TEXTOID, TEXTOID, BOOLOID, TEXTOID};
 	Datum		values[9];
 	char		nulls[9];
 
@@ -1121,11 +1195,11 @@ ora_dbms_scheduler_create_job_named(PG_FUNCTION_ARGS)
 				 errmsg("schedule \"%s\".\"%s\" does not exist",
 						sched.owner, sched.name)));
 
-	values[0] = CStringGetTextDatum(job.owner);
+	values[0] = sched_owner_datum(job.owner);
 	values[1] = CStringGetTextDatum(job.name);
-	values[2] = CStringGetTextDatum(prog.owner);
+	values[2] = sched_owner_datum(prog.owner);
 	values[3] = CStringGetTextDatum(prog.name);
-	values[4] = CStringGetTextDatum(sched.owner);
+	values[4] = sched_owner_datum(sched.owner);
 	values[5] = CStringGetTextDatum(sched.name);
 	values[6] = job_class ? CStringGetTextDatum(job_class) : (Datum) 0;
 	values[7] = BoolGetDatum(auto_drop);
@@ -1141,6 +1215,7 @@ ora_dbms_scheduler_create_job_named(PG_FUNCTION_ARGS)
 			  "  schedule_owner, schedule_name, job_class, auto_drop, comments)"
 			  " VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
 			  9, argtypes, values, nulls);
+	sched_record_owner(job.owner);
 
 	if (enabled)
 		sched_enable_job(&job);
@@ -1159,7 +1234,7 @@ ora_dbms_scheduler_create_program(PG_FUNCTION_ARGS)
 	bool		enabled = PG_ARGISNULL(4) ? false : PG_GETARG_BOOL(4);
 	char	   *comments = text_arg_or_null(fcinfo, 5);
 	SchedName	prog;
-	Oid			argtypes[6] = {TEXTOID, TEXTOID, TEXTOID, TEXTOID, INT4OID, TEXTOID};
+	Oid			argtypes[6] = {REGROLEOID, TEXTOID, TEXTOID, TEXTOID, INT4OID, TEXTOID};
 	Datum		values[6];
 	char		nulls[6];
 
@@ -1187,7 +1262,7 @@ ora_dbms_scheduler_create_program(PG_FUNCTION_ARGS)
 		nargs = 0;
 	}
 
-	values[0] = CStringGetTextDatum(prog.owner);
+	values[0] = sched_owner_datum(prog.owner);
 	values[1] = CStringGetTextDatum(prog.name);
 	values[2] = CStringGetTextDatum(program_type);
 	values[3] = CStringGetTextDatum(program_action);
@@ -1206,6 +1281,8 @@ ora_dbms_scheduler_create_program(PG_FUNCTION_ARGS)
 	if (enabled)
 		sched_enable_program(&prog);
 
+	sched_record_owner(prog.owner);
+
 	SPI_finish();
 	PG_RETURN_VOID();
 }
@@ -1221,8 +1298,7 @@ ora_dbms_scheduler_create_schedule(PG_FUNCTION_ARGS)
 	TimestampTz end_date = end_isnull ? 0 : PG_GETARG_ORATZ_MOMENT(3);
 	char	   *comments = text_arg_or_null(fcinfo, 4);
 	SchedName	sched;
-	Oid			argtypes[6] = {TEXTOID, TEXTOID, ORATIMESTAMPTZOID, TEXTOID,
-	ORATIMESTAMPTZOID, TEXTOID};
+	Oid			argtypes[6] = {REGROLEOID, TEXTOID, ORATIMESTAMPTZOID, TEXTOID, ORATIMESTAMPTZOID, TEXTOID};
 	Datum		values[6];
 	char		nulls[6];
 
@@ -1242,7 +1318,7 @@ ora_dbms_scheduler_create_schedule(PG_FUNCTION_ARGS)
 				(errcode(ERRCODE_INVALID_PARAMETER_VALUE),
 				 errmsg("end_date must be later than start_date")));
 
-	values[0] = CStringGetTextDatum(sched.owner);
+	values[0] = sched_owner_datum(sched.owner);
 	values[1] = CStringGetTextDatum(sched.name);
 	values[2] = PG_GETARG_DATUM(1);
 	values[3] = repeat_interval ? CStringGetTextDatum(repeat_interval) : (Datum) 0;
@@ -1264,6 +1340,8 @@ ora_dbms_scheduler_create_schedule(PG_FUNCTION_ARGS)
 			  " VALUES ($1, $2, $3, $4, $5, $6)",
 			  6, argtypes, values, nulls);
 
+	sched_record_owner(sched.owner);
+
 	SPI_finish();
 	PG_RETURN_VOID();
 }
@@ -1277,12 +1355,12 @@ ora_dbms_scheduler_create_schedule(PG_FUNCTION_ARGS)
 static int
 sched_program_nargs(const SchedName *prog)
 {
-	Oid			argtypes[2] = {TEXTOID, TEXTOID};
+	Oid			argtypes[2] = {REGROLEOID, TEXTOID};
 	Datum		values[2];
 	bool		isnull;
 	Datum		d;
 
-	values[0] = CStringGetTextDatum(prog->owner);
+	values[0] = sched_owner_datum(prog->owner);
 	values[1] = CStringGetTextDatum(prog->name);
 	if (sched_meta_select("SELECT number_of_arguments FROM sys.scheduler_programs"
 					 " WHERE program_owner = $1 AND program_name = $2",
@@ -1307,8 +1385,7 @@ ora_dbms_scheduler_define_program_argument(PG_FUNCTION_ARGS)
 	bool		out_argument = PG_ARGISNULL(6) ? false : PG_GETARG_BOOL(6);
 	SchedName	prog;
 	int			nargs;
-	Oid			argtypes[7] = {TEXTOID, TEXTOID, INT4OID, TEXTOID, TEXTOID,
-	TEXTOID, BOOLOID};
+	Oid			argtypes[7] = {REGROLEOID, TEXTOID, INT4OID, TEXTOID, TEXTOID, TEXTOID, BOOLOID};
 	Datum		values[7];
 	char		nulls[7];
 
@@ -1332,7 +1409,7 @@ ora_dbms_scheduler_define_program_argument(PG_FUNCTION_ARGS)
 	if (argument_name != NULL)
 		argument_name = sched_normalize_simple(argument_name, "argument");
 
-	values[0] = CStringGetTextDatum(prog.owner);
+	values[0] = sched_owner_datum(prog.owner);
 	values[1] = CStringGetTextDatum(prog.name);
 	values[2] = Int32GetDatum(position);
 	values[3] = argument_name ? CStringGetTextDatum(argument_name) : (Datum) 0;
@@ -1367,7 +1444,7 @@ ora_dbms_scheduler_drop_program_argument_pos(PG_FUNCTION_ARGS)
 	char	   *raw_program = text_arg_or_null(fcinfo, 0);
 	int32		position = PG_ARGISNULL(1) ? 0 : PG_GETARG_INT32(1);
 	SchedName	prog;
-	Oid			argtypes[3] = {TEXTOID, TEXTOID, INT4OID};
+	Oid			argtypes[3] = {REGROLEOID, TEXTOID, INT4OID};
 	Datum		values[3];
 
 	SPI_connect();
@@ -1375,7 +1452,7 @@ ora_dbms_scheduler_drop_program_argument_pos(PG_FUNCTION_ARGS)
 	sched_parse_name(raw_program, "program", &prog);
 	(void) sched_program_nargs(&prog);	/* existence check */
 
-	values[0] = CStringGetTextDatum(prog.owner);
+	values[0] = sched_owner_datum(prog.owner);
 	values[1] = CStringGetTextDatum(prog.name);
 	values[2] = Int32GetDatum(position);
 	if (sched_meta_dml("DELETE FROM sys.scheduler_program_args"
@@ -1397,7 +1474,7 @@ ora_dbms_scheduler_drop_program_argument_name(PG_FUNCTION_ARGS)
 	char	   *raw_program = text_arg_or_null(fcinfo, 0);
 	char	   *argument_name = text_arg_or_null(fcinfo, 1);
 	SchedName	prog;
-	Oid			argtypes[3] = {TEXTOID, TEXTOID, TEXTOID};
+	Oid			argtypes[3] = {REGROLEOID, TEXTOID, TEXTOID};
 	Datum		values[3];
 
 	SPI_connect();
@@ -1411,7 +1488,7 @@ ora_dbms_scheduler_drop_program_argument_name(PG_FUNCTION_ARGS)
 				 errmsg("argument_name must not be null")));
 	argument_name = sched_normalize_simple(argument_name, "argument");
 
-	values[0] = CStringGetTextDatum(prog.owner);
+	values[0] = sched_owner_datum(prog.owner);
 	values[1] = CStringGetTextDatum(prog.name);
 	values[2] = CStringGetTextDatum(argument_name);
 	if (sched_meta_dml("DELETE FROM sys.scheduler_program_args"
@@ -1440,7 +1517,7 @@ static int
 sched_job_arg_context(const SchedName *job, char **prog_owner,
 					  char **prog_name)
 {
-	Oid			argtypes[2] = {TEXTOID, TEXTOID};
+	Oid			argtypes[2] = {REGROLEOID, TEXTOID};
 	Datum		values[2];
 	bool		isnull;
 	Datum		d;
@@ -1449,7 +1526,7 @@ sched_job_arg_context(const SchedName *job, char **prog_owner,
 	*prog_owner = NULL;
 	*prog_name = NULL;
 
-	values[0] = CStringGetTextDatum(job->owner);
+	values[0] = sched_owner_datum(job->owner);
 	values[1] = CStringGetTextDatum(job->name);
 	if (sched_meta_select("SELECT job_type, number_of_arguments,"
 					 " program_owner, program_name"
@@ -1468,7 +1545,7 @@ sched_job_arg_context(const SchedName *job, char **prog_owner,
 		return isnull ? 0 : DatumGetInt32(d);
 	}
 
-	*prog_owner = sched_getstring(0, 3);
+	*prog_owner = sched_getowner(0, 3);
 	*prog_name = sched_getstring(0, 4);
 	if (*prog_owner == NULL || *prog_name == NULL)
 		elog(ERROR, "job \"%s\".\"%s\" has an incomplete program reference",
@@ -1486,11 +1563,11 @@ sched_job_arg_context(const SchedName *job, char **prog_owner,
 static void
 sched_set_job_argument(const SchedName *job, int position, const char *value)
 {
-	Oid			argtypes[4] = {TEXTOID, TEXTOID, INT4OID, TEXTOID};
+	Oid			argtypes[4] = {REGROLEOID, TEXTOID, INT4OID, TEXTOID};
 	Datum		values[4];
 	char		nulls[4];
 
-	values[0] = CStringGetTextDatum(job->owner);
+	values[0] = sched_owner_datum(job->owner);
 	values[1] = CStringGetTextDatum(job->name);
 	values[2] = Int32GetDatum(position);
 	values[3] = value ? CStringGetTextDatum(value) : (Datum) 0;
@@ -1544,7 +1621,7 @@ ora_dbms_scheduler_set_job_argument_value_name(PG_FUNCTION_ARGS)
 	char	   *prog_owner;
 	char	   *prog_name;
 	int			position;
-	Oid			argtypes[3] = {TEXTOID, TEXTOID, TEXTOID};
+	Oid			argtypes[3] = {REGROLEOID, TEXTOID, TEXTOID};
 	Datum		values[3];
 	bool		isnull;
 
@@ -1566,7 +1643,7 @@ ora_dbms_scheduler_set_job_argument_value_name(PG_FUNCTION_ARGS)
 
 	argument_name = sched_normalize_simple(argument_name, "argument");
 
-	values[0] = CStringGetTextDatum(prog_owner);
+	values[0] = sched_owner_datum(prog_owner);
 	values[1] = CStringGetTextDatum(prog_name);
 	values[2] = CStringGetTextDatum(argument_name);
 	if (sched_meta_select("SELECT argument_position FROM sys.scheduler_program_args"
@@ -1636,7 +1713,7 @@ ora_dbms_scheduler_disable(PG_FUNCTION_ARGS)
 	char	   *commit_semantics = text_arg_or_null(fcinfo, 2);
 	SchedName	obj;
 	char		kind;
-	Oid			argtypes[2] = {TEXTOID, TEXTOID};
+	Oid			argtypes[2] = {REGROLEOID, TEXTOID};
 	Datum		values[2];
 
 	/* "force" (arg 1) is accepted for Oracle compatibility and ignored */
@@ -1646,7 +1723,7 @@ ora_dbms_scheduler_disable(PG_FUNCTION_ARGS)
 	sched_check_commit_semantics(commit_semantics);
 	sched_parse_name(raw_name, "scheduler object", &obj);
 
-	values[0] = CStringGetTextDatum(obj.owner);
+	values[0] = sched_owner_datum(obj.owner);
 	values[1] = CStringGetTextDatum(obj.name);
 
 	kind = sched_object_kind(&obj);
@@ -1701,7 +1778,7 @@ ora_dbms_scheduler_drop_job(PG_FUNCTION_ARGS)
 	char	   *raw_name = text_arg_or_null(fcinfo, 0);
 	char	   *commit_semantics = text_arg_or_null(fcinfo, 3);
 	SchedName	job;
-	Oid			argtypes[2] = {TEXTOID, TEXTOID};
+	Oid			argtypes[2] = {REGROLEOID, TEXTOID};
 	Datum		values[2];
 
 	/* "force" and "defer" are accepted for Oracle compatibility, ignored */
@@ -1711,7 +1788,7 @@ ora_dbms_scheduler_drop_job(PG_FUNCTION_ARGS)
 	sched_check_commit_semantics(commit_semantics);
 	sched_parse_name(raw_name, "job", &job);
 
-	values[0] = CStringGetTextDatum(job.owner);
+	values[0] = sched_owner_datum(job.owner);
 	values[1] = CStringGetTextDatum(job.name);
 	if (sched_meta_dml("DELETE FROM sys.scheduler_jobs"
 				  " WHERE job_owner = $1 AND job_name = $2",
@@ -1720,6 +1797,8 @@ ora_dbms_scheduler_drop_job(PG_FUNCTION_ARGS)
 				(errcode(ERRCODE_UNDEFINED_OBJECT),
 				 errmsg("job \"%s\".\"%s\" does not exist",
 						job.owner, job.name)));
+
+	sched_record_owner(job.owner);
 
 	SPI_finish();
 	PG_RETURN_VOID();
@@ -1731,7 +1810,7 @@ ora_dbms_scheduler_drop_program(PG_FUNCTION_ARGS)
 	char	   *raw_name = text_arg_or_null(fcinfo, 0);
 	bool		force = PG_ARGISNULL(1) ? false : PG_GETARG_BOOL(1);
 	SchedName	prog;
-	Oid			argtypes[2] = {TEXTOID, TEXTOID};
+	Oid			argtypes[2] = {REGROLEOID, TEXTOID};
 	Datum		values[2];
 	uint64		dependents;
 
@@ -1744,7 +1823,7 @@ ora_dbms_scheduler_drop_program(PG_FUNCTION_ARGS)
 				 errmsg("program \"%s\".\"%s\" does not exist",
 						prog.owner, prog.name)));
 
-	values[0] = CStringGetTextDatum(prog.owner);
+	values[0] = sched_owner_datum(prog.owner);
 	values[1] = CStringGetTextDatum(prog.name);
 
 	dependents = sched_meta_select("SELECT 1 FROM sys.scheduler_jobs"
@@ -1781,6 +1860,8 @@ ora_dbms_scheduler_drop_program(PG_FUNCTION_ARGS)
 			  " WHERE program_owner = $1 AND program_name = $2",
 			  2, argtypes, values, NULL);
 
+	sched_record_owner(prog.owner);
+
 	SPI_finish();
 	PG_RETURN_VOID();
 }
@@ -1791,7 +1872,7 @@ ora_dbms_scheduler_drop_schedule(PG_FUNCTION_ARGS)
 	char	   *raw_name = text_arg_or_null(fcinfo, 0);
 	bool		force = PG_ARGISNULL(1) ? false : PG_GETARG_BOOL(1);
 	SchedName	sched;
-	Oid			argtypes[2] = {TEXTOID, TEXTOID};
+	Oid			argtypes[2] = {REGROLEOID, TEXTOID};
 	Datum		values[2];
 	uint64		dependents;
 
@@ -1804,7 +1885,7 @@ ora_dbms_scheduler_drop_schedule(PG_FUNCTION_ARGS)
 				 errmsg("schedule \"%s\".\"%s\" does not exist",
 						sched.owner, sched.name)));
 
-	values[0] = CStringGetTextDatum(sched.owner);
+	values[0] = sched_owner_datum(sched.owner);
 	values[1] = CStringGetTextDatum(sched.name);
 
 	dependents = sched_meta_select("SELECT 1 FROM sys.scheduler_jobs"
@@ -1840,6 +1921,8 @@ ora_dbms_scheduler_drop_schedule(PG_FUNCTION_ARGS)
 	sched_meta_dml("DELETE FROM sys.scheduler_schedules"
 			  " WHERE schedule_owner = $1 AND schedule_name = $2",
 			  2, argtypes, values, NULL);
+
+	sched_record_owner(sched.owner);
 
 	SPI_finish();
 	PG_RETURN_VOID();
@@ -1887,7 +1970,7 @@ ora_dbms_scheduler_evaluate_calendar_string(PG_FUNCTION_ARGS)
 static void
 sched_load_job_definition(const SchedName *job, SchedJobDef *def)
 {
-	Oid			argtypes[2] = {TEXTOID, TEXTOID};
+	Oid			argtypes[2] = {REGROLEOID, TEXTOID};
 	Datum		values[2];
 	bool		isnull;
 	Datum		d;
@@ -1898,7 +1981,7 @@ sched_load_job_definition(const SchedName *job, SchedJobDef *def)
 	def->job_owner = pstrdup(job->owner);
 	def->job_name = pstrdup(job->name);
 
-	values[0] = CStringGetTextDatum(job->owner);
+	values[0] = sched_owner_datum(job->owner);
 	values[1] = CStringGetTextDatum(job->name);
 	if (sched_meta_select("SELECT job_id, job_type, job_action,"
 					 " number_of_arguments, program_owner, program_name"
@@ -1916,19 +1999,19 @@ sched_load_job_definition(const SchedName *job, SchedJobDef *def)
 	def->job_action = sched_getstring(0, 3);
 	d = sched_getdatum(0, 4, &isnull);
 	def->number_of_arguments = isnull ? 0 : DatumGetInt32(d);
-	prog_owner = sched_getstring(0, 5);
+	prog_owner = sched_getowner(0, 5);
 	prog_name = sched_getstring(0, 6);
 
 	if (def->job_type == NULL)
 	{
-		Oid			at2[2] = {TEXTOID, TEXTOID};
+		Oid			at2[2] = {REGROLEOID, TEXTOID};
 		Datum		v2[2];
 
 		if (prog_owner == NULL || prog_name == NULL)
 			elog(ERROR, "job \"%s\".\"%s\" has an incomplete program reference",
 				 job->owner, job->name);
 
-		v2[0] = CStringGetTextDatum(prog_owner);
+		v2[0] = sched_owner_datum(prog_owner);
 		v2[1] = CStringGetTextDatum(prog_name);
 		if (sched_meta_select("SELECT program_type, program_action,"
 						 " number_of_arguments, enabled"
@@ -1959,7 +2042,7 @@ sched_load_job_definition(const SchedName *job, SchedJobDef *def)
 
 	if (def->number_of_arguments > 0)
 	{
-		Oid			at5[5] = {TEXTOID, TEXTOID, TEXTOID, TEXTOID, INT4OID};
+		Oid			at5[5] = {REGROLEOID, TEXTOID, REGROLEOID, TEXTOID, INT4OID};
 		Datum		v5[5];
 		char		n5[5];
 		uint64		nrows;
@@ -1968,12 +2051,12 @@ sched_load_job_definition(const SchedName *job, SchedJobDef *def)
 		def->arg_values = palloc0(sizeof(char *) * def->number_of_arguments);
 		def->arg_types = palloc0(sizeof(char *) * def->number_of_arguments);
 
-		v5[0] = CStringGetTextDatum(job->owner);
+		v5[0] = sched_owner_datum(job->owner);
 		v5[1] = CStringGetTextDatum(job->name);
 		n5[0] = n5[1] = ' ';
 		if (prog_name != NULL)
 		{
-			v5[2] = CStringGetTextDatum(prog_owner);
+			v5[2] = sched_owner_datum(prog_owner);
 			v5[3] = CStringGetTextDatum(prog_name);
 			n5[2] = n5[3] = ' ';
 		}
@@ -2033,13 +2116,12 @@ static int64
 sched_log_start(const SchedJobDef *def, TimestampTz req_start,
 				TimestampTz actual_start)
 {
-	Oid			argtypes[5] = {TEXTOID, TEXTOID, INT8OID, TIMESTAMPTZOID,
-	TIMESTAMPTZOID};
+	Oid			argtypes[5] = {REGROLEOID, TEXTOID, INT8OID, TIMESTAMPTZOID, TIMESTAMPTZOID};
 	Datum		values[5];
 	bool		isnull;
 	Datum		d;
 
-	values[0] = CStringGetTextDatum(def->job_owner);
+	values[0] = sched_owner_datum(def->job_owner);
 	values[1] = CStringGetTextDatum(def->job_name);
 	values[2] = Int64GetDatum(def->job_id);
 	values[3] = TimestampTzGetDatum(req_start);
@@ -2083,8 +2165,7 @@ void
 sched_log_finish(int64 log_id, bool success, int error_no,
 				 const char *error_message, TimestampTz actual_start)
 {
-	Oid			argtypes[6] = {INT8OID, TEXTOID, INT4OID, TEXTOID, INTERVALOID,
-	TIMESTAMPTZOID};
+	Oid			argtypes[6] = {INT8OID, TEXTOID, INT4OID, TEXTOID, INTERVALOID, TIMESTAMPTZOID};
 	Datum		values[6];
 	char		nulls[6];
 	Interval   *dur;
@@ -2115,14 +2196,14 @@ void
 sched_update_job_stats(const SchedJobDef *def, bool success,
 					   TimestampTz actual_start, bool background)
 {
-	Oid			argtypes[5] = {TEXTOID, TEXTOID, TIMESTAMPTZOID, TEXTOID, INT4OID};
-	Datum		values[5];
+	Oid			argtypes[4] = {INT8OID, TIMESTAMPTZOID, TEXTOID, INT4OID};
+	Datum		values[4];
 
-	values[0] = CStringGetTextDatum(def->job_owner);
-	values[1] = CStringGetTextDatum(def->job_name);
-	values[2] = TimestampTzGetDatum(actual_start);
-	values[3] = CStringGetTextDatum(success ? "SUCCEEDED" : "FAILED");
-	values[4] = Int32GetDatum(scheduler_max_failures);
+	/* by number, as the owner can have been renamed while the job was running */
+	values[0] = Int64GetDatum(def->job_id);
+	values[1] = TimestampTzGetDatum(actual_start);
+	values[2] = CStringGetTextDatum(success ? "SUCCEEDED" : "FAILED");
+	values[3] = Int32GetDatum(scheduler_max_failures);
 
 	/*
 	 * Background runs return an enabled job to SCHEDULED (its next run date
@@ -2149,17 +2230,16 @@ sched_update_job_stats(const SchedJobDef *def, bool success,
 		 */
 		if (!success && scheduler_max_failures > 0)
 		{
-			Oid			at3[3] = {TEXTOID, TEXTOID, INT4OID};
-			Datum		v3[3];
+			Oid			at3[2] = {INT8OID, INT4OID};
+			Datum		v3[2];
 			bool		isnull;
 
 			v3[0] = values[0];
-			v3[1] = values[1];
-			v3[2] = values[4];
-			if (sched_meta_select("SELECT enabled AND failure_count + 1 >= $3"
+			v3[1] = values[3];
+			if (sched_meta_select("SELECT enabled AND failure_count + 1 >= $2"
 								  " FROM sys.scheduler_jobs"
-								  " WHERE job_owner = $1 AND job_name = $2",
-								  3, at3, v3, NULL) == 1)
+								  " WHERE job_id = $1",
+								  2, at3, v3, NULL) == 1)
 			{
 				Datum		d = sched_getdatum(0, 1, &isnull);
 
@@ -2169,18 +2249,18 @@ sched_update_job_stats(const SchedJobDef *def, bool success,
 
 		sched_meta_dml("UPDATE sys.scheduler_jobs SET"
 				  " run_count = run_count + 1,"
-				  " failure_count = CASE WHEN $4 = 'FAILED' THEN failure_count + 1 ELSE 0 END,"
-				  " last_start_date = $3, last_end_date = clock_timestamp(),"
-				  " enabled = enabled AND NOT ($4 = 'FAILED' AND $5 > 0"
-				  "                            AND failure_count + 1 >= $5),"
-				  " next_run_date = CASE WHEN $4 = 'FAILED' AND $5 > 0"
-				  "                       AND failure_count + 1 >= $5"
+				  " failure_count = CASE WHEN $3 = 'FAILED' THEN failure_count + 1 ELSE 0 END,"
+				  " last_start_date = $2, last_end_date = clock_timestamp(),"
+				  " enabled = enabled AND NOT ($3 = 'FAILED' AND $4 > 0"
+				  "                            AND failure_count + 1 >= $4),"
+				  " next_run_date = CASE WHEN $3 = 'FAILED' AND $4 > 0"
+				  "                       AND failure_count + 1 >= $4"
 				  "                      THEN NULL ELSE next_run_date END,"
-				  " state = CASE WHEN enabled AND NOT ($4 = 'FAILED' AND $5 > 0"
-				  "                                   AND failure_count + 1 >= $5)"
-				  "              THEN 'SCHEDULED' ELSE $4 END"
-				  " WHERE job_owner = $1 AND job_name = $2",
-				  5, argtypes, values, NULL);
+				  " state = CASE WHEN enabled AND NOT ($3 = 'FAILED' AND $4 > 0"
+				  "                                   AND failure_count + 1 >= $4)"
+				  "              THEN 'SCHEDULED' ELSE $3 END"
+				  " WHERE job_id = $1",
+				  4, argtypes, values, NULL);
 
 		if (hit_limit)
 			ereport(LOG,
@@ -2191,11 +2271,11 @@ sched_update_job_stats(const SchedJobDef *def, bool success,
 	else
 		sched_meta_dml("UPDATE sys.scheduler_jobs SET"
 				  " run_count = run_count + 1,"
-				  " failure_count = failure_count + CASE WHEN $4 = 'FAILED' THEN 1 ELSE 0 END,"
-				  " last_start_date = $3, last_end_date = clock_timestamp(),"
-				  " state = CASE WHEN enabled THEN state ELSE $4 END"
-				  " WHERE job_owner = $1 AND job_name = $2",
-				  4, argtypes, values, NULL);
+				  " failure_count = failure_count + CASE WHEN $3 = 'FAILED' THEN 1 ELSE 0 END,"
+				  " last_start_date = $2, last_end_date = clock_timestamp(),"
+				  " state = CASE WHEN enabled THEN state ELSE $3 END"
+				  " WHERE job_id = $1",
+				  3, argtypes, values, NULL);
 }
 
 /*
@@ -2214,7 +2294,9 @@ sched_load_job_by_id(int64 job_id, SchedJobDef *def)
 						  1, argtypes, values, NULL) != 1)
 		return false;
 
-	job.owner = sched_getstring(0, 1);
+	job.owner = sched_getowner(0, 1);
+	if (job.owner == NULL)
+		return false;
 	job.name = sched_getstring(0, 2);
 	sched_load_job_definition(&job, def);
 	return true;
@@ -2343,7 +2425,7 @@ ora_dbms_scheduler_stop_job(PG_FUNCTION_ARGS)
 	bool		force = PG_ARGISNULL(1) ? false : PG_GETARG_BOOL(1);
 	char	   *commit_semantics = text_arg_or_null(fcinfo, 2);
 	SchedName	job;
-	Oid			argtypes[2] = {TEXTOID, TEXTOID};
+	Oid			argtypes[2] = {REGROLEOID, TEXTOID};
 	Datum		values[2];
 	Oid			pidtype[2] = {INT4OID, TIMESTAMPTZOID};
 	Datum		pidvalue[2];
@@ -2363,7 +2445,7 @@ ora_dbms_scheduler_stop_job(PG_FUNCTION_ARGS)
 				 errmsg("job \"%s\".\"%s\" does not exist",
 						job.owner, job.name)));
 
-	values[0] = CStringGetTextDatum(job.owner);
+	values[0] = sched_owner_datum(job.owner);
 	values[1] = CStringGetTextDatum(job.name);
 	if (sched_meta_select("SELECT worker_pid, worker_backend_start"
 					 " FROM sys.scheduler_job_run_details"
@@ -2475,8 +2557,8 @@ sched_purge_log(TimestampTz cutoff, const char *owner, const char *job_name,
 	}
 	if (owner != NULL)
 	{
-		argtypes[nargs] = TEXTOID;
-		values[nargs++] = CStringGetTextDatum(owner);
+		argtypes[nargs] = REGROLEOID;
+		values[nargs++] = sched_owner_datum(owner);
 		appendStringInfo(&pred, " AND job_owner = $%d", nargs);
 	}
 	if (job_name != NULL)
@@ -2692,14 +2774,13 @@ sched_dump_args(FunctionCallInfo fcinfo, bool restore, SchedName *result)
 	if (superuser())
 	{
 		/*
-		 * DROP USER doesn't look at scheduler objects.  pg_upgrade takes over
-		 * what the old cluster has, but in other cases the owner must exist.
+		 * The owner can be missing if the dump is of another server.
 		 */
-		if (restore && !IsBinaryUpgrade &&
-			!OidIsValid(get_role_oid(result->owner, true)))
+		if (!OidIsValid(get_role_oid(result->owner, true)))
 			ereport(ERROR,
 					(errcode(ERRCODE_UNDEFINED_OBJECT),
-					 errmsg("could not restore the %s \"%s\".\"%s\" of DBMS_SCHEDULER",
+					 errmsg("could not %s the %s \"%s\".\"%s\" of DBMS_SCHEDULER",
+							restore ? "restore" : "drop",
 							kind, result->owner, result->name),
 					 errdetail("The user \"%s\" does not exist.", result->owner),
 					 errhint("Create the user first, or leave out this entry with --use-list of pg_restore.")));
@@ -2736,13 +2817,22 @@ sched_restored_column(Datum definition, const char *column)
 	return sched_getstring(0, 1);
 }
 
-/* The program and schedule of a job must belong to the owner of the job. */
-static void
-sched_check_restored_reference(Datum definition, const char *column, const SchedName *job)
+/*
+ * The owner of the program or schedule of a job in a dump, as a parameter.
+ * Other users can only have their own ones.
+ */
+static Datum
+sched_restored_reference(Datum definition, const char *column,
+						 const SchedName *job, bool *isnull)
 {
 	char	   *owner = sched_restored_column(definition, column);
+	Oid			roleid;
 
-	if (owner != NULL && strcmp(owner, job->owner) != 0)
+	*isnull = owner == NULL;
+	if (owner == NULL)
+		return (Datum) 0;
+
+	if (!superuser() && strcmp(owner, job->owner) != 0)
 		ereport(ERROR,
 				(errcode(ERRCODE_INSUFFICIENT_PRIVILEGE),
 				 errmsg("could not restore the job \"%s\".\"%s\" of DBMS_SCHEDULER",
@@ -2750,6 +2840,16 @@ sched_check_restored_reference(Datum definition, const char *column, const Sched
 				 errdetail("It uses a program or schedule of the user \"%s\", so only a superuser can do that.",
 						   owner),
 				 errhint("Restore the dump as a superuser, or leave out this entry with --use-list of pg_restore.")));
+
+	roleid = get_role_oid(owner, true);
+	if (!OidIsValid(roleid))
+		ereport(ERROR,
+				(errcode(ERRCODE_UNDEFINED_OBJECT),
+				 errmsg("could not restore the job \"%s\".\"%s\" of DBMS_SCHEDULER",
+						job->owner, job->name),
+				 errdetail("The user \"%s\" does not exist.", owner),
+				 errhint("Create the user first, or leave out this entry with --use-list of pg_restore.")));
+	return ObjectIdGetDatum(roleid);
 }
 
 /* Make a sequence go on after a number. */
@@ -2775,8 +2875,8 @@ ora_dbms_scheduler_restore(PG_FUNCTION_ARGS)
 {
 	SchedName	obj;
 	char		kind = sched_dump_args(fcinfo, true, &obj);
-	Oid			argtypes[4] = {JSONBOID, TEXTOID, TEXTOID, INT8OID};
-	Datum		values[4];
+	Oid			argtypes[6] = {JSONBOID, REGROLEOID, TEXTOID, INT8OID, REGROLEOID, REGROLEOID};
+	Datum		values[6];
 
 	if (PG_ARGISNULL(3))
 		ereport(ERROR,
@@ -2788,7 +2888,7 @@ ora_dbms_scheduler_restore(PG_FUNCTION_ARGS)
 	sched_check_name_free(&obj);
 
 	values[0] = PG_GETARG_DATUM(3);
-	values[1] = CStringGetTextDatum(obj.owner);
+	values[1] = sched_owner_datum(obj.owner);
 	values[2] = CStringGetTextDatum(obj.name);
 
 	if (kind != SCHED_KIND_PROGRAM && !IsBinaryUpgrade)
@@ -2813,12 +2913,13 @@ ora_dbms_scheduler_restore(PG_FUNCTION_ARGS)
 	{
 		bool		isnull;
 		bool		keep_id = superuser();
+		char		nulls[6];
 
-		if (!keep_id)
-		{
-			sched_check_restored_reference(values[0], "program_owner", &obj);
-			sched_check_restored_reference(values[0], "schedule_owner", &obj);
-		}
+		memset(nulls, ' ', sizeof(nulls));
+		values[4] = sched_restored_reference(values[0], "program_owner", &obj, &isnull);
+		nulls[4] = isnull ? 'n' : ' ';
+		values[5] = sched_restored_reference(values[0], "schedule_owner", &obj, &isnull);
+		nulls[5] = isnull ? 'n' : ' ';
 
 		/*
 		 * Keep the number of the job, which is also in the log, if it isn't
@@ -2848,8 +2949,9 @@ ora_dbms_scheduler_restore(PG_FUNCTION_ARGS)
 		/* A job that was running when the dump was made isn't anymore. */
 		sched_meta_dml("INSERT INTO sys.scheduler_jobs SELECT r.*"
 					   " FROM pg_catalog.jsonb_populate_record(NULL::sys.scheduler_jobs,"
-					   "  $1 || pg_catalog.jsonb_build_object('job_owner', $2, 'job_name', $3, 'job_id', $4)) r",
-					   4, argtypes, values, NULL);
+					   "  $1 || pg_catalog.jsonb_build_object('job_owner', $2, 'job_name', $3, 'job_id', $4,"
+					   "   'program_owner', $5, 'schedule_owner', $6)) r",
+					   6, argtypes, values, nulls);
 		sched_meta_dml("UPDATE sys.scheduler_jobs"
 					   " SET state = CASE WHEN enabled THEN 'SCHEDULED' ELSE 'DISABLED' END"
 					   " WHERE job_owner = $2 AND job_name = $3 AND state = 'RUNNING' AND $1 IS NOT NULL",
@@ -2871,6 +2973,7 @@ ora_dbms_scheduler_restore(PG_FUNCTION_ARGS)
 					   3, argtypes, values, NULL);
 	}
 
+	sched_record_owner(obj.owner);
 	if (kind == SCHED_KIND_JOB && !IsBinaryUpgrade)
 		sched_request_scheduler_wakeup();
 
@@ -2886,10 +2989,10 @@ ora_dbms_scheduler_drop(PG_FUNCTION_ARGS)
 {
 	SchedName	obj;
 	char		kind = sched_dump_args(fcinfo, false, &obj);
-	Oid			argtypes[2] = {TEXTOID, TEXTOID};
+	Oid			argtypes[2] = {REGROLEOID, TEXTOID};
 	Datum		values[2];
 
-	values[0] = CStringGetTextDatum(obj.owner);
+	values[0] = sched_owner_datum(obj.owner);
 	values[1] = CStringGetTextDatum(obj.name);
 
 	SPI_connect();
@@ -2899,6 +3002,7 @@ ora_dbms_scheduler_drop(PG_FUNCTION_ARGS)
 				   "DELETE FROM sys.scheduler_programs WHERE program_owner = $1 AND program_name = $2" :
 				   "DELETE FROM sys.scheduler_schedules WHERE schedule_owner = $1 AND schedule_name = $2",
 				   2, argtypes, values, NULL);
+	sched_record_owner(obj.owner);
 	SPI_finish();
 	PG_RETURN_VOID();
 }
@@ -2913,14 +3017,31 @@ ora_dbms_scheduler_drop(PG_FUNCTION_ARGS)
 Datum
 ora_dbms_scheduler_restore_log(PG_FUNCTION_ARGS)
 {
-	Oid			argtypes[3] = {JSONBOID, BOOLOID, TEXTOID};
+	char	   *owner = text_to_cstring(PG_GETARG_TEXT_PP(0));
+	Oid			roleid = get_role_oid(owner, true);
+	Oid			argtypes[3] = {JSONBOID, BOOLOID, REGROLEOID};
 	Datum		values[3];
 	bool		all_users = superuser();
 	bool		isnull;
 
-	values[0] = PG_GETARG_DATUM(0);
+	if (!all_users && roleid != GetUserId())
+		ereport(ERROR,
+				(errcode(ERRCODE_INSUFFICIENT_PRIVILEGE),
+				 errmsg("could not restore the log of jobs of the user \"%s\" of DBMS_SCHEDULER",
+						owner),
+				 errdetail("They belong to another user, so only a superuser can do that."),
+				 errhint("Restore the dump as a superuser, or leave out this entry with --use-list of pg_restore.")));
+	if (!OidIsValid(roleid))
+		ereport(ERROR,
+				(errcode(ERRCODE_UNDEFINED_OBJECT),
+				 errmsg("could not restore the log of jobs of the user \"%s\" of DBMS_SCHEDULER",
+						owner),
+				 errdetail("The user \"%s\" does not exist.", owner),
+				 errhint("Create the user first, or leave out this entry with --use-list of pg_restore.")));
+
+	values[0] = PG_GETARG_DATUM(1);
 	values[1] = BoolGetDatum(all_users);
-	values[2] = CStringGetTextDatum(GetUserNameFromId(GetUserId(), false));
+	values[2] = ObjectIdGetDatum(roleid);
 
 	SPI_connect();
 
@@ -2943,36 +3064,94 @@ ora_dbms_scheduler_restore_log(PG_FUNCTION_ARGS)
 				sched_advance_sequence(sequences[i], highest);
 		}
 	}
-	else
-	{
-		if (sched_meta_select("SELECT r.job_owner"
-							  " FROM pg_catalog.jsonb_populate_recordset(NULL::sys.scheduler_job_run_details, $1) r"
-							  " WHERE r.job_owner <> $3 AND $2 IS NOT NULL LIMIT 1",
-							  3, argtypes, values, NULL) != 0)
-			ereport(ERROR,
-					(errcode(ERRCODE_INSUFFICIENT_PRIVILEGE),
-					 errmsg("could not restore the log of jobs of the user \"%s\" of DBMS_SCHEDULER",
-							sched_getstring(0, 1)),
-					 errdetail("They belong to another user, so only a superuser can do that."),
-					 errhint("Restore the dump as a superuser, or leave out this entry with --use-list of pg_restore.")));
-	}
 
 	sched_meta_dml("INSERT INTO sys.scheduler_job_run_details"
 				   " (log_id, log_date, job_owner, job_name, job_id, status, error_no, error_message,"
 				   "  req_start_date, actual_start_date, worker_pid, run_duration)"
 				   " SELECT CASE WHEN $2 AND NOT EXISTS (SELECT 1 FROM sys.scheduler_job_run_details d WHERE d.log_id = r.log_id)"
 				   "   THEN r.log_id ELSE pg_catalog.nextval('sys.scheduler_log_id_seq'::pg_catalog.regclass) END,"
-				   "  r.log_date, r.job_owner, r.job_name, r.job_id,"
+				   "  r.log_date, $3, r.job_name, r.job_id,"
 				   "  CASE WHEN r.status = 'r' THEN 'f' ELSE r.status END, r.error_no,"
 				   "  CASE WHEN r.status = 'r' THEN 'job execution was interrupted (server or scheduler restart)'"
 				   "   ELSE r.error_message END,"
 				   "  r.req_start_date, r.actual_start_date, r.worker_pid, r.run_duration"
 				   " FROM pg_catalog.jsonb_populate_recordset(NULL::sys.scheduler_job_run_details, $1) r"
-				   " WHERE $3 IS NOT NULL"
-				   " AND NOT EXISTS (SELECT 1 FROM sys.scheduler_job_run_details d"
+				   " WHERE NOT EXISTS (SELECT 1 FROM sys.scheduler_job_run_details d"
 				   "  WHERE d.log_id = r.log_id AND d.log_date = r.log_date"
-				   "  AND d.job_owner = r.job_owner AND d.job_name = r.job_name)",
+				   "  AND d.job_owner = $3 AND d.job_name = r.job_name)",
 				   3, argtypes, values, NULL);
+
+	SPI_finish();
+	PG_RETURN_VOID();
+}
+
+/*
+ * Drop all jobs, programs, schedules and runs of a user in this database, for
+ * DROP USER ... CASCADE and DROP OWNED
+ */
+Datum
+ora_dbms_scheduler_drop_owned(PG_FUNCTION_ARGS)
+{
+	static const char *const statements[] = {
+		"DELETE FROM sys.scheduler_programs WHERE program_owner = $1",
+		"DELETE FROM sys.scheduler_schedules WHERE schedule_owner = $1",
+		"DELETE FROM sys.scheduler_job_run_details WHERE job_owner = $1"
+	};
+	Oid			roleid = PG_GETARG_OID(0);
+	char	   *owner = GetUserNameFromId(roleid, false);
+	Oid			argtypes[1] = {REGROLEOID};
+	Datum		values[1] = {ObjectIdGetDatum(roleid)};
+
+	if (!has_privs_of_role(GetUserId(), roleid) &&
+		!is_admin_of_role(GetUserId(), roleid))
+		ereport(ERROR,
+				(errcode(ERRCODE_INSUFFICIENT_PRIVILEGE),
+				 errmsg("permission denied to drop objects"),
+				 errdetail("Only roles with privileges of role \"%s\" may drop objects owned by it.",
+						   owner)));
+
+	SPI_connect();
+
+	/* jobs of other users are never dropped, so they must not need these */
+	if (sched_meta_select("SELECT job_owner, job_name FROM sys.scheduler_jobs"
+						  " WHERE (program_owner = $1 OR schedule_owner = $1)"
+						  " AND job_owner <> $1 ORDER BY 1, 2 LIMIT 1",
+						  1, argtypes, values, NULL) > 0)
+		ereport(ERROR,
+				(errcode(ERRCODE_DEPENDENT_OBJECTS_STILL_EXIST),
+				 errmsg("cannot drop the programs and schedules of the user \"%s\" in DBMS_SCHEDULER",
+						owner),
+				 errdetail("The job \"%s\".\"%s\" of another user needs them.",
+						   sched_getowner(0, 1), sched_getstring(0, 2)),
+				 errhint("Drop that job first.")));
+
+	/* after this, the scheduler can't start another one */
+	sched_meta_dml("DELETE FROM sys.scheduler_jobs WHERE job_owner = $1",
+				   1, argtypes, values, NULL);
+
+	/*
+	 * As in Oracle, a running job must be stopped first.  The log can have
+	 * runs of processes that are gone; one without a process is about to
+	 * start, if there is a scheduler.
+	 */
+	if (sched_meta_select("SELECT d.job_name FROM sys.scheduler_job_run_details d"
+						  " WHERE d.job_owner = $1 AND d.status = 'r'"
+						  " AND EXISTS (SELECT 1 FROM pg_catalog.pg_stat_activity a"
+						  "  WHERE a.datname = pg_catalog.current_database() AND"
+						  "  CASE WHEN d.worker_pid IS NULL"
+						  "   THEN a.backend_type = 'ivorysql scheduler worker'"
+						  "   ELSE a.pid = d.worker_pid"
+						  "    AND a.backend_start = d.worker_backend_start::pg_catalog.timestamptz END)"
+						  " ORDER BY d.log_id LIMIT 1",
+						  1, argtypes, values, NULL) > 0)
+		ereport(ERROR,
+				(errcode(ERRCODE_OBJECT_IN_USE),
+				 errmsg("job \"%s\".\"%s\" is running", owner, sched_getstring(0, 1)),
+				 errhint("Stop it with DBMS_SCHEDULER.STOP_JOB first.")));
+
+	for (int i = 0; i < lengthof(statements); i++)
+		sched_meta_dml(statements[i], 1, argtypes, values, NULL);
+	sched_record_owner(owner);
 
 	SPI_finish();
 	PG_RETURN_VOID();

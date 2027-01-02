@@ -390,7 +390,10 @@ DropUserSchema(Oid roleid, const char *name, DropBehavior behavior)
 	}
 
 	if (behavior == DROP_CASCADE)
+	{
+		shdepDropSchedulerObjects(roleid);
 		shdepDropGrants(roleid);
+	}
 
 	CommandCounterIncrement();
 }

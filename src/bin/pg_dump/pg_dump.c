@@ -360,9 +360,9 @@ static DumpId dumpACL(Archive *fout, DumpId objDumpId, DumpId altDumpId,
 					  const char *nspname, const char *tag, const char *owner,
 					  const DumpableAcl *dacl);
 
-static bool canDumpScheduler(Archive *fout);
-static void dumpSchedulerObjects(Archive *fout);
-static void dumpSchedulerLog(Archive *fout);
+static bool canDumpScheduler(Archive *fout, const char **owner_column);
+static void dumpSchedulerObjects(Archive *fout, const char *owner_column);
+static void dumpSchedulerLog(Archive *fout, const char *owner_column);
 static int	dumpSchedulerLog_data(Archive *fout, const void *dcontext);
 static void getDependencies(Archive *fout);
 static void BuildArchiveDependencies(Archive *fout);
@@ -463,6 +463,7 @@ main(int argc, char **argv)
 	DumpableObject *boundaryObjs;
 	int			i;
 	bool		dumpScheduler;
+	const char *schedulerOwner;
 	int			optindex;
 	RestoreOptions *ropt;
 	Archive    *fout;			/* the script file */
@@ -1294,17 +1295,17 @@ main(int argc, char **argv)
 		dumpOracleTypeVersions(fout);
 
 	/* Now the rearrangeable objects. */
-	dumpScheduler = canDumpScheduler(fout);
+	dumpScheduler = canDumpScheduler(fout, &schedulerOwner);
 	for (i = 0; i < numObjs; i++)
 	{
 		if (dumpScheduler && dobjs[i]->objType == DO_POST_DATA_BOUNDARY)
-			dumpSchedulerLog(fout);
+			dumpSchedulerLog(fout, schedulerOwner);
 		dumpDumpableObject(fout, dobjs[i]);
 	}
 
 	/* Jobs come last, so that everything that they use exists. */
 	if (dumpScheduler)
-		dumpSchedulerObjects(fout);
+		dumpSchedulerObjects(fout, schedulerOwner);
 	checkArgumentDefaults();
 
 	/*
@@ -23040,9 +23041,12 @@ processExtensionTables(Archive *fout, ExtensionInfo extinfo[],
  * They are in tables of the extension ivorysql_ora, which initdb makes, so
  * their contents would not be dumped otherwise.  A dump of selected schemas or
  * tables doesn't have them, as they aren't in a schema.
+ *
+ * The tables have the OIDs of the owners, and the names in older versions.
+ * owner_column is the column of pg_roles that is the same.
  */
 static bool
-canDumpScheduler(Archive *fout)
+canDumpScheduler(Archive *fout, const char **owner_column)
 {
 	PGresult   *res;
 	bool		result = false;
@@ -23053,7 +23057,9 @@ canDumpScheduler(Archive *fout)
 	res = ExecuteSqlQuery(fout,
 						  "SELECT pg_catalog.count(*) AS tables, "
 						  "pg_catalog.bool_and(pg_catalog.has_table_privilege(c.oid, 'SELECT')) AS readable, "
-						  "pg_catalog.bool_or(pg_catalog.pg_relation_size(c.oid) > 0) AS used "
+						  "pg_catalog.bool_or(pg_catalog.pg_relation_size(c.oid) > 0) AS used, "
+						  "pg_catalog.bool_or((SELECT a.atttypid = 'pg_catalog.regrole'::pg_catalog.regtype "
+						  "FROM pg_catalog.pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'job_owner')) AS by_oid "
 						  "FROM pg_catalog.pg_class c "
 						  "JOIN pg_catalog.pg_depend d ON d.classid = 'pg_catalog.pg_class'::pg_catalog.regclass "
 						  "AND d.objid = c.oid AND d.deptype = 'e' "
@@ -23072,7 +23078,29 @@ canDumpScheduler(Archive *fout)
 			pg_log_warning_detail("Only a superuser can read them.");
 		}
 	}
+	*owner_column = PQntuples(res) == 1 && PQgetvalue(res, 0, 3)[0] == 't' ? "oid" : "rolname";
 	PQclear(res);
+
+	/* DROP ROLE didn't look at them in older versions */
+	if (result)
+	{
+		PQExpBuffer query = createPQExpBuffer();
+
+		appendPQExpBuffer(query,
+						  "SELECT pg_catalog.count(*) FROM ("
+						  "SELECT program_owner FROM sys.scheduler_programs "
+						  "UNION ALL SELECT schedule_owner FROM sys.scheduler_schedules "
+						  "UNION ALL SELECT job_owner FROM sys.scheduler_jobs "
+						  "UNION ALL SELECT job_owner FROM sys.scheduler_job_run_details) o "
+						  "WHERE NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles r WHERE r.%s = o.program_owner)",
+						  *owner_column);
+		res = ExecuteSqlQueryForSingleRow(fout, query->data);
+		if (strcmp(PQgetvalue(res, 0, 0), "0") != 0)
+			pg_log_warning("%s jobs, programs, schedules or runs of jobs of DBMS_SCHEDULER are not in this dump, because their owner was dropped",
+						   PQgetvalue(res, 0, 0));
+		PQclear(res);
+		destroyPQExpBuffer(query);
+	}
 
 	return result;
 }
@@ -23091,7 +23119,7 @@ canDumpScheduler(Archive *fout)
  * in summer and in winter.
  */
 static void
-dumpSchedulerObjects(Archive *fout)
+dumpSchedulerObjects(Archive *fout, const char *owner_column)
 {
 	static const struct
 	{
@@ -23102,23 +23130,26 @@ dumpSchedulerObjects(Archive *fout)
 	{
 		{
 			"program", "SCHEDULER PROGRAM",
-			"SELECT p.program_owner, p.program_name, pg_catalog.to_jsonb(p)::pg_catalog.text, "
+			"SELECT r.rolname, p.program_name, pg_catalog.to_jsonb(p)::pg_catalog.text, "
 			"(SELECT pg_catalog.jsonb_agg(pg_catalog.to_jsonb(a) ORDER BY a.argument_position) "
 			" FROM sys.scheduler_program_args a "
 			" WHERE a.program_owner = p.program_owner AND a.program_name = p.program_name)::pg_catalog.text "
-			"FROM sys.scheduler_programs p ORDER BY 1, 2"
+			"FROM sys.scheduler_programs p "
+			"JOIN pg_catalog.pg_roles r ON r.%1$s = p.program_owner ORDER BY 1, 2"
 		},
 		{
 			"schedule", "SCHEDULER SCHEDULE",
-			"SELECT s.schedule_owner, s.schedule_name, (pg_catalog.to_jsonb(s) || "
+			"SELECT r.rolname, s.schedule_name, (pg_catalog.to_jsonb(s) || "
 			"pg_catalog.jsonb_build_object('start_date', s.start_date::pg_catalog.text, "
 			"'end_date', s.end_date::pg_catalog.text))::pg_catalog.text, NULL "
-			"FROM sys.scheduler_schedules s ORDER BY 1, 2"
+			"FROM sys.scheduler_schedules s "
+			"JOIN pg_catalog.pg_roles r ON r.%1$s = s.schedule_owner ORDER BY 1, 2"
 		},
 		{
 			"job", "SCHEDULER JOB",
-			"SELECT j.job_owner, j.job_name, (pg_catalog.to_jsonb(j) || "
-			"pg_catalog.jsonb_build_object('start_date', j.start_date::pg_catalog.text, "
+			"SELECT r.rolname, j.job_name, (pg_catalog.to_jsonb(j) || "
+			"pg_catalog.jsonb_build_object('program_owner', p.rolname, 'schedule_owner', s.rolname, "
+			"'start_date', j.start_date::pg_catalog.text, "
 			"'end_date', j.end_date::pg_catalog.text, "
 			"'next_run_date', j.next_run_date::pg_catalog.text, "
 			"'last_start_date', j.last_start_date::pg_catalog.text, "
@@ -23126,7 +23157,10 @@ dumpSchedulerObjects(Archive *fout)
 			"(SELECT pg_catalog.jsonb_agg(pg_catalog.to_jsonb(a) ORDER BY a.argument_position) "
 			" FROM sys.scheduler_job_args a "
 			" WHERE a.job_owner = j.job_owner AND a.job_name = j.job_name)::pg_catalog.text "
-			"FROM sys.scheduler_jobs j ORDER BY 1, 2"
+			"FROM sys.scheduler_jobs j "
+			"JOIN pg_catalog.pg_roles r ON r.%1$s = j.job_owner "
+			"LEFT JOIN pg_catalog.pg_roles p ON p.%1$s = j.program_owner "
+			"LEFT JOIN pg_catalog.pg_roles s ON s.%1$s = j.schedule_owner ORDER BY 1, 2"
 		}
 	};
 	PQExpBuffer defn = createPQExpBuffer();
@@ -23136,9 +23170,13 @@ dumpSchedulerObjects(Archive *fout)
 
 	for (int k = 0; k < lengthof(kinds); k++)
 	{
-		PGresult   *res = ExecuteSqlQuery(fout, kinds[k].query, PGRES_TUPLES_OK);
-		int			ntups = PQntuples(res);
+		PGresult   *res;
+		int			ntups;
 		bool		is_job = strcmp(kinds[k].kind, "job") == 0;
+
+		printfPQExpBuffer(defn, kinds[k].query, owner_column);
+		res = ExecuteSqlQuery(fout, defn->data, PGRES_TUPLES_OK);
+		ntups = PQntuples(res);
 
 		if (!is_job)
 			deps = pg_realloc_array(deps, DumpId, ndeps + ntups + 1);
@@ -23194,21 +23232,32 @@ dumpSchedulerObjects(Archive *fout)
  * Each owner of jobs has an entry, as a user can only restore the own ones.
  */
 static void
-dumpSchedulerLog(Archive *fout)
+dumpSchedulerLog(Archive *fout, const char *owner_column)
 {
+	PQExpBuffer query;
 	PGresult   *res;
 
 	/* pg_upgrade doesn't transfer the files of this table */
 	if (!fout->dopt->dumpData && !fout->dopt->binary_upgrade)
 		return;
 
-	res = ExecuteSqlQuery(fout, "SELECT DISTINCT job_owner FROM sys.scheduler_job_run_details ORDER BY 1", PGRES_TUPLES_OK);
+	query = createPQExpBuffer();
+	appendPQExpBuffer(query,
+					  "SELECT r.rolname, r.%s FROM pg_catalog.pg_roles r "
+					  "WHERE EXISTS (SELECT 1 FROM sys.scheduler_job_run_details d WHERE d.job_owner = r.%s) ORDER BY 1",
+					  owner_column, owner_column);
+	res = ExecuteSqlQuery(fout, query->data, PGRES_TUPLES_OK);
+	destroyPQExpBuffer(query);
 	for (int i = 0; i < PQntuples(res); i++)
 	{
-		char	   *owner = pg_strdup(PQgetvalue(res, i, 0));
+		/* the name, and how the table has it */
+		char	  **owner = pg_malloc_array(char *, 2);
+
+		owner[0] = pg_strdup(PQgetvalue(res, i, 0));
+		owner[1] = pg_strdup(PQgetvalue(res, i, 1));
 
 		ArchiveEntry(fout, nilCatalogId, createDumpId(),
-					 ARCHIVE_OPTS(.tag = owner,
+					 ARCHIVE_OPTS(.tag = owner[0],
 								  .description = "SCHEDULER LOG",
 								  .section = SECTION_DATA,
 								  .dumpFn = dumpSchedulerLog_data,
@@ -23220,6 +23269,7 @@ dumpSchedulerLog(Archive *fout)
 static int
 dumpSchedulerLog_data(Archive *fout, const void *dcontext)
 {
+	char	  **owner = (char **) dcontext;
 	PQExpBuffer rows = createPQExpBuffer();
 	PQExpBuffer call = createPQExpBuffer();
 
@@ -23231,7 +23281,7 @@ dumpSchedulerLog_data(Archive *fout, const void *dcontext)
 						 "'req_start_date', r.req_start_date::pg_catalog.text, "
 						 "'actual_start_date', r.actual_start_date::pg_catalog.text))::pg_catalog.text "
 						 "FROM sys.scheduler_job_run_details r WHERE r.job_owner = ");
-	appendStringLiteralAH(call, (const char *) dcontext, fout);
+	appendStringLiteralAH(call, owner[1], fout);
 	appendPQExpBufferStr(call, " ORDER BY r.log_id");
 	ExecuteSqlStatement(fout, call->data);
 	for (;;)
@@ -23248,6 +23298,8 @@ dumpSchedulerLog_data(Archive *fout, const void *dcontext)
 
 			resetPQExpBuffer(call);
 			appendPQExpBufferStr(call, "SELECT sys._ora_scheduler_restore_log(");
+			appendStringLiteralAH(call, owner[0], fout);
+			appendPQExpBufferStr(call, ", ");
 			appendStringLiteralAH(call, rows->data, fout);
 			appendPQExpBufferStr(call, ");\n");
 			archputs(call->data, fout);

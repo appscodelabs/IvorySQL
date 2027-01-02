@@ -29,7 +29,7 @@ SELECT 'job', to_jsonb(j) FROM sys.scheduler_jobs j ORDER BY job_owner, job_name
 SELECT 'value', to_jsonb(a) FROM sys.scheduler_job_args a ORDER BY job_owner, job_name, argument_position;
 SELECT 'run', to_jsonb(r) - 'worker_backend_start' FROM sys.scheduler_job_run_details r ORDER BY log_id;
 };
-my $jobs = q{SELECT string_agg(job_owner || '.' || job_name || ' ' || enabled || ' ' || state, ', ' ORDER BY job_owner, job_name) FROM sys.scheduler_jobs};
+my $jobs = q{SELECT string_agg(pg_get_userbyid(job_owner) || '.' || job_name || ' ' || enabled || ' ' || state, ', ' ORDER BY job_owner, job_name) FROM sys.scheduler_jobs};
 my $runs = 'SELECT count(*) FROM sys.scheduler_job_run_details';
 
 sub new_database
@@ -233,8 +233,9 @@ is($node->safe_psql('dst_ann', q{SELECT job_id < 1000 FROM sys.scheduler_jobs WH
 like($stderr, qr/could not drop the job "regress_bob"\."BOBS"/, 'a user cannot drop jobs of another one');
 
 # the owner doesn't exist
-$node->safe_psql('src', q{UPDATE sys.scheduler_jobs SET job_owner = 'regress_gone' WHERE job_owner = 'regress_bob'});
+$node->safe_psql('src', q{UPDATE sys.scheduler_jobs SET job_owner = 'regress_gone' WHERE job_owner = 'regress_bob'::regrole});
 $node->command_ok([ 'pg_dump', @conn, '--no-sync', '--format' => 'custom', '--file' => "$dir/gone", 'src' ], 'dump before a user is dropped');
+$node->safe_psql('src', q{UPDATE sys.scheduler_jobs SET job_owner = 'regress_bob' WHERE job_owner = 'regress_gone'::regrole});
 $node->safe_psql('postgres', 'DROP ROLE regress_gone');
 new_database('dst_gone');
 ($code, $err) = run_it('pg_restore', @conn, '--dbname' => 'dst_gone', "$dir/gone");
@@ -244,7 +245,6 @@ like($err, qr/could not restore the job "regress_gone"\."BOBS" of DBMS_SCHEDULER
 is( $node->safe_psql('dst_gone', $jobs),
 	'regress_ann.GREET_JOB true SCHEDULED, regress_ann.Mixed Case false DISABLED',
 	'the other jobs are there');
-$node->safe_psql('src', q{UPDATE sys.scheduler_jobs SET job_owner = 'regress_bob' WHERE job_owner = 'regress_gone'});
 
 # a user who can't read the tables
 $node->safe_psql('src', 'DROP PROCEDURE greet(varchar2)', connect_to_oraport => 1);
@@ -266,6 +266,30 @@ $other->start;
 run_it('psql', '-X', '-q', '-o', "$dir/out", '--host' => $other->host, '--port' => $other->oraport, '-d', 'postgres', '-f', "$dir/all");
 is($other->safe_psql('src', $contents), $node->safe_psql('src', $contents), 'pg_dumpall has the jobs, too');
 $other->stop;
+
+# A user with jobs in other databases can't be dropped, but can be renamed.
+($rc, $stdout, $stderr) = $node->psql('postgres', 'DROP USER regress_bob CASCADE', connect_to_oraport => 1);
+like($stderr, qr/role "regress_bob" cannot be dropped because some objects depend on it\nDETAIL:.*1 object in database src/s,
+	'DROP USER names other databases that have jobs');
+$node->safe_psql('postgres', 'ALTER ROLE regress_bob RENAME TO regress_robert; CREATE ROLE regress_bob LOGIN');
+like($node->safe_psql('src', $jobs), qr/regress_robert\.BOBS true/, 'jobs in other databases follow a user who is renamed');
+$node->command_ok([ 'pg_dump', @conn, '--no-sync', '--format' => 'custom', '--file' => "$dir/renamed", 'src' ], 'dump after that');
+new_database('dst_renamed');
+$node->command_ok([ 'pg_restore', @conn, '--exit-on-error', '--dbname' => 'dst_renamed', "$dir/renamed" ], 'restore it');
+is($node->safe_psql('dst_renamed', $jobs), $node->safe_psql('src', $jobs), 'the jobs have the new name of their owner');
+
+# A copy of a database counts, too.
+$node->safe_psql('postgres', 'CREATE ROLE regress_copied');
+$node->safe_psql('dst_renamed', q{
+BEGIN DBMS_SCHEDULER.CREATE_SCHEDULE('regress_copied.s', NULL, 'FREQ=YEARLY'); END;
+/
+}, connect_to_oraport => 1);
+$node->safe_psql('postgres', 'CREATE DATABASE dst_copied TEMPLATE dst_renamed');
+$node->safe_psql('dst_renamed', 'DROP OWNED BY regress_copied');
+($rc, $stdout, $stderr) = $node->psql('dst_renamed', 'DROP ROLE regress_copied');
+like($stderr, qr/1 object in database dst_copied/, 'the copy still has the schedule');
+$node->safe_psql('postgres', 'DROP DATABASE dst_copied');
+$node->safe_psql('postgres', 'DROP ROLE regress_copied');
 
 # a backup of the files
 $node->backup('files');

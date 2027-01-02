@@ -63,6 +63,7 @@
 #include "commands/tablespace.h"
 #include "commands/typecmds.h"
 #include "miscadmin.h"
+#include "parser/parse_func.h"
 #include "storage/lmgr.h"
 #include "utils/acl.h"
 #include "utils/fmgroids.h"
@@ -384,6 +385,61 @@ recordDependencyOnTablespace(Oid classId, Oid objectId, Oid tablespace)
 
 	recordSharedDependencyOn(&myself, &referenced,
 							 SHARED_DEPENDENCY_TABLESPACE);
+}
+
+/*
+ * recordSchedulerDependency
+ *
+ * Record if a role has jobs, programs or schedules of DBMS_SCHEDULER in this
+ * database.  relid is the table with the jobs.  The caller has a lock that
+ * keeps others from doing that for the same role.
+ */
+void
+recordSchedulerDependency(Oid relid, Oid roleid, bool has_objects)
+{
+	Relation	sdepRel = table_open(SharedDependRelationId, RowExclusiveLock);
+
+	shdepDropDependency(sdepRel, RelationRelationId, relid, 0, true,
+						AuthIdRelationId, roleid, SHARED_DEPENDENCY_SCHEDULER);
+	if (has_objects && !IsPinnedObject(AuthIdRelationId, roleid))
+		shdepAddDependency(sdepRel, RelationRelationId, relid, 0,
+						   AuthIdRelationId, roleid, SHARED_DEPENDENCY_SCHEDULER);
+	table_close(sdepRel, RowExclusiveLock);
+
+	/* the next change can be in the same transaction */
+	CommandCounterIncrement();
+}
+
+/*
+ * shdepDropSchedulerObjects
+ *
+ * Drop what a role has in DBMS_SCHEDULER in this database.
+ *
+ * The caller has checked that the current user may drop the objects of the
+ * role.  The function of ivorysql_ora can also be called directly, and so it
+ * checks that, too.  But DROP USER has already removed the memberships in the
+ * role, so call the function as a superuser.
+ */
+void
+shdepDropSchedulerObjects(Oid roleid)
+{
+	Oid			argtype = OIDOID;
+	Oid			funcid;
+
+	funcid = LookupFuncName(list_make2(makeString("sys"),
+									   makeString("_ora_scheduler_drop_owned")),
+							1, &argtype, true);
+	if (OidIsValid(funcid))
+	{
+		Oid			save_userid;
+		int			save_sec_context;
+
+		GetUserIdAndSecContext(&save_userid, &save_sec_context);
+		SetUserIdAndSecContext(BOOTSTRAP_SUPERUSERID,
+							   save_sec_context | SECURITY_LOCAL_USERID_CHANGE);
+		OidFunctionCall1(funcid, ObjectIdGetDatum(roleid));
+		SetUserIdAndSecContext(save_userid, save_sec_context);
+	}
 }
 
 /*
@@ -1311,6 +1367,8 @@ storeObjectDescription(StringInfo descs,
 				appendStringInfo(descs, _("target of %s"), objdesc);
 			else if (deptype == SHARED_DEPENDENCY_TABLESPACE)
 				appendStringInfo(descs, _("tablespace for %s"), objdesc);
+			else if (deptype == SHARED_DEPENDENCY_SCHEDULER)
+				appendStringInfoString(descs, _("owner of jobs, programs or schedules of DBMS_SCHEDULER"));
 			else
 				elog(ERROR, "unrecognized dependency type: %d",
 					 (int) deptype);
@@ -1370,6 +1428,7 @@ shdepDropOwned(List *roleids, DropBehavior behavior)
 		ScanKeyData key[2];
 		SysScanDesc scan;
 		HeapTuple	tuple;
+		bool		has_scheduler_objects = false;
 
 		/* Doesn't work for pinned objects */
 		if (IsPinnedObject(AuthIdRelationId, roleid))
@@ -1533,10 +1592,16 @@ shdepDropOwned(List *roleids, DropBehavior behavior)
 										   sdepForm->objid,
 										   sdepForm->objsubid);
 					break;
+				case SHARED_DEPENDENCY_SCHEDULER:
+					has_scheduler_objects = true;
+					break;
 			}
 		}
 
 		systable_endscan(scan);
+
+		if (has_scheduler_objects)
+			shdepDropSchedulerObjects(roleid);
 	}
 
 	/*
@@ -1789,6 +1854,17 @@ shdepReassignOwned(List *roleids, Oid newrole)
 					break;
 				case SHARED_DEPENDENCY_INITACL:
 					shdepReassignOwned_InitAcl(sdepForm, roleid, newrole);
+					break;
+				case SHARED_DEPENDENCY_SCHEDULER:
+
+					/*
+					 * They would run with the rights of the new owner, and
+					 * the names can be taken.
+					 */
+					ereport(NOTICE,
+							(errmsg("jobs, programs and schedules of DBMS_SCHEDULER still belong to role \"%s\"",
+									GetUserNameFromId(roleid, false)),
+							 errhint("DROP OWNED drops them.")));
 					break;
 				case SHARED_DEPENDENCY_ACL:
 				case SHARED_DEPENDENCY_POLICY:

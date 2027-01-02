@@ -96,12 +96,12 @@ NOTICE:  caught rollback: 1,2,10
 NOTICE:  division: 1,2,3
 NOTICE:  division rollback: 1,2,3
 ERROR:  no data found
-CONTEXT:  PL/iSQL function fe(integer) line 1 at RAISE
+CONTEXT:  PL/iSQL function fe(number) line 1 at RAISE
 PL/iSQL function inline_code_block line 4 at assignment
 SELECT a FROM l ORDER BY a;
  a  
 ----
-  1
+ 1
  20
 (2 rows)
 
@@ -257,14 +257,14 @@ CREATE FUNCTION f2(n int) RETURN int IS BEGIN RETURN 1 + fc(n); END;
 /
 SELECT f2(1);
 ERROR:  ORA-14552: COMMIT is not allowed in a function that is called by an SQL statement
-CONTEXT:  PL/iSQL function fc(integer) line 1 at COMMIT
-PL/iSQL function f2(integer) line 1 at RETURN
+CONTEXT:  PL/iSQL function fc(number) line 1 at COMMIT
+PL/iSQL function f2(number) line 1 at RETURN
 SELECT fc(1);
 ERROR:  ORA-14552: COMMIT is not allowed in a function that is called by an SQL statement
-CONTEXT:  PL/iSQL function fc(integer) line 1 at COMMIT
+CONTEXT:  PL/iSQL function fc(number) line 1 at COMMIT
 CALL ins(fc(1));
 ERROR:  ORA-14552: COMMIT is not allowed in a function that is called by an SQL statement
-CONTEXT:  PL/iSQL function fc(integer) line 1 at COMMIT
+CONTEXT:  PL/iSQL function fc(number) line 1 at COMMIT
 SELECT count(*) FROM l;
  count 
 -------
@@ -277,7 +277,7 @@ CREATE PACKAGE pi IS v int := fc(5); END;
 BEGIN say(pi.v); END;
 /
 ERROR:  invalid transaction termination
-CONTEXT:  PL/iSQL function fc(integer) line 1 at COMMIT
+CONTEXT:  PL/iSQL function fc(number) line 1 at COMMIT
 PL/iSQL function cf.pi line 1 during statement block local variable initialization
 SQL statement "CALL say(pi.v)"
 PL/iSQL function inline_code_block line 1 at CALL
@@ -426,8 +426,8 @@ RESET ROLE;
 SELECT * FROM cf1.l ORDER BY a;
  a  |      u      
 ----+-------------
-  1 | regress_cf1
-  2 | regress_cf1
+ 1  | regress_cf1
+ 2  | regress_cf1
  10 | regress_cf1
  11 | regress_cf1
  20 | regress_cf1

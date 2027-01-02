@@ -66,10 +66,10 @@ SELECT id, REPLACE(t, needle, NULL) AS text_result,
 FROM replace_inputs ORDER BY id;
  id | text_result | varchar_result | result_is_null | result_length 
 ----+-------------+----------------+----------------+---------------
-  1 | hello       | hello          | f              |             6
-  2 | hello world | hello world    | f              |            11
-  3 |             |                | t              |              
-  4 |             |                | t              |              
+ 1  | hello       | hello          | f              |             6
+ 2  | hello world | hello world    | f              |            11
+ 3  |             |                | t              |              
+ 4  |             |                | t              |              
 (4 rows)
 
 DROP TABLE replace_inputs;

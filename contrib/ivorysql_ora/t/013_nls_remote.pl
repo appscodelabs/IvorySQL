@@ -180,8 +180,9 @@ is( near_query(q{
 	ALTER SESSION SET NLS_SORT = BINARY;
 	SELECT v FROM near_t WHERE id IN (1, 4) ORDER BY v;
 	SELECT max(v) FROM near_t WHERE id IN (1, 4);
+	SELECT max(v) FROM near_t WHERE n = CAST(id + 0.5 AS NUMBER(5,1));
 	DELETE FROM near_t WHERE id = 4;}),
-	"4\n4\n4\n4\naB\na\nB\nB\na\na", 'conditions and sorting');
+	"4\n4\n4\n4\naB\na\nB\nB\na\na\na", 'conditions and sorting');
 
 # Statistics that are not sampled but copied
 $far->safe_psql('postgres', 'ANALYZE far_t');
@@ -272,7 +273,7 @@ my $pg_host = $pg->host;
 my $pg_port = $pg->port;
 $near->safe_psql('postgres', qq{
 	CREATE SERVER pg FOREIGN DATA WRAPPER postgres_fdw
-	  OPTIONS (host '$pg_host', port '$pg_port', dbname 'postgres', extensions 'ivorysql_ora');
+	  OPTIONS (host '$pg_host', port '$pg_port', dbname 'postgres');
 	CREATE USER MAPPING FOR CURRENT_USER SERVER pg OPTIONS (user '$user');
 	CREATE FOREIGN TABLE pg_t ($foreign_columns) SERVER pg OPTIONS (schema_name 'public', table_name 'far_t');
 }, %ora);
@@ -284,6 +285,24 @@ is(near_query(q{
 	UPDATE pg_t SET d = DATE '-0043-03-15' WHERE id = 2;
 	SELECT to_char(d, 'YYYY BC') FROM pg_t WHERE id = 2;
 	DELETE FROM pg_t WHERE id = 2;}), '0043 BC', 'a year BC');
+# That server doesn't have the types of Oracle, so it gets values without them
+$near->safe_psql('postgres', q{
+	CREATE FOREIGN TABLE pg_i (id INTEGER, n NUMBER, v VARCHAR2(20), d DATE) SERVER pg OPTIONS (schema_name 'public', table_name 'far_t');
+}, %ora);
+is(near_query(q{
+	INSERT INTO pg_i VALUES (5, '2,5', 'b', '05/04/2026');
+	UPDATE pg_i SET id = 6 WHERE v = 'b';
+	UPDATE pg_i SET n = '3,5' WHERE id = 6;
+	UPDATE pg_i SET n = n + 1, v = 'c', d = '06/04/2026' WHERE id IN (6, 7);
+	SELECT id, n, v, d FROM pg_i WHERE id = 6 AND n = '4,5' AND v = 'c' AND d = '06/04/2026';
+	SELECT COUNT(n), MAX(id), SUM(n) FROM pg_i WHERE id > 1;
+	DELETE FROM pg_i WHERE id = 6 RETURNING id;
+	BEGIN;
+	UPDATE pg_i SET id = 7, n = 8 RETURNING id, n;
+	UPDATE pg_i SET id = NULL, v = 'x', d = DATE '2026-03-05' RETURNING v, d;
+	SELECT COUNT(*) FROM pg_i WHERE id IS NULL;
+	ROLLBACK;}),
+	"6|4.5|c|06/04/2026\n1|6|4.5\n6\n7|8\nx|05/03/2026\n1", 'INTEGER and NUMBER for a server in PostgreSQL mode');
 is(near_query(sprintf($show, "(SELECT * FROM dblink('host=$pg_host port=$pg_port dbname=postgres user=$user', 'SELECT * FROM far_t') AS x($foreign_columns)) y")),
 	"1|$values", 'dblink to PostgreSQL mode');
 $near->safe_psql('postgres', 'DROP SERVER pg CASCADE');

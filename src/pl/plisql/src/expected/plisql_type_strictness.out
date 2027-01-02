@@ -674,7 +674,7 @@ LINE 1: v ts_y := ts_y(1, 'a'); BEGIN RETURN v.x; END
 QUERY:  v ts_y := ts_y(1, 'a'); BEGIN RETURN v.x; END
 CONTEXT:  compilation of PL/iSQL function "ts_d3" near line 1
 SELECT ts_d4() FROM dual;
-ERROR:  function ts_x(integer, integer) does not exist
+ERROR:  function ts_x(pg_catalog.int4, pg_catalog.int4) does not exist
 LINE 1: SELECT COUNT(*)        FROM TABLE(ts_x(1, 2))
                                           ^
 DETAIL:  There is no function of that name.

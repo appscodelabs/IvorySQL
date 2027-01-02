@@ -73,6 +73,7 @@
 #include "tcop/utility.h"
 #include "utils/acl.h"
 #include "utils/builtins.h"
+#include "utils/catcache.h"
 #include "utils/guc.h"
 #include "utils/lsyscache.h"
 #include "utils/rel.h"
@@ -1551,6 +1552,125 @@ check_pipelined_clause(ParseState *pstate, List *options, Oid languageOid,
 }
 
 /*
+ * INTEGER, FLOAT and the like are names of NUMBER in Oracle.  Use the types
+ * that PostgreSQL has for them, or only its integers.
+ */
+static TypeName *
+get_pg_type(TypeName *typeName, bool integers_only)
+{
+	if (integers_only && typeName != NULL && typeName->pg_type != NULL)
+	{
+		const char *name = strVal(llast(typeName->pg_type->names));
+
+		if (strcmp(name, "int2") != 0 && strcmp(name, "int4") != 0)
+			return typeName;
+	}
+	return OraTypeToPg(typeName);
+}
+
+static void
+use_pg_types(CreateFunctionStmt *stmt, bool integers_only)
+{
+	stmt->parameters = copyObject(stmt->parameters);
+	foreach_node(FunctionParameter, param, stmt->parameters)
+		param->argType = get_pg_type(param->argType, integers_only);
+	stmt->returnType = get_pg_type(stmt->returnType, integers_only);
+}
+
+/*
+ * CREATE OR REPLACE FUNCTION f(a INTEGER) also replaces a function that was
+ * created when INTEGER was a type of PostgreSQL.  Otherwise both would exist,
+ * and calls could use the old one.  The function keeps its types, as others
+ * depend on them.
+ *
+ * Returns true if stmt->parameters has changed.
+ */
+static bool
+use_types_of_replaced_function(ParseState *pstate, CreateFunctionStmt *stmt,
+							   const char *funcname, Oid namespaceId,
+							   oidvector *parameterTypes,
+							   ArrayType *allParameterTypes)
+{
+	bool		changed = false;
+	bool		found = stmt->returnType != NULL && stmt->returnType->pg_type != NULL;
+	HeapTuple	tuple;
+	Oid			rettype = InvalidOid;
+
+	foreach_node(FunctionParameter, param, stmt->parameters)
+		found = found || param->argType->pg_type != NULL;
+	if (!found)
+		return false;
+
+	tuple = SearchSysCache3(PROCNAMEARGSNSP, PointerGetDatum(funcname),
+							PointerGetDatum(parameterTypes),
+							ObjectIdGetDatum(namespaceId));
+	if (HeapTupleIsValid(tuple))
+	{
+		rettype = ((Form_pg_proc) GETSTRUCT(tuple))->prorettype;
+		ReleaseSysCache(tuple);
+	}
+	else
+	{
+		CatCList   *list = SearchSysCacheList1(PROCNAMEARGSNSP,
+											   CStringGetDatum(funcname));
+		int			nparams = list_length(stmt->parameters);
+		Oid		   *newtypes = allParameterTypes ?
+			(Oid *) ARR_DATA_PTR(allParameterTypes) : parameterTypes->values;
+
+		for (int i = 0; i < list->n_members && !changed; i++)
+		{
+			HeapTuple	proctup = &list->members[i]->tuple;
+			Form_pg_proc proc = (Form_pg_proc) GETSTRUCT(proctup);
+			Oid		   *types;
+			char	  **names;
+			char	   *modes;
+
+			if (proc->pronamespace != namespaceId ||
+				get_func_arg_info(proctup, &types, &names, &modes) != nparams)
+				continue;
+
+			found = true;
+			foreach_node(FunctionParameter, param, stmt->parameters)
+			{
+				int			n = foreach_current_index(param);
+				char		mode = modes ? modes[n] : FUNC_PARAM_IN;
+
+				if (mode != (param->mode == FUNC_PARAM_DEFAULT ?
+							 FUNC_PARAM_IN : (char) param->mode) ||
+					(types[n] != newtypes[n] &&
+					 (param->argType->pg_type == NULL ||
+					  types[n] != typenameTypeId(pstate, OraTypeToPg(param->argType)))))
+				{
+					found = false;
+					break;
+				}
+			}
+			if (!found)
+				continue;
+
+			stmt->parameters = copyObject(stmt->parameters);
+			foreach_node(FunctionParameter, param, stmt->parameters)
+			{
+				int			n = foreach_current_index(param);
+
+				if (types[n] != newtypes[n])
+					param->argType = OraTypeToPg(param->argType);
+			}
+			rettype = proc->prorettype;
+			changed = true;
+		}
+		ReleaseCatCacheList(list);
+	}
+
+	if (OidIsValid(rettype) && stmt->returnType != NULL &&
+		stmt->returnType->pg_type != NULL &&
+		rettype == typenameTypeId(pstate, OraTypeToPg(stmt->returnType)))
+		stmt->returnType = OraTypeToPg(stmt->returnType);
+
+	return changed;
+}
+
+/*
  * CreateFunction
  *	 Execute a CREATE FUNCTION (or CREATE PROCEDURE) utility statement.
  */
@@ -1683,6 +1803,15 @@ CreateFunction(ParseState *pstate, CreateFunctionStmt *stmt)
 	ReleaseSysCache(languageTuple);
 
 	/*
+	 * Functions in other languages than PL/iSQL are written for PostgreSQL's
+	 * integers.  In C, the others must be its types, too: a float8 is passed in
+	 * another way than a NUMBER.
+	 */
+	if (languageOid != LANG_PLISQL_OID)
+		use_pg_types(stmt, languageOid != ClanguageId &&
+					 languageOid != INTERNALlanguageId);
+
+	/*
 	 * Only superuser is allowed to create leakproof functions because
 	 * leakproof functions can see tuples which have not yet been filtered out
 	 * by security barrier views or row-level security policies.
@@ -1727,21 +1856,31 @@ CreateFunction(ParseState *pstate, CreateFunctionStmt *stmt)
 		EnterRoutineSchema(&schemaframe, namespaceId);
 	PG_TRY();
 	{
-		interpret_function_parameter_list(pstate,
-										  stmt->parameters,
-										  languageOid,
-										  stmt->is_procedure ? OBJECT_PROCEDURE : OBJECT_FUNCTION,
-										  &parameterTypes,
-										  &parameterTypes_list,
-										  &allParameterTypes,
-										  &parameterModes,
-										  &parameterNames,
-										  &inParameterNames_list,
-										  &parameterDefaults,
-										  &variadicArgType,
-										  &requiredResultType,
-										  &parametertypeNames
-			);
+		bool		again;
+
+		do
+		{
+			parameterTypes_list = NIL;
+			inParameterNames_list = NIL;
+			interpret_function_parameter_list(pstate,
+											  stmt->parameters,
+											  languageOid,
+											  stmt->is_procedure ? OBJECT_PROCEDURE : OBJECT_FUNCTION,
+											  &parameterTypes,
+											  &parameterTypes_list,
+											  &allParameterTypes,
+											  &parameterModes,
+											  &parameterNames,
+											  &inParameterNames_list,
+											  &parameterDefaults,
+											  &variadicArgType,
+											  &requiredResultType,
+											  &parametertypeNames);
+			again = stmt->replace &&
+				use_types_of_replaced_function(pstate, stmt, funcname,
+											   namespaceId, parameterTypes,
+											   allParameterTypes);
+		} while (again);
 
 		if (!stmt->is_procedure && stmt->returnType)
 			compute_return_type(stmt->returnType, languageOid,

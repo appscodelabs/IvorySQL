@@ -136,17 +136,17 @@ SELECT name AS n FROM regress_sort ORDER BY n DESC;
 SELECT '<' || code || '>' AS c, id FROM regress_sort ORDER BY code NULLS FIRST, 2;
      c      | id 
 ------------+----
- <>         |  9
+ <>         | 9
  <a-b     > | 10
- <apfel   > |  4
- <Apfel   > |  3
- <äpfel  >  |  2
- <straße >  |  7
- <strasse > |  8
- <Übung  >  |  5
- <uhr     > |  6
+ <apfel   > | 4
+ <Apfel   > | 3
+ <äpfel  >  | 2
+ <straße >  | 7
+ <strasse > | 8
+ <Übung  >  | 5
+ <uhr     > | 6
  <Uhr     > | 12
- <Zebra   > |  1
+ <Zebra   > | 1
  <1       > | 11
 (12 rows)
 
@@ -154,8 +154,8 @@ SELECT id FROM regress_sort ORDER BY UPPER(name) FETCH FIRST 3 ROWS ONLY;
  id 
 ----
  10
-  3
-  4
+ 3
+ 4
 (3 rows)
 
 SELECT ROWNUM AS n, name FROM (SELECT name FROM regress_sort ORDER BY name) WHERE ROWNUM <= 3;
@@ -221,13 +221,13 @@ SELECT name, COUNT(*) AS n FROM regress_sort GROUP BY name ORDER BY name;
 SELECT grp, name, COUNT(*) AS n FROM regress_sort WHERE id < 6 GROUP BY ROLLUP (grp, name) ORDER BY grp, name;
  grp | name  | n 
 -----+-------+---
-   1 | äpfel | 1
-   1 | Übung | 1
-   1 | Zebra | 1
-   1 |       | 3
-   2 | apfel | 1
-   2 | Apfel | 1
-   2 |       | 2
+ 1   | äpfel | 1
+ 1   | Übung | 1
+ 1   | Zebra | 1
+ 1   |       | 3
+ 2   | apfel | 1
+ 2   | Apfel | 1
+ 2   |       | 2
      |       | 5
 (8 rows)
 
@@ -333,14 +333,14 @@ SELECT grp, LISTAGG(name, ',') WITHIN GROUP (ORDER BY name DESC) AS list, LISTAG
   MAX(id) KEEP (DENSE_RANK FIRST ORDER BY name) AS first, MAX(id) KEEP (DENSE_RANK LAST ORDER BY name NULLS FIRST) AS last FROM regress_sort GROUP BY grp ORDER BY grp;
  grp |             list              |             dist              | first | last 
 -----+-------------------------------+-------------------------------+-------+------
-   1 | Zebra,Übung,straße,äpfel,a-b  | a-b,äpfel,straße,Übung,Zebra  |    10 |    1
-   2 | 1,Uhr,uhr,strasse,Apfel,apfel | apfel,Apfel,strasse,uhr,Uhr,1 |     4 |   11
+ 1   | Zebra,Übung,straße,äpfel,a-b  | a-b,äpfel,straße,Übung,Zebra  | 10    | 1
+ 2   | 1,Uhr,uhr,strasse,Apfel,apfel | apfel,Apfel,strasse,uhr,Uhr,1 | 4     | 11
 (2 rows)
 
 SELECT DISTINCT MAX(id) KEEP (DENSE_RANK FIRST ORDER BY name) OVER () AS first FROM regress_sort;
  first 
 -------
-    10
+ 10
 (1 row)
 
 SELECT LISTAGG(DISTINCT LOWER(name), ',') WITHIN GROUP (ORDER BY LOWER(name)) AS list FROM regress_sort WHERE id <> 5;
@@ -352,8 +352,8 @@ SELECT LISTAGG(DISTINCT LOWER(name), ',') WITHIN GROUP (ORDER BY LOWER(name)) AS
 SELECT grp, RANK() OVER (ORDER BY MAX(name)) AS r FROM regress_sort WHERE id IN (4, 7, 8) GROUP BY grp ORDER BY r;
  grp | r 
 -----+---
-   1 | 1
-   2 | 2
+ 1   | 1
+ 2   | 2
 (2 rows)
 
 SELECT LPAD(' ', level) || name AS tree FROM regress_sort START WITH id <= 3 CONNECT BY PRIOR id + 3 = id ORDER SIBLINGS BY name;
@@ -409,7 +409,7 @@ SELECT id FROM regress_sort ORDER BY regress_sort_f(name) FETCH FIRST 2 ROWS ONL
  id 
 ----
  10
-  4
+ 4
 (2 rows)
 
 SELECT regress_sort_calls.CURRVAL AS calls FROM dual;
@@ -422,7 +422,7 @@ SELECT id, (SELECT b.name FROM regress_sort b WHERE b.id = a.id) AS n FROM regre
  id |   n   
 ----+-------
  10 | a-b
-  4 | apfel
+ 4  | apfel
 (2 rows)
 
 -- nor in a window, or with several clauses, and the rows are in the order of
@@ -582,8 +582,8 @@ BEGIN;
 SELECT id, regress_sort_f(v) AS f FROM regress_sort_once ORDER BY regress_sort_f(v) LIMIT 2 FOR UPDATE;
  id | f 
 ----+---
-  6 | a
-  5 | b
+ 6  | a
+ 5  | b
 (2 rows)
 
 SELECT regress_sort_locked() AS locked FROM dual;
@@ -597,8 +597,8 @@ BEGIN;
 SELECT id, regress_sort_f(v) AS f FROM regress_sort_once ORDER BY regress_sort_f(v) LIMIT 2 FOR UPDATE SKIP LOCKED;
  id | f 
 ----+---
-  6 | a
-  5 | b
+ 6  | a
+ 5  | b
 (2 rows)
 
 SELECT regress_sort_locked() AS locked FROM dual;
@@ -612,8 +612,8 @@ BEGIN;
 SELECT id, (SELECT MAX(b.v) FROM regress_sort_once b WHERE b.id = a.id) AS f FROM regress_sort_once a ORDER BY 2 LIMIT 2 FOR UPDATE;
  id | f 
 ----+---
-  6 | a
-  5 | b
+ 6  | a
+ 5  | b
 (2 rows)
 
 SELECT regress_sort_locked() AS locked FROM dual;
@@ -627,8 +627,8 @@ BEGIN;
 SELECT id FROM regress_sort_once a ORDER BY (SELECT MAX(b.v) FROM regress_sort_once b WHERE b.id = a.id) LIMIT 2 FOR UPDATE;
  id 
 ----
-  6
-  5
+ 6
+ 5
 (2 rows)
 
 SELECT regress_sort_locked() AS locked FROM dual;
@@ -645,15 +645,15 @@ DECLARE regress_sort_cur CURSOR FOR SELECT id, regress_sort_f(v) AS f FROM regre
 FETCH 2 FROM regress_sort_cur;
  id | f 
 ----+---
-  6 | a
-  5 | b
+ 6  | a
+ 5  | b
 (2 rows)
 
 UPDATE regress_sort_once SET c = 'sql' WHERE CURRENT OF regress_sort_cur;
 SELECT id, v, c FROM regress_sort_once WHERE c = 'sql';
  id | v |   c    
 ----+---+--------
-  5 | b | sql   
+ 5  | b | sql   
 (1 row)
 
 ROLLBACK;
@@ -696,15 +696,15 @@ SELECT id, (WITH a AS (SELECT name FROM regress_sort b WHERE b.id > x.id) SELECT
   FETCH FIRST (SELECT 1 FROM a WHERE ROWNUM = 1) ROWS ONLY) AS m FROM regress_sort x ORDER BY id;
  id |  m   
 ----+------
-  1 | aa1
-  2 | aa2
-  3 | aa3
-  4 | aa4
-  5 | aa5
-  6 | aa6
-  7 | aa7
-  8 | aa8
-  9 | aa9
+ 1  | aa1
+ 2  | aa2
+ 3  | aa3
+ 4  | aa4
+ 5  | aa5
+ 6  | aa6
+ 7  | aa7
+ 8  | aa8
+ 9  | aa9
  10 | aa10
  11 | aa11
  12 | aa12
@@ -713,9 +713,9 @@ SELECT id, (WITH a AS (SELECT name FROM regress_sort b WHERE b.id > x.id) SELECT
 SELECT x.id, l.name FROM regress_sort x, LATERAL (SELECT DISTINCT y.name FROM regress_sort y WHERE y.id > x.id + 8 ORDER BY y.name FETCH FIRST 1 ROWS ONLY) l ORDER BY x.id;
  id | name 
 ----+------
-  1 | a-b
-  2 | Uhr
-  3 | Uhr
+ 1  | a-b
+ 2  | Uhr
+ 3  | Uhr
 (3 rows)
 
 -- a key has up to 2000 bytes, and then strings are ties
@@ -787,7 +787,7 @@ INFO:  a-b apfel Apfel, key \x040500c0c1
 SELECT id, grp FROM regress_sort WHERE grp > 2;
  id | grp 
 ----+-----
- 10 |   4
+ 10 | 4
 (1 row)
 
 SELECT name FROM regress_sort ORDER BY name FETCH FIRST 3 ROWS ONLY \parse regress_sort_p
@@ -897,8 +897,8 @@ SELECT id FROM regress_sort WHERE code IS NOT NULL ORDER BY code DESC FETCH FIRS
  id 
 ----
  11
-  1
-  6
+ 1
+ 6
 (3 rows)
 
 SET nls_sort = german;
@@ -912,8 +912,8 @@ SELECT id FROM regress_sort ORDER BY name FETCH FIRST 3 ROWS ONLY;
  id 
 ----
  10
-  4
-  3
+ 4
+ 3
 (3 rows)
 
 EXPLAIN (COSTS OFF) SELECT id FROM regress_sort ORDER BY NLSSORT(name, 'nls_sort=german');
@@ -932,7 +932,7 @@ EXPLAIN (COSTS OFF) SELECT id FROM regress_sort WHERE NLSSORT(name) = NLSSORT('u
 SELECT id FROM regress_sort WHERE NLSSORT(name) = NLSSORT('uhr');
  id 
 ----
-  6
+ 6
 (1 row)
 
 RESET enable_seqscan;

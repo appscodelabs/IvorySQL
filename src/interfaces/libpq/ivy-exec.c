@@ -21,6 +21,7 @@
 #include "libpq-fe.h"
 #include "libpq-int.h"
 #include "mb/pg_wchar.h"
+#include "port/pg_bswap.h"
 
 #ifdef WIN32
 #include "win32.h"
@@ -42,7 +43,8 @@
 #define SetModeIn(typeoid) ((typeoid) |= 0x20000000)
 #define UnSetModeOut(typeoid) ((typeoid) &= 0x1FFFFFFF)
 
-static void IvyassignOutParameters(const Ivyresult *res, IvyBindOutInfo *outbind);
+static void IvyassignOutParameters(const Ivyresult *res, IvyBindOutInfo *outbind,
+								   const IvyPreparedStatement *stmtHandle);
 static void IvyreplaceParamTypeByOutParameter(IvyBindOutInfo *bindinfo, int nParams, 
 						Oid *paramTypes, const Ivyargmode *argmodes);
 static void IvyaddRelationStmtHandleandConn(Ivyconn *tconn, IvyPreparedStatement *stmtHandle);
@@ -554,7 +556,7 @@ IvyexecPreparedStatement(Ivyconn *tconn,
 	if (stmtHandle->stmttype == IVY_STMT_DOHANDLED)
 		IvyAssignPLISQLOutParameter(tresult, stmtHandle);
 	else
-		IvyassignOutParameters(tresult, stmtHandle->outbind);
+		IvyassignOutParameters(tresult, stmtHandle->outbind, stmtHandle);
 
 	PGSemaphoreUnlock(&stmtHandle->lock);
 
@@ -844,7 +846,7 @@ IvyexecPreparedStatement2(Ivyconn *tconn,
 	if (stmtHandle->stmttype == IVY_STMT_DOHANDLED)
 		IvyAssignPLISQLOutParameter(tresult, stmtHandle);
 	else
-		IvyassignOutParameters(tresult, bindinfos);
+		IvyassignOutParameters(tresult, bindinfos, stmtHandle);
 
 	PGSemaphoreUnlock(&stmtHandle->lock);
 
@@ -1128,7 +1130,9 @@ IvyerrorMessage(const Ivyconn *tconn)
  * indp: the index var like oci to save the out parameter
  *		0:  the result value is equal to or less than the val_size
  *		-1: the result value of this out parameter is null
- *		-2: the result value is more than the val_size plus INT_MAX
+ *		-2: the result value is more than the val_size plus INT_MAX, or it is
+ *		a NUMBER that is not in the range of the integer type that the
+ *		application has given for the parameter
  *		positive integer: the result value is more than the
  *		val_size and the positive integer value = (result value - val_size)
  *
@@ -2787,7 +2791,9 @@ ERROR_HANDLE:
  * indp: the index var like oci to save the OUT parameter
  *		0:  the result value is equal to or less than the val_size
  *		-1: the result value of this OUT parameter is null
- *		-2: the result value is more than the val_size plus INT_MAX
+ *		-2: the result value is more than the val_size plus INT_MAX, or it is
+ *		a NUMBER that is not in the range of the integer type that the
+ *		application has given for the parameter
  *		positive integer: the result value is more than the
  *		val_size and the positive integer value = (result value - val_size)
  *
@@ -2911,11 +2917,91 @@ IvybindOutParameterByName(IvyPreparedStatement *stmthandle,
 }
 
 /*
+ * Convert a NUMBER in its binary format to an integer, as the type of the OUT
+ * parameter asks for it: rounded, and in network byte order.  The size of the
+ * integer is returned, or 0 if the value is not in its range.
+ */
+static size_t
+number_to_integer(const char *value, int len, int type, char *result)
+{
+	size_t		size = type == 21 ? 2 : type == 23 ? 4 : 8;
+	uint16		field;
+	int			ndigits;
+	int			weight;
+	bool		negative;
+	uint64		total = 0;
+	uint64		limit = ((uint64) 1 << (size * 8 - 1)) - 1;
+
+	if (len < 4 * (int) sizeof(uint16))
+		return 0;
+	memcpy(&field, value, sizeof(field));
+	ndigits = pg_ntoh16(field);
+	memcpy(&field, value + 2, sizeof(field));
+	weight = (int16) pg_ntoh16(field);
+	memcpy(&field, value + 4, sizeof(field));
+	field = pg_ntoh16(field);
+	if (field != 0x0000 && field != 0x4000)
+		return 0;				/* infinity or NaN */
+	negative = field == 0x4000;
+	if (len < (4 + ndigits) * (int) sizeof(uint16))
+		return 0;
+	if (weight > 4 && ndigits > 0)
+		return 0;				/* it has more than 20 digits */
+
+	/* The digits are to the base 10000 */
+	for (int i = 0; i <= weight + 1; i++)
+	{
+		field = 0;
+		if (i < ndigits)
+		{
+			memcpy(&field, value + 2 * (4 + i), sizeof(field));
+			field = pg_ntoh16(field);
+		}
+		if (i == weight + 1)
+		{
+			/* check the range before rounding, which could wrap around */
+			if (total > limit + (negative ? 1 : 0))
+				return 0;
+			total += field >= 5000 ? 1 : 0;
+		}
+		else if (total > (PG_UINT64_MAX - field) / 10000)
+			return 0;
+		else
+			total = total * 10000 + field;
+	}
+	if (total > limit + (negative ? 1 : 0))
+		return 0;
+	if (negative)
+		total = 0 - total;
+
+	if (size == 2)
+	{
+		uint16		n = pg_hton16((uint16) total);
+
+		memcpy(result, &n, size);
+	}
+	else if (size == 4)
+	{
+		uint32		n = pg_hton32((uint32) total);
+
+		memcpy(result, &n, size);
+	}
+	else
+	{
+		uint64		n = pg_hton64(total);
+
+		memcpy(result, &n, size);
+	}
+	return size;
+}
+
+/*
  *
  * copy OUT parameters from result
  */
 static void
-IvyassignOutParameters(const Ivyresult *tres, IvyBindOutInfo *outbind)
+IvyassignOutParameters(const Ivyresult *tres, IvyBindOutInfo *outbind,
+					   const IvyPreparedStatement *stmtHandle)
 {
 	if (outbind == NULL)
 		return;
@@ -2954,9 +3040,39 @@ IvyassignOutParameters(const Ivyresult *tres, IvyBindOutInfo *outbind)
 			{
 				struct pgresAttValue *attrvalue;
 
+				PGresAttDesc *attdesc = &res->attDescs[serbind->resultcolumnno];
+				int			dtype = 0;
+
 				attrvalue = &res->tuples[0][serbind->resultcolumnno];
-				assign_bytes(attrvalue->value, attrvalue->len, serbind->indp,
-							 serbind->var, serbind->val_size);
+				if (serbind->position > 0 &&
+					serbind->position <= stmtHandle->nParams)
+				{
+					dtype = stmtHandle->paramTypes[serbind->position - 1];
+					UnSetModeOut(dtype);
+				}
+
+				/*
+				 * INTEGER is a NUMBER for a function in Oracle mode, but the
+				 * application can ask for an integer of int2, int4 or int8.
+				 */
+				if (attdesc->format == 1 &&
+					(attdesc->typid == 9520 || attdesc->typid == 1700) &&
+					(dtype == 21 || dtype == 23 || dtype == 20))
+				{
+					char		integer[8];
+					size_t		size = number_to_integer(attrvalue->value,
+														 attrvalue->len,
+														 dtype, integer);
+
+					if (size > 0)
+						assign_bytes(integer, size, serbind->indp,
+									 serbind->var, serbind->val_size);
+					else if (serbind->indp != NULL)
+						*serbind->indp = -2;
+				}
+				else
+					assign_bytes(attrvalue->value, attrvalue->len, serbind->indp,
+								 serbind->var, serbind->val_size);
 			}
 		}
 	}

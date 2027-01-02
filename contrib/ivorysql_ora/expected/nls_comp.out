@@ -75,15 +75,15 @@ SELECT id, CASE name WHEN 'MÜLLER' THEN 'm' WHEN 'CINDY' THEN 'c' ELSE '-' END 
   NULLIF(name, 'CHAD') AS n FROM regress_comp ORDER BY id;
  id | c | d |    n    
 ----+---+---+---------
-  1 | m | 1 | Müller
-  2 | m | 1 | MÜLLER
-  3 | - | 0 | muller
-  4 | - | 0 | Mueller
-  5 | - | 3 | 
-  6 | - | 0 | Straße
-  7 | - | 0 | STRASSE
-  8 | - | 2 | 
-  9 | c | 0 | cindy
+ 1  | m | 1 | Müller
+ 2  | m | 1 | MÜLLER
+ 3  | - | 0 | muller
+ 4  | - | 0 | Mueller
+ 5  | - | 3 | 
+ 6  | - | 0 | Straße
+ 7  | - | 0 | STRASSE
+ 8  | - | 2 | 
+ 9  | c | 0 | cindy
 (9 rows)
 
 SELECT NVL2(NULLIF('a', 'A'), 'different', 'same') AS n, CASE WHEN 'a' = 'A' THEN 'same' END AS c FROM dual;

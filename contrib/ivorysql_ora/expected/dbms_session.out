@@ -200,7 +200,7 @@ set role dbms_sess_rls;
 select * from docs order by id;          -- only alice's row
  id | owner | body  
 ----+-------+-------
-  1 | alice | a-doc
+ 1  | alice | a-doc
 (1 row)
 
 reset role;
@@ -209,7 +209,7 @@ set role dbms_sess_rls;
 select * from docs order by id;          -- only bob's row
  id | owner | body  
 ----+-------+-------
-  2 | bob   | b-doc
+ 2  | bob   | b-doc
 (1 row)
 
 reset role;

@@ -28,7 +28,7 @@ $standby->start;
 $primary->safe_psql(
 	'postgres', q{
 SET ivorysql.compatible_mode = oracle;
-CREATE TABLE t (a int PRIMARY KEY, b int);
+CREATE TABLE t (a int4 PRIMARY KEY, b int4);
 INSERT INTO t VALUES (-1, 0), (-2, 0);
 CREATE PROCEDURE ins(x int) LANGUAGE plisql AS $$
 BEGIN INSERT INTO t VALUES (x, 0); END $$;

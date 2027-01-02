@@ -486,6 +486,40 @@ SELECT f(1), f('1'), f(2.5) FROM dual;
  number | string | number
 (1 row)
 
+-- functions of the user with the name of one of Oracle's, which has to be called if
+-- it needs fewer conversions between numbers and strings.  Some of the
+-- built-in ones have OIDs above FirstNormalObjectId.
+CREATE TABLE nc_mod (n NUMBER, i pg_catalog.int4, b pg_catalog.int8, d BINARY_DOUBLE, v VARCHAR2(10));
+INSERT INTO nc_mod VALUES (7, 7, 7, 7.25, '7.5');
+SELECT mod(v, 4) AS a, mod(v, i) AS b, mod(n, 2.5) AS c, mod(v, n) AS d FROM nc_mod;
+  a  |  b  | c |  d  
+-----+-----+---+-----
+ 3.5 | 0.5 | 2 | 0.5
+(1 row)
+
+SELECT lengthb(n) AS a, lengthb(i) AS b, lengthb(b) AS c FROM nc_mod;
+ a | b | c 
+---+---+---
+ 1 | 1 | 1
+(1 row)
+
+-- the text of a BINARY_DOUBLE is another one
+SELECT lengthb(d) FROM nc_mod;
+ERROR:  function lengthb(binary_double) is not unique
+LINE 1: SELECT lengthb(d) FROM nc_mod;
+               ^
+DETAIL:  Could not choose a best candidate function.
+HINT:  You might need to add explicit type casts.
+CREATE FUNCTION mod(a NUMBER, b VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN 'user'; END;
+/
+SELECT mod(v, 4) AS a, mod(v, i) AS b, mod(n, 2.5) AS c, mod(v, n) AS d, mod(n, v) AS e, mod(b, v) AS f FROM nc_mod;
+  a  |  b  | c |  d  |  e   |  f   
+-----+-----+---+-----+------+------
+ 3.5 | 0.5 | 2 | 0.5 | user | user
+(1 row)
+
+DROP FUNCTION mod(NUMBER, VARCHAR2);
+DROP TABLE nc_mod;
 -- a function with the name of one of PostgreSQL's
 CREATE FUNCTION factorial(n NUMBER) RETURN NUMBER IS
 BEGIN

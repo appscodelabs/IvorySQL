@@ -139,7 +139,7 @@ INSERT INTO nc_t(a) SELECT nc_st(i, i) FROM generate_series(1, 3) i;
 SELECT t.a FROM nc_t t WHERE t.b IS NULL;
 -- BULK COLLECT and FORALL
 DECLARE
-  TYPE t1 IS TABLE OF int; TYPE t2 IS TABLE OF t1; TYPE r IS RECORD (c t1, d t1); TYPE ta IS TABLE OF r INDEX BY PLS_INTEGER;
+  TYPE t1 IS TABLE OF PLS_INTEGER; TYPE t2 IS TABLE OF t1; TYPE r IS RECORD (c t1, d t1); TYPE ta IS TABLE OF r INDEX BY PLS_INTEGER;
   TYPE ts IS TABLE OF nc_st;
   a t2 := t2(NULL, t1()); v r; w ta; s ts;
 BEGIN

@@ -120,7 +120,7 @@ CREATE FUNCTION sys._ora_default_text(expr pg_catalog.text)
 RETURNS pg_catalog.text
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
 RETURN CASE
-	WHEN expr ~ '^''-[0-9.]+''::(integer|bigint|smallint|(sys\.)?number|numeric)$' THEN
+	WHEN expr ~ '^''-[0-9.]+''::(integer|bigint|smallint|(sys\.)?number|numeric|pg_catalog\.(int[248]|numeric))(\([0-9, -]+\))?$' THEN
 		pg_catalog.substring(expr, '^''([^'']*)')
 	WHEN expr ~ '^''([^'']|'''')*''::[a-z0-9_ ."]+(\([0-9, ]+\))?$' THEN
 		pg_catalog.substring(expr, '^(''(?:[^'']|'''')*'')::')

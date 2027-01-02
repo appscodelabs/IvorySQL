@@ -481,7 +481,7 @@ ALTER OPERATOR FAMILY alt_opf17 USING btree ADD
   OPERATOR 5 > (int4, int2) ,
   FUNCTION 1 btint42cmp(int4, int2) ,
   FUNCTION 1 btint42cmp(int4, int2);    -- procedure 1 appears twice in same statement
-ERROR:  function number 1 for (integer,pg_catalog.int2) appears more than once
+ERROR:  function number 1 for (integer,smallint) appears more than once
 ALTER OPERATOR FAMILY alt_opf17 USING btree ADD
   OPERATOR 1 < (int4, int2) ,
   OPERATOR 2 <= (int4, int2) ,
@@ -496,7 +496,7 @@ ALTER OPERATOR FAMILY alt_opf17 USING btree ADD
   OPERATOR 4 >= (int4, int2) ,
   OPERATOR 5 > (int4, int2) ,
   FUNCTION 1 btint42cmp(int4, int2);    -- procedure 1 requested again in separate statement
-ERROR:  operator 1(integer,pg_catalog.int2) already exists in operator family "alt_opf17"
+ERROR:  operator 1(integer,smallint) already exists in operator family "alt_opf17"
 DROP OPERATOR FAMILY alt_opf17 USING btree;
 -- Should fail. Ensure that DROP requests for missing OPERATOR / FUNCTIONS
 -- return appropriate message in ALTER OPERATOR FAMILY ... DROP OPERATOR / FUNCTION

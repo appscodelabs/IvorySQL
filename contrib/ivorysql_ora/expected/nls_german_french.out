@@ -197,7 +197,7 @@ ANALYZE regress_nls;
 SELECT id, n, d, f, v, g, w FROM regress_nls WHERE id = 1;
  id |  n  |    d     |     f     |  v   |  g  |  w   
 ----+-----+----------+-----------+------+-----+------
-  1 | 1.5 | 24.12.26 | 2.25E+000 | 3,75 | 1.5 | v1.5
+ 1  | 1.5 | 24.12.26 | 2.25E+000 | 3,75 | 1.5 | v1.5
 (1 row)
 
 SELECT id || '|' || n || '|' || d || '|' || f AS line FROM regress_nls WHERE v = '3,75' AND TO_CHAR(n) = '1,5' AND w = 'v1.5';
@@ -218,7 +218,7 @@ EXPLAIN (COSTS OFF) SELECT id FROM regress_nls WHERE TO_CHAR(n) = '1,5';
 SELECT id FROM regress_nls WHERE TO_CHAR(n) = '1,5';
  id 
 ----
-  1
+ 1
 (1 row)
 
 SELECT id FROM regress_nls WHERE TO_CHAR(n) = '1.5';
@@ -229,7 +229,7 @@ SELECT id FROM regress_nls WHERE TO_CHAR(n) = '1.5';
 SELECT id FROM regress_nls WHERE id || ':' || n = '1:1,5';
  id 
 ----
-  1
+ 1
 (1 row)
 
 INSERT INTO regress_nls (id, n) VALUES (1, 1.5) ON CONFLICT ((id || ':' || n)) DO UPDATE SET v = excluded.n RETURNING v;
@@ -258,13 +258,13 @@ EXPLAIN (COSTS OFF) SELECT id FROM regress_nls WHERE TO_CHAR(n) = '1.5';
 SELECT id FROM regress_nls WHERE TO_CHAR(n) = '1.5';
  id 
 ----
-  1
+ 1
 (1 row)
 
 SELECT id FROM regress_nls WHERE id || ':' || n = '1:1.5';
  id 
 ----
-  1
+ 1
 (1 row)
 
 ALTER SESSION SET NLS_NUMERIC_CHARACTERS = ',.';
@@ -283,7 +283,7 @@ SELECT pg_get_viewdef('regress_nls_v'::regclass);
 SELECT * FROM regress_nls_v;
  id |  t  
 ----+-----
-  1 | 1,5
+ 1  | 1,5
 (1 row)
 
 CREATE FUNCTION regress_nls_sql(a number) RETURNS text LANGUAGE sql IMMUTABLE AS $$SELECT a || '!'$$;

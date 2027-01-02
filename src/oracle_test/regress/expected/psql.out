@@ -5391,10 +5391,10 @@ List of access methods
 (7 rows)
 
 \dAf btree int4
-                      List of operator families
-  AM   | Operator family |             Applicable types              
--------+-----------------+-------------------------------------------
- btree | integer_ops     | pg_catalog.int2, integer, pg_catalog.int8
+                  List of operator families
+  AM   | Operator family |          Applicable types          
+-------+-----------------+------------------------------------
+ btree | integer_ops     | smallint, integer, pg_catalog.int8
 (1 row)
 
 \dAo+ btree array_ops|float_ops
@@ -5529,13 +5529,13 @@ reset work_mem;
                                    List of functions
    Schema   |    Name     | Result data type |       Argument data types        | Type 
 ------------+-------------+------------------+----------------------------------+------
- pg_catalog | int24pl     | integer          | pg_catalog.int2, integer         | func
- pg_catalog | int28pl     | pg_catalog.int8  | pg_catalog.int2, pg_catalog.int8 | func
- pg_catalog | int2pl      | pg_catalog.int2  | pg_catalog.int2, pg_catalog.int2 | func
- pg_catalog | int42pl     | integer          | integer, pg_catalog.int2         | func
+ pg_catalog | int24pl     | integer          | smallint, integer                | func
+ pg_catalog | int28pl     | pg_catalog.int8  | smallint, pg_catalog.int8        | func
+ pg_catalog | int2pl      | smallint         | smallint, smallint               | func
+ pg_catalog | int42pl     | integer          | integer, smallint                | func
  pg_catalog | int48pl     | pg_catalog.int8  | integer, pg_catalog.int8         | func
  pg_catalog | int4pl      | integer          | integer, integer                 | func
- pg_catalog | int82pl     | pg_catalog.int8  | pg_catalog.int8, pg_catalog.int2 | func
+ pg_catalog | int82pl     | pg_catalog.int8  | pg_catalog.int8, smallint        | func
  pg_catalog | int84pl     | pg_catalog.int8  | pg_catalog.int8, integer         | func
  pg_catalog | int8pl      | pg_catalog.int8  | pg_catalog.int8, pg_catalog.int8 | func
  pg_catalog | interval_pl | interval         | interval, interval               | func
@@ -5545,7 +5545,7 @@ reset work_mem;
                              List of functions
    Schema   |  Name   | Result data type |   Argument data types    | Type 
 ------------+---------+------------------+--------------------------+------
- pg_catalog | int42pl | integer          | integer, pg_catalog.int2 | func
+ pg_catalog | int42pl | integer          | integer, smallint        | func
  pg_catalog | int48pl | pg_catalog.int8  | integer, pg_catalog.int8 | func
  pg_catalog | int4pl  | integer          | integer, integer         | func
 (3 rows)
@@ -5554,7 +5554,7 @@ reset work_mem;
                                  List of functions
    Schema   |  Name   | Result data type |       Argument data types        | Type 
 ------------+---------+------------------+----------------------------------+------
- pg_catalog | int28pl | pg_catalog.int8  | pg_catalog.int2, pg_catalog.int8 | func
+ pg_catalog | int28pl | pg_catalog.int8  | smallint, pg_catalog.int8        | func
  pg_catalog | int48pl | pg_catalog.int8  | integer, pg_catalog.int8         | func
  pg_catalog | int8pl  | pg_catalog.int8  | pg_catalog.int8, pg_catalog.int8 | func
 (3 rows)
@@ -5585,10 +5585,13 @@ reset work_mem;
 (1 row)
 
 \dfa bit* small*
-                       List of functions
- Schema | Name | Result data type | Argument data types | Type 
---------+------+------------------+---------------------+------
-(0 rows)
+                          List of functions
+   Schema   |  Name   | Result data type | Argument data types | Type 
+------------+---------+------------------+---------------------+------
+ pg_catalog | bit_and | smallint         | smallint            | agg
+ pg_catalog | bit_or  | smallint         | smallint            | agg
+ pg_catalog | bit_xor | smallint         | smallint            | agg
+(3 rows)
 
 \df *._pg_expandarray
                                              List of functions
@@ -5671,7 +5674,7 @@ rollback;
 drop role regress_psql_user;
 -- check \sf
 \sf information_schema._pg_index_position
-CREATE OR REPLACE FUNCTION information_schema._pg_index_position(oid, pg_catalog.int2)
+CREATE OR REPLACE FUNCTION information_schema._pg_index_position(oid, smallint)
  RETURNS integer
  LANGUAGE sql
  STABLE STRICT
@@ -5683,7 +5686,7 @@ BEGIN ATOMIC
    WHERE ((ss.a).x = $2);
 END
 \sf+ information_schema._pg_index_position
-        CREATE OR REPLACE FUNCTION information_schema._pg_index_position(oid, pg_catalog.int2)
+        CREATE OR REPLACE FUNCTION information_schema._pg_index_position(oid, smallint)
          RETURNS integer
          LANGUAGE sql
          STABLE STRICT

@@ -58,6 +58,8 @@ extern Oid	typeidTypeRelid(Oid type_id);
 extern Oid	typeOrDomainTypeRelid(Oid type_id);
 
 extern TypeName *typeStringToTypeName(const char *str, Node *escontext);
+extern TypeName *OraTypeToPg(TypeName *typeName);
+extern List *OraTypesToPg(List *typeNames);
 extern TypeName *typeStringToTypeNameMode(const char *str, RawParseMode mode,
 										  Node *escontext);
 extern bool parseTypeString(const char *str, Oid *typeid_p, int32 *typmod_p,

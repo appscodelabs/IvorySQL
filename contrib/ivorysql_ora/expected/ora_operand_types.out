@@ -106,15 +106,15 @@ LINE 1: SELECT d - '2024-03-08' AS a FROM operand_t;
                    ^
 -- A date isn't compared with a number
 SELECT COUNT(*) FROM operand_t WHERE d = 1;
-ERROR:  ORA-00932: expression is of data type integer, which is incompatible with expected data type date
+ERROR:  ORA-00932: expression is of data type pg_catalog.int4, which is incompatible with expected data type date
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE d = 1;
                                                ^
 SELECT COUNT(*) FROM operand_t WHERE 1 = d;
-ERROR:  ORA-00932: expression is of data type date, which is incompatible with expected data type integer
+ERROR:  ORA-00932: expression is of data type date, which is incompatible with expected data type pg_catalog.int4
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE 1 = d;
                                                ^
 SELECT COUNT(*) FROM operand_t WHERE d = i;
-ERROR:  ORA-00932: expression is of data type integer, which is incompatible with expected data type date
+ERROR:  ORA-00932: expression is of data type number, which is incompatible with expected data type date
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE d = i;
                                                ^
 SELECT COUNT(*) FROM operand_t WHERE d <> n;
@@ -122,7 +122,7 @@ ERROR:  ORA-00932: expression is of data type number, which is incompatible with
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE d <> n;
                                                ^
 SELECT COUNT(*) FROM operand_t WHERE ts > i;
-ERROR:  ORA-00932: expression is of data type integer, which is incompatible with expected data type timestamp
+ERROR:  ORA-00932: expression is of data type number, which is incompatible with expected data type timestamp
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE ts > i;
                                                 ^
 SELECT COUNT(*) FROM operand_t WHERE ts >= 1.5;
@@ -130,7 +130,7 @@ ERROR:  ORA-00932: expression is of data type pg_catalog.numeric, which is incom
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE ts >= 1.5;
                                                 ^
 SELECT COUNT(*) FROM operand_t WHERE ds = 1;
-ERROR:  ORA-00932: expression is of data type integer, which is incompatible with expected data type interval day to second
+ERROR:  ORA-00932: expression is of data type pg_catalog.int4, which is incompatible with expected data type interval day to second
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE ds = 1;
                                                 ^
 SELECT COUNT(*) FROM operand_t WHERE n < ym;
@@ -138,40 +138,40 @@ ERROR:  ORA-00932: expression is of data type interval year to month, which is i
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE n < ym;
                                                ^
 SELECT COUNT(*) FROM operand_t WHERE r = i;
-ERROR:  ORA-00932: expression is of data type integer, which is incompatible with expected data type raw
+ERROR:  ORA-00932: expression is of data type number, which is incompatible with expected data type raw
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE r = i;
                                                ^
 SELECT COUNT(*) FROM operand_t WHERE d BETWEEN 1 AND 2;
-ERROR:  ORA-00932: expression is of data type integer, which is incompatible with expected data type date
+ERROR:  ORA-00932: expression is of data type pg_catalog.int4, which is incompatible with expected data type date
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE d BETWEEN 1 AND 2;
                                                ^
 SELECT COUNT(*) FROM operand_t WHERE d IN (1, 2);
-ERROR:  ORA-00932: expression is of data type integer, which is incompatible with expected data type date
+ERROR:  ORA-00932: expression is of data type pg_catalog.int4, which is incompatible with expected data type date
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE d IN (1, 2);
                                                ^
 SELECT COUNT(*) FROM operand_t WHERE d IN (SELECT 1 FROM dual);
-ERROR:  ORA-00932: expression is of data type integer, which is incompatible with expected data type date
+ERROR:  ORA-00932: expression is of data type pg_catalog.int4, which is incompatible with expected data type date
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE d IN (SELECT 1 FROM dua...
                                                ^
 SELECT COUNT(*) FROM operand_t WHERE d = (SELECT 1 FROM dual);
-ERROR:  ORA-00932: expression is of data type integer, which is incompatible with expected data type date
+ERROR:  ORA-00932: expression is of data type pg_catalog.int4, which is incompatible with expected data type date
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE d = (SELECT 1 FROM dual...
                                                ^
 SELECT NULLIF(d, 1) FROM operand_t;
-ERROR:  ORA-00932: expression is of data type integer, which is incompatible with expected data type date
+ERROR:  ORA-00932: expression is of data type pg_catalog.int4, which is incompatible with expected data type date
 LINE 1: SELECT NULLIF(d, 1) FROM operand_t;
                ^
 SELECT i - d FROM operand_t;
-ERROR:  ORA-00932: expression is of data type date, which is incompatible with expected data type integer
+ERROR:  ORA-00932: expression is of data type date, which is incompatible with expected data type number
 LINE 1: SELECT i - d FROM operand_t;
                  ^
 -- nor with the result of arithmetic without a value
 SELECT COUNT(*) FROM operand_t WHERE LAST_DAY(d) > (NULL + 1);
-ERROR:  ORA-00932: expression is of data type integer, which is incompatible with expected data type date
+ERROR:  ORA-00932: expression is of data type pg_catalog.int4, which is incompatible with expected data type date
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE LAST_DAY(d) > (NULL + 1...
                                                          ^
 SELECT COUNT(*) FROM operand_t WHERE d < (NULL - 1);
-ERROR:  ORA-00932: expression is of data type integer, which is incompatible with expected data type date
+ERROR:  ORA-00932: expression is of data type pg_catalog.int4, which is incompatible with expected data type date
 LINE 1: SELECT COUNT(*) FROM operand_t WHERE d < (NULL - 1);
                                                ^
 SELECT COUNT(*) FROM operand_t WHERE d < (-NULL);
@@ -201,9 +201,9 @@ SELECT MOD('2.5', 2) AS a, MOD(7, '2.5') AS b, ABS('-2.5') AS c, POWER('2.5', 2)
 (1 row)
 
 SELECT pg_typeof('2' + 1) AS a, pg_typeof('2.0' + 1) AS b, pg_typeof(MOD('7', 2)) AS c FROM dual;
-    a    |   b    |    c    
----------+--------+---------
- integer | number | integer
+        a        |   b    |        c        
+-----------------+--------+-----------------
+ pg_catalog.int4 | number | pg_catalog.int4
 (1 row)
 
 CREATE TABLE operand_l (id int PRIMARY KEY, b bigint UNIQUE);
@@ -217,36 +217,36 @@ SELECT COUNT(*) FROM operand_l WHERE id = '2.5' OR b = '2.5' OR '2.5' = id;
 SELECT id FROM operand_l WHERE id <> '2.5' AND b > '2.5' AND '3.5' >= id AND b <= '3.0' ORDER BY id;
  id 
 ----
-  3
+ 3
 (1 row)
 
 SELECT id FROM operand_l WHERE id BETWEEN '1.5' AND '3.5' ORDER BY id;
  id 
 ----
-  2
-  3
+ 2
+ 3
 (2 rows)
 
 SELECT id FROM operand_l WHERE id IN ('2.5', '3', 4) ORDER BY id;
  id 
 ----
-  3
-  4
+ 3
+ 4
 (2 rows)
 
 SELECT id FROM operand_l WHERE id NOT IN ('2.5', '3.0', 4) ORDER BY id;
  id 
 ----
-  1
-  2
+ 1
+ 2
 (2 rows)
 
 SELECT id FROM operand_l WHERE b IN ('2.5', '3.0', '4', 1) ORDER BY id;
  id 
 ----
-  1
-  3
-  4
+ 1
+ 3
+ 4
 (3 rows)
 
 SELECT COUNT(*) FROM dual WHERE '2.5' IN (1, 2) OR '2.0' IN (1, 2);
@@ -261,21 +261,21 @@ EXPLAIN (COSTS OFF) SELECT * FROM operand_l WHERE id = '2';
                   QUERY PLAN                  
 ----------------------------------------------
  Index Scan using operand_l_pkey on operand_l
-   Index Cond: (id = 2)
+   Index Cond: (id = '2'::number)
 (2 rows)
 
 EXPLAIN (COSTS OFF) SELECT * FROM operand_l WHERE id > '2.5';
                   QUERY PLAN                  
 ----------------------------------------------
  Index Scan using operand_l_pkey on operand_l
-   Index Cond: (id > '2'::pg_catalog.int8)
+   Index Cond: (id > '2.5'::number)
 (2 rows)
 
 EXPLAIN (COSTS OFF) SELECT * FROM operand_l WHERE id IN ('2.5', '3');
-                                QUERY PLAN                                
---------------------------------------------------------------------------
+                   QUERY PLAN                   
+------------------------------------------------
  Index Scan using operand_l_pkey on operand_l
-   Index Cond: (id = ANY ('{-9223372036854775808,3}'::pg_catalog.int8[]))
+   Index Cond: (id = ANY ('{2.5,3}'::number[]))
 (2 rows)
 
 EXPLAIN (COSTS OFF) SELECT * FROM operand_l WHERE b = '2';
@@ -301,7 +301,7 @@ ERROR:  invalid input syntax for type integer: "2.5x"
 LINE 1: SELECT MOD('2.5x', 2) FROM dual;
                    ^
 SELECT id FROM operand_l WHERE id = '2,5';
-ERROR:  invalid input syntax for type integer: "2,5"
+ERROR:  invalid input syntax for type numeric: "2,5"
 LINE 1: SELECT id FROM operand_l WHERE id = '2,5';
                                             ^
 DROP TABLE operand_l;
@@ -356,21 +356,21 @@ EXPLAIN (COSTS OFF) EXECUTE operand_1(1);
                    QUERY PLAN                   
 ------------------------------------------------
  Index Only Scan using operand_i_i on operand_i
-   Index Cond: (i = number_int8_exact($1))
+   Index Cond: (i = $1)
 (2 rows)
 
 EXPLAIN (COSTS OFF) EXECUTE operand_2(1);
-                                         QUERY PLAN                                         
---------------------------------------------------------------------------------------------
+                       QUERY PLAN                       
+--------------------------------------------------------
  Index Only Scan using operand_i_i on operand_i
-   Index Cond: ((i >= number_int8_ceil($1)) AND (i < number_int8_ceil(($1 + '2'::number))))
+   Index Cond: ((i >= $1) AND (i < ($1 + '2'::number)))
 (2 rows)
 
 EXPLAIN (COSTS OFF) EXECUTE operand_3('1');
-                      QUERY PLAN                      
-------------------------------------------------------
+                   QUERY PLAN                   
+------------------------------------------------
  Index Only Scan using operand_i_i on operand_i
-   Index Cond: (i <= number_int8_floor(($1)::number))
+   Index Cond: (i <= ($1)::number)
 (2 rows)
 
 DEALLOCATE operand_1;

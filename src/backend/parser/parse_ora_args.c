@@ -318,6 +318,26 @@ conversion_distance(Oid source, Oid target, bool *crosses, bool *narrows)
 }
 
 /*
+ * OraCountClassChanges
+ *		How many arguments does a routine convert to another class of types?
+ */
+int
+OraCountClassChanges(int nargs, const Oid *argtypes, const Oid *declared)
+{
+	int			n = 0;
+
+	for (int i = 0; i < nargs; i++)
+	{
+		bool		crosses;
+		bool		narrows;
+
+		(void) conversion_distance(argtypes[i], declared[i], &crosses, &narrows);
+		n += (int) crosses;
+	}
+	return n;
+}
+
+/*
  * Compare the declared argument types of two candidates.
  *
  * The better one is the one that

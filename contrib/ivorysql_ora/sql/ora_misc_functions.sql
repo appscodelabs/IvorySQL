@@ -363,7 +363,7 @@ SELECT NVL (col1, NULL) from test1;
 drop table test1;
 
 --Arrays:
-create table test1(col1 int[],col2  int);
+create table test1(col1 pg_catalog.int4[],col2  int);
 insert into test1 values(array[5,6],1);
 SELECT NVL (col1, NULL) from test1;
 drop table test1;
@@ -592,7 +592,7 @@ SELECT NVL (NULL, col1) from test1;
 drop table test1;
 
 --Arrays:
-create table test1(col1 int[],col2  int);
+create table test1(col1 pg_catalog.int4[],col2  int);
 insert into test1 values(array[5,6],1);
 SELECT NVL (NULL, col1) from test1;
 drop table test1;
@@ -978,7 +978,7 @@ SELECT NVL2 (col1, 1,2) from test1;
 drop table test1;
 
 --Arrays:
-create table test1(col1 int[],col2  int);
+create table test1(col1 pg_catalog.int4[],col2  int);
 insert into test1 values(array[5,6],1);
 SELECT NVL2 (col1, 1,2) from test1;
 drop table test1;
@@ -1207,7 +1207,7 @@ SELECT NVL2 ('sales',col1, NULL) from test1;
 drop table test1;
 
 --Arrays:
-create table test1(col1 int[],col2  int);
+create table test1(col1 pg_catalog.int4[],col2  int);
 insert into test1 values(array[5,6],1);
 SELECT NVL2 ('sales',col1, NULL) from test1;
 drop table test1;
@@ -1436,7 +1436,7 @@ SELECT NVL2 (NULL,col1, col1)from test1;
 drop table test1;
 
 --Arrays:
-create table test1(col1 int[],col2  int);
+create table test1(col1 pg_catalog.int4[],col2  int);
 insert into test1 values(array[5,6],1);
 SELECT NVL2 (NULL,col1, col1)from test1;
 drop table test1;
@@ -1959,7 +1959,7 @@ SELECT decode (col1,NULL,0,'5'::json,7000)from test1;--报错
 drop table test1;
 
 --Arrays:
-create table test1(col1 int[],col2  int);
+create table test1(col1 pg_catalog.int4[],col2  int);
 insert into test1 values(array[5,6],1);
 SELECT decode (col1,NULL,0,array[5,6],7000)from test1; 
 drop table test1;
@@ -2187,7 +2187,7 @@ SELECT decode ('5'::json,NULL,0,col1,7000)from test1;--报错
 drop table test1;
 
 --Arrays:
-create table test1(col1 int[],col2  int);
+create table test1(col1 pg_catalog.int4[],col2  int);
 insert into test1 values(array[5,6],1);
 SELECT decode (array[5,6],NULL,0,col1,7000)from test1;   
 drop table test1;
@@ -2425,7 +2425,7 @@ SELECT decode (23, 20,NULL,23,col1,col1) from test1;
 drop table test1;
 
 --Arrays:
-create table test1(col1 int[],col2  int);
+create table test1(col1 pg_catalog.int4[],col2  int);
 insert into test1 values(array[5,6],1);
 SELECT decode (23, 20,NULL,23,col1,col1) from test1;  
 drop table test1;

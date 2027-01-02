@@ -52,6 +52,7 @@ CATALOG(pg_package,9111,PackageRelationId)
 	Oid			pkgtypeoid BKI_DEFAULT(0) BKI_LOOKUP_OPT(pg_type);
 	bool		pkginstantiable BKI_DEFAULT(t);
 	bool		pkgfinal BKI_DEFAULT(t);
+	bool		pkgintegers BKI_DEFAULT(f);	/* is INTEGER a NUMBER? */
 	NameData	pkgmapmethod;
 	NameData	pkgordermethod;
 

@@ -177,7 +177,7 @@ EXPLAIN (COSTS OFF) SELECT id FROM regress_blank WHERE NLSSORT(cb, 'NLS_SORT=GER
 SELECT id FROM regress_blank WHERE NLSSORT(cb, 'NLS_SORT=GERMAN') = NLSSORT('apfel', 'NLS_SORT=GERMAN');
  id 
 ----
-  2
+ 2
 (1 row)
 
 -- definitions can be read again

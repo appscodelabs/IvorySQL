@@ -150,7 +150,7 @@ SELECT rows1() FROM dual;
 BEGIN; SAVEPOINT s; INSERT INTO t VALUES (50); CALL sp_fail(51); ROLLBACK TO s; SELECT rows1() FROM dual; COMMIT;
 ERROR:  division by zero
 CONTEXT:  SQL statement "INSERT INTO t VALUES (1/0)"
-PL/iSQL function sp_fail(integer) line 1 at SQL statement
+PL/iSQL function sp_fail(number) line 1 at SQL statement
  rows1 
 -------
  0,1
@@ -159,9 +159,9 @@ PL/iSQL function sp_fail(integer) line 1 at SQL statement
 CALL sp_fail2(60); SELECT rows1() FROM dual;
 ERROR:  division by zero
 CONTEXT:  SQL statement "INSERT INTO t VALUES (1/0)"
-PL/iSQL function sp_fail(integer) line 1 at SQL statement
+PL/iSQL function sp_fail(number) line 1 at SQL statement
 SQL statement "CALL sp_fail(n)"
-PL/iSQL function sp_fail2(integer) line 1 at CALL
+PL/iSQL function sp_fail2(number) line 1 at CALL
  rows1 
 -------
  0,1
@@ -498,7 +498,7 @@ NOTICE:  first+1+3
 SELECT * FROM l;
  id |     c     
 ----+-----------
-  1 | first+1+3
+ 1  | first+1+3
 (1 row)
 
 DECLARE c clob;
@@ -509,7 +509,7 @@ NOTICE:  first+1+3
 SELECT * FROM l;
  id |     c     
 ----+-----------
-  1 | first+1+3
+ 1  | first+1+3
 (1 row)
 
 -- piling up
@@ -954,7 +954,7 @@ ERROR:  division by zero
 CONTEXT:  SQL statement "INSERT INTO t VALUES (1/0)"
 PL/iSQL function n_d1() line 1 at SQL statement
 SQL statement "CALL n_d1()"
-PL/iSQL function n_d2(integer) line 1 at CALL
+PL/iSQL function n_d2(number) line 1 at CALL
                who               
 ---------------------------------
  regress_svo_cli regress_svo_cli
@@ -1001,7 +1001,7 @@ ERROR:  division by zero
 CONTEXT:  SQL statement "INSERT INTO t VALUES (1/0)"
 PL/iSQL function i_fail() line 1 at SQL statement
 SQL statement "CALL i_fail()"
-PL/iSQL function n_d2(integer) line 1 at CALL
+PL/iSQL function n_d2(number) line 1 at CALL
              who             
 -----------------------------
  regress_svo_r regress_svo_r
@@ -1129,11 +1129,11 @@ END;
 /
 CALL com_top(0); CALL com_top(1);
 ERROR:  division by zero
-CONTEXT:  PL/iSQL function com_top(integer) line 2 at assignment
+CONTEXT:  PL/iSQL function com_top(number) line 2 at assignment
 SELECT a FROM t ORDER BY a;
  a  
 ----
-  2
+ 2
  10
  20
  21

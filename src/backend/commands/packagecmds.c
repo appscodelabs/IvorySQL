@@ -82,7 +82,7 @@ static ObjectAddress CreatePackageBody_internal(const char *pkgname,
 static bool package_source_nochange(HeapTuple tuple, const char *src,
 									bool define_invok, const char *access_source,
 									bool use_collation, Oid typeOid,
-									bool instantiable, bool final,
+									bool instantiable, bool final, bool integers,
 									const char *mapMethod,
 									const char *orderMethod);
 /*
@@ -168,6 +168,7 @@ CreatePackage_internal(const char *pkgname,
 	int			i;
 	bool		is_update = false;
 	Acl		   *pkgacl = NULL;
+	bool		integers;
 	ObjectAddress myself,
 				referenced;
 	Oid			packageoid;
@@ -184,6 +185,13 @@ CreatePackage_internal(const char *pkgname,
 		replaces[i] = false;
 	}
 
+	/*
+	 * The types of a package are found again whenever a session compiles it,
+	 * but who uses them must be able to rely on them.  So the package keeps the
+	 * meaning that INTEGER had.  Extensions are written for PostgreSQL.
+	 */
+	integers = !creating_extension && integer_types == INTEGER_TYPES_ORACLE;
+
 	namestrcpy(&pg_pkgname, pkgname);
 	namestrcpy(&pg_mapmethod, mapMethod != NULL ? mapMethod : "");
 	namestrcpy(&pg_ordermethod, orderMethod != NULL ? orderMethod : "");
@@ -196,6 +204,7 @@ CreatePackage_internal(const char *pkgname,
 	values[Anum_pg_package_pkgtypeoid - 1] = ObjectIdGetDatum(typeOid);
 	values[Anum_pg_package_pkginstantiable - 1] = BoolGetDatum(instantiable);
 	values[Anum_pg_package_pkgfinal - 1] = BoolGetDatum(final);
+	values[Anum_pg_package_pkgintegers - 1] = BoolGetDatum(integers);
 	values[Anum_pg_package_pkgmapmethod - 1] = NameGetDatum(&pg_mapmethod);
 	values[Anum_pg_package_pkgordermethod - 1] = NameGetDatum(&pg_ordermethod);
 	values[Anum_pg_package_pkgsrc - 1] = CStringGetTextDatum(pkgsrc);
@@ -246,7 +255,7 @@ CreatePackage_internal(const char *pkgname,
 
 		if (package_source_nochange(oldtup, pkgsrc, define_invok,
 								access_source, use_collation, typeOid,
-								instantiable, final,
+								instantiable, final, integers,
 								mapMethod, orderMethod))
 		{
 			myself.classId = PackageRelationId;
@@ -266,6 +275,7 @@ CreatePackage_internal(const char *pkgname,
 		replaces[Anum_pg_package_pkgtypeoid - 1] = true;
 		replaces[Anum_pg_package_pkginstantiable - 1] = true;
 		replaces[Anum_pg_package_pkgfinal - 1] = true;
+		replaces[Anum_pg_package_pkgintegers - 1] = true;
 		replaces[Anum_pg_package_pkgmapmethod - 1] = true;
 		replaces[Anum_pg_package_pkgordermethod - 1] = true;
 		replaces[Anum_pg_package_pkgsrc - 1] = true;
@@ -559,7 +569,7 @@ static bool
 package_source_nochange(HeapTuple tuple, const char *src,
 								bool define_invok, const char *access_source,
 								bool use_collation, Oid typeOid,
-								bool instantiable, bool final,
+								bool instantiable, bool final, bool integers,
 								const char *mapMethod,
 								const char *orderMethod)
 {
@@ -577,7 +587,8 @@ package_source_nochange(HeapTuple tuple, const char *src,
 		return false;
 	if (pkgStruct->pkgtypeoid != typeOid ||
 		pkgStruct->pkginstantiable != instantiable ||
-		pkgStruct->pkgfinal != final)
+		pkgStruct->pkgfinal != final ||
+		pkgStruct->pkgintegers != integers)
 		return false;
 	if (strcmp(NameStr(pkgStruct->pkgmapmethod),
 			   mapMethod != NULL ? mapMethod : "") != 0 ||

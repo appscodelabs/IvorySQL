@@ -405,7 +405,7 @@ test: ora_private_temp
 test: ora_recursive_with
 
 # +, - and * with integers, and indexes for the results
-test: ora_integer_arithmetic
+test: ora_integer_arithmetic ora_integer_type
 
 # ----------
 # Conditions after those of security_barrier views and policies

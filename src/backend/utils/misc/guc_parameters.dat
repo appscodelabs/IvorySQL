@@ -1599,7 +1599,7 @@
 
 { name => 'ivorysql.integer_types', type => 'enum', context => 'PGC_USERSET', group => 'COMPAT_ORACLE_OPTIONS',
   short_desc => 'Selects the meaning of integers in Oracle mode.',
-  long_desc => 'Valid values are ORACLE (integers that are added, subtracted or multiplied in SQL become NUMBERs) and POSTGRES.',
+  long_desc => 'Valid values are ORACLE (INTEGER is a NUMBER, and so is the sum of two integers) and POSTGRES.',
   variable => 'integer_types',
   boot_val => 'INTEGER_TYPES_ORACLE',
   options => 'integer_types_options',

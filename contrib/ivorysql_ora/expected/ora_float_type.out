@@ -27,9 +27,9 @@ SELECT column_name, data_type, data_length, data_precision, data_scale
  B           | FLOAT     | 22          | 10             | 
  C           | FLOAT     | 22          | 63             | 
  D           | FLOAT     | 22          | 126            | 
- E           | NUMBER    | 22          | 38             | 0
+ E           | NUMBER    | 22          |                | 0
  F           | NUMBER    | 22          | 5              | 1
- G           | NUMBER    | 22          | 38             | 0
+ G           | NUMBER    | 22          |                | 0
  H           | NUMBER    | 22          | 38             | 2
  I           | FLOAT     | 22          | 1              | 
  J           | FLOAT     | 22          | 4              | 
@@ -324,9 +324,9 @@ CREATE SCHEMA flt_x;
 CREATE EXTENSION tablefunc SCHEMA flt_x;
 SELECT pg_get_function_arguments(oid) FROM pg_proc
  WHERE pronamespace = 'flt_x'::regnamespace AND proname = 'normal_rand';
-           pg_get_function_arguments           
------------------------------------------------
- integer, pg_catalog.float8, pg_catalog.float8
+               pg_get_function_arguments               
+-------------------------------------------------------
+ pg_catalog.int4, pg_catalog.float8, pg_catalog.float8
 (1 row)
 
 DROP EXTENSION tablefunc;
@@ -337,9 +337,9 @@ END;
 /
 SELECT pg_get_function_arguments(oid) FROM pg_proc
  WHERE pronamespace = 'flt_x'::regnamespace AND proname = 'normal_rand';
-           pg_get_function_arguments           
------------------------------------------------
- integer, pg_catalog.float8, pg_catalog.float8
+               pg_get_function_arguments               
+-------------------------------------------------------
+ pg_catalog.int4, pg_catalog.float8, pg_catalog.float8
 (1 row)
 
 SELECT format_type(atttypid, atttypmod) FROM pg_attribute
@@ -388,9 +388,9 @@ SELECT format_type(atttypid, atttypmod) FROM pg_attribute
 SET ivorysql.compatible_mode = oracle;
 SELECT pg_get_function_arguments(oid) FROM pg_proc
  WHERE pronamespace = 'flt_x'::regnamespace AND proname = 'normal_rand';
-           pg_get_function_arguments           
------------------------------------------------
- integer, pg_catalog.float8, pg_catalog.float8
+               pg_get_function_arguments               
+-------------------------------------------------------
+ pg_catalog.int4, pg_catalog.float8, pg_catalog.float8
 (1 row)
 
 SELECT column_name, data_type FROM user_tab_columns WHERE table_name = 'FLT_AFTER' ORDER BY column_id;

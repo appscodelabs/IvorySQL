@@ -49,6 +49,12 @@
  */
 #define PLISQL_DEFN_MARK "-- PL/iSQL\n"
 
+/*
+ * Follows at the start of a package or an object type in whose source INTEGER
+ * is a NUMBER, whatever _doSetFixedOutputState() has set.
+ */
+#define ORA_INTEGERS_MARK "-- INTEGER is NUMBER\n"
+
 /* Historical version numbers (checked in code) */
 #define K_VERS_1_0	MAKE_ARCHIVE_VERSION(1, 0, 0)
 #define K_VERS_1_2	MAKE_ARCHIVE_VERSION(1, 2, 0)	/* Allow No ZLIB */

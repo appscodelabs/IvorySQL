@@ -181,9 +181,9 @@ END;
 UPDATE t SET n = 0; SELECT * FROM log ORDER BY id;
  id | n 
 ----+---
-  1 | 2
-  2 | 0
-  3 | 1
+ 1  | 2
+ 2  | 0
+ 3  | 1
 (3 rows)
 
 -- to find such names

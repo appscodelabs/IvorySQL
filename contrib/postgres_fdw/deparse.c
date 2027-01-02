@@ -48,6 +48,7 @@
 #include "catalog/pg_ts_dict.h"
 #include "catalog/pg_type.h"
 #include "commands/defrem.h"
+#include "commands/extension.h"
 #include "nodes/nodeFuncs.h"
 #include "nodes/plannodes.h"
 #include "optimizer/optimizer.h"
@@ -122,6 +123,8 @@ static bool foreign_expr_walker(Node *node,
 								foreign_glob_cxt *glob_cxt,
 								foreign_loc_cxt *outer_cxt,
 								foreign_loc_cxt *case_arg_cxt);
+static bool is_oracle_type(Oid type_oid);
+static bool knows_oracle_types(PgFdwRelationInfo *fpinfo);
 static char *deparse_type_name(Oid type_oid, int32 typemod);
 
 /*
@@ -236,6 +239,80 @@ classifyConditions(PlannerInfo *root,
 		else
 			*local_conds = lappend(*local_conds, ri);
 	}
+}
+
+/*
+ * Is this one of the types of Oracle, such as NUMBER, DATE or VARCHAR2, or an
+ * array of them?  Their OIDs are those of built-in objects, but they are in
+ * the schema sys, and a server in PostgreSQL mode doesn't have them.
+ */
+static bool
+is_oracle_type(Oid type_oid)
+{
+	Oid			elemtype = get_element_type(type_oid);
+	HeapTuple	tuple;
+	bool		result;
+
+	if (OidIsValid(elemtype))
+		type_oid = elemtype;
+	if (!is_builtin(type_oid))
+		return false;
+	tuple = SearchSysCache1(TYPEOID, ObjectIdGetDatum(type_oid));
+	if (!HeapTupleIsValid(tuple))
+		elog(ERROR, "cache lookup failed for type %u", type_oid);
+	result = ((Form_pg_type) GETSTRUCT(tuple))->typnamespace == PG_SYS_NAMESPACE;
+	ReleaseSysCache(tuple);
+	return result;
+}
+
+/*
+ * The name of such a type, which both parsers understand.
+ * format_type_extended() can return keywords of Oracle mode.
+ */
+static char *
+deparse_oracle_type_name(Oid type_oid, int32 typemod)
+{
+	Oid			elemtype = get_element_type(type_oid);
+	HeapTuple	tuple;
+	Form_pg_type typeform;
+	char	   *typmod = "";
+	char	   *result;
+
+	tuple = SearchSysCache1(TYPEOID,
+							ObjectIdGetDatum(OidIsValid(elemtype) ? elemtype : type_oid));
+	if (!HeapTupleIsValid(tuple))
+		elog(ERROR, "cache lookup failed for type %u", type_oid);
+	typeform = (Form_pg_type) GETSTRUCT(tuple);
+
+	if (typemod >= 0 && OidIsValid(typeform->typmodout))
+		typmod = DatumGetCString(OidFunctionCall1(typeform->typmodout,
+												  Int32GetDatum(typemod)));
+	result = psprintf("sys.%s%s%s",
+					  quote_identifier(NameStr(typeform->typname)), typmod,
+					  OidIsValid(elemtype) ? "[]" : "");
+	ReleaseSysCache(tuple);
+	return result;
+}
+
+/*
+ * Does the foreign server have these types?  The user says so.
+ */
+static bool
+knows_oracle_types(PgFdwRelationInfo *fpinfo)
+{
+	return list_member_oid(fpinfo->shippable_extensions,
+						   get_extension_oid("ivorysql_ora", true));
+}
+
+/*
+ * Is this a constant that is sent without its type, because the foreign server
+ * may not know it?  That is enough for SET column = constant.
+ */
+bool
+is_untyped_constant(RelOptInfo *foreignrel, Expr *expr)
+{
+	return IsA(expr, Const) && is_oracle_type(((Const *) expr)->consttype) &&
+		!knows_oracle_types((PgFdwRelationInfo *) foreignrel->fdw_private);
 }
 
 /*
@@ -1079,6 +1156,15 @@ foreign_expr_walker(Node *node,
 		return false;
 
 	/*
+	 * A server in PostgreSQL mode doesn't know the types of Oracle.  A column
+	 * can have any type there, but for everything else the remote query has the
+	 * name of the type.
+	 */
+	if (check_type && !IsA(node, Var) &&
+		is_oracle_type(exprType(node)) && !knows_oracle_types(fpinfo))
+		return false;
+
+	/*
 	 * Now, merge my collation information into my parent's state.
 	 */
 	if (state > outer_cxt->state)
@@ -1221,6 +1307,9 @@ deparse_type_name(Oid type_oid, int32 typemod)
 
 	if (!is_builtin(type_oid))
 		flags |= FORMAT_TYPE_FORCE_QUALIFY;
+
+	if (is_oracle_type(type_oid))
+		return deparse_oracle_type_name(type_oid, typemod);
 
 	return format_type_extended(type_oid, typemod, flags);
 }
@@ -2381,7 +2470,10 @@ deparseDirectUpdateSql(StringInfo buf, PlannerInfo *root,
 
 		deparseColumnRef(buf, rtindex, attnum, rte, false);
 		appendStringInfoString(buf, " = ");
-		deparseExpr((Expr *) tle->expr, &context);
+		if (is_untyped_constant(foreignrel, (Expr *) tle->expr))
+			deparseConst((Const *) tle->expr, &context, -1);
+		else
+			deparseExpr((Expr *) tle->expr, &context);
 	}
 
 	reset_transmission_modes(nestlevel);

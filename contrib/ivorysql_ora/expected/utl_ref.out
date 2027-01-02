@@ -39,8 +39,8 @@ INFO:  parent: root
 SELECT * FROM utr_people ORDER BY id;
  id | name | Home | parent 
 ----+------+------+--------
-  1 | root |      | 
-  3 |      |      | 
+ 1  | root |      | 
+ 3  |      |      | 
 (2 rows)
 
 DECLARE o utr_person := utr_person(9, 'x', NULL, NULL);
@@ -54,7 +54,7 @@ INFO:  1 root
 SELECT * FROM utr_people ORDER BY id;
  id | name | Home | parent 
 ----+------+------+--------
-  1 | root |      | 
+ 1  | root |      | 
 (1 row)
 
 -- a reference that is null or dangling

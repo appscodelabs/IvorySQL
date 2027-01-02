@@ -246,10 +246,10 @@ DETAIL:  Failing row contains (5, ä, null, a).
 SELECT id, c, g FROM regress_regexp_t ORDER BY id;
  id |  c   |  g  
 ----+------+-----
-  1 | abc  | abc
-  2 | xaB  | a
-  3 | xabä | ab
-  4 | bÄ   | b
+ 1  | abc  | abc
+ 2  | xaB  | a
+ 3  | xabä | ab
+ 4  | bÄ   | b
 (4 rows)
 
 -- sessions with another sort don't use an index on such a function
@@ -274,7 +274,7 @@ EXPLAIN (COSTS OFF) SELECT id FROM regress_regexp_t WHERE REGEXP_SUBSTR(c, '[a-c
 SELECT id FROM regress_regexp_t WHERE REGEXP_SUBSTR(c, '[a-c]+') = 'abä';
  id 
 ----
-  3
+ 3
 (1 row)
 
 ALTER SESSION SET NLS_SORT = BINARY;
@@ -288,7 +288,7 @@ EXPLAIN (COSTS OFF) SELECT id FROM regress_regexp_t WHERE REGEXP_SUBSTR(c, '[a-c
 SELECT id FROM regress_regexp_t WHERE REGEXP_SUBSTR(c, '[a-c]+') = 'ab';
  id 
 ----
-  3
+ 3
 (1 row)
 
 SELECT id FROM regress_regexp_t WHERE REGEXP_SUBSTR(c, '[a-c]+') = 'abä';
@@ -308,21 +308,21 @@ ALTER SESSION SET NLS_SORT = BINARY_AI NLS_COMP = LINGUISTIC;
 SELECT id, c FROM regress_regexp_b ORDER BY id;
  id |  c  
 ----+-----
-  1 | abc
+ 1  | abc
 (1 row)
 
 SET ROLE regress_regexp_u;
 SELECT id, c FROM regress_regexp_t ORDER BY id;
  id |  c  
 ----+-----
-  1 | abc
+ 1  | abc
 (1 row)
 
 ALTER SESSION SET NLS_COMP = BINARY;
 SELECT id, c FROM regress_regexp_t ORDER BY id;
  id |  c  
 ----+-----
-  1 | abc
+ 1  | abc
 (1 row)
 
 RESET ROLE;

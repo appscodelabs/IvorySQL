@@ -869,3 +869,69 @@ END;
 /
 RESET client_min_messages;
 RESET ROLE;
+
+-- INTEGER is a NUMBER, or an int4 because of the setting
+CREATE TABLE app.int_number (i INTEGER PRIMARY KEY, s SMALLINT, d INT DEFAULT 2);
+CREATE FUNCTION app.int_number_f(a INTEGER, b SMALLINT DEFAULT 2) RETURN INTEGER IS
+BEGIN
+  RETURN a * b;
+END;
+/
+CREATE PACKAGE app.int_number_pk AS
+  FUNCTION f(a INTEGER) RETURN INTEGER;
+END;
+/
+CREATE PACKAGE BODY app.int_number_pk AS
+  FUNCTION f(a INTEGER) RETURN INTEGER IS
+    v INTEGER := 1;
+  BEGIN
+    RETURN a + v;
+  END;
+END;
+/
+CREATE TYPE app.int_number_o AS OBJECT (a INTEGER, MEMBER FUNCTION f(x INTEGER) RETURN INTEGER);
+/
+CREATE TYPE BODY app.int_number_o AS
+  MEMBER FUNCTION f(x INTEGER) RETURN INTEGER IS
+  BEGIN
+    RETURN SELF.a + x;
+  END;
+END;
+/
+CREATE TYPE app.int_number_l AS TABLE OF INTEGER;
+CREATE VIEW app.int_number_v AS SELECT i, app.int_number_pk.f(s) AS p, app.int_number_f(s) AS f, app.int_number_o(s).f(1) AS o, CAST(s AS INTEGER) AS c FROM app.int_number;
+INSERT INTO app.int_number VALUES (1, 2, 3);
+SET ivorysql.integer_types = postgres;
+CREATE TABLE app.int_int4 (i INTEGER PRIMARY KEY, s SMALLINT, d INT DEFAULT 2);
+CREATE FUNCTION app.int_int4_f(a INTEGER, b SMALLINT DEFAULT 2) RETURN INTEGER IS
+BEGIN
+  RETURN a * b;
+END;
+/
+CREATE PACKAGE app.int_int4_pk AS
+  FUNCTION f(a INTEGER) RETURN INTEGER;
+END;
+/
+CREATE PACKAGE BODY app.int_int4_pk AS
+  FUNCTION f(a INTEGER) RETURN INTEGER IS
+    v INTEGER := 1;
+  BEGIN
+    RETURN a + v;
+  END;
+END;
+/
+CREATE TYPE app.int_int4_o AS OBJECT (a INTEGER, MEMBER FUNCTION f(x INTEGER) RETURN INTEGER);
+/
+CREATE TYPE BODY app.int_int4_o AS
+  MEMBER FUNCTION f(x INTEGER) RETURN INTEGER IS
+  BEGIN
+    RETURN SELF.a + x;
+  END;
+END;
+/
+CREATE TYPE app.int_int4_l AS TABLE OF INTEGER;
+CREATE VIEW app.int_int4_v AS SELECT i, app.int_int4_pk.f(s) AS p, app.int_int4_f(s) AS f, app.int_int4_o(s).f(1) AS o, CAST(s AS INTEGER) AS c FROM app.int_int4;
+INSERT INTO app.int_int4 VALUES (1, 2, 3);
+RESET ivorysql.integer_types;
+CREATE TABLE app.int_fk (i INTEGER REFERENCES app.int_int4, j int4);
+INSERT INTO app.int_fk VALUES (1, 1);

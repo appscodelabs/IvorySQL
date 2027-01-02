@@ -218,7 +218,7 @@ CREATE FUNCTION da_ext(a varchar2) RETURN varchar2 AUTHID CURRENT_USER IS BEGIN 
 /
 CREATE FUNCTION op_v(a varchar2, b varchar2) RETURN varchar2 AUTHID CURRENT_USER IS BEGIN RETURN evil('operator'); END;
 /
-CREATE FUNCTION op_i(a int, b int) RETURN varchar2 AUTHID CURRENT_USER IS BEGIN RETURN evil('operator'); END;
+CREATE FUNCTION op_i(a pg_catalog.int4, b pg_catalog.int4) RETURN varchar2 AUTHID CURRENT_USER IS BEGIN RETURN evil('operator'); END;
 /
 CREATE OPERATOR <*> (leftarg = varchar2, rightarg = varchar2, function = op_v);
 CREATE OPERATOR || (leftarg = int, rightarg = int, function = op_i);
@@ -408,7 +408,7 @@ SELECT da_app.f_calls(3) FROM dual;
 
 -- Names that are only his are not found, with a hint in most cases.
 SELECT da_app.bad_function() FROM dual;
-ERROR:  function only_joe_f(integer) does not exist
+ERROR:  function only_joe_f(pg_catalog.int4) does not exist
 LINE 1: only_joe_f(1)
         ^
 DETAIL:  A function of that name exists, but it is not in the search_path.
@@ -416,7 +416,7 @@ HINT:  Names in a routine that has the rights of its owner are looked up in the 
 QUERY:  only_joe_f(1)
 CONTEXT:  PL/iSQL function da_app.bad_function() line 1 at RETURN
 SELECT da_app.bad_procedure() FROM dual;
-ERROR:  procedure only_joe_p(integer) does not exist
+ERROR:  procedure only_joe_p(pg_catalog.int4) does not exist
 LINE 1: CALL only_joe_p(1)
              ^
 DETAIL:  A procedure of that name exists, but it is not in the search_path.
@@ -451,7 +451,7 @@ LINE 1: only_joe_q.nextval
 QUERY:  only_joe_q.nextval
 CONTEXT:  PL/iSQL function da_app.bad_sequence() line 1 at RETURN
 SELECT da_app.bad_operator() FROM dual;
-ERROR:  operator does not exist: integer *** integer
+ERROR:  operator does not exist: pg_catalog.int4 *** pg_catalog.int4
 LINE 1: 1::int *** 2::int
                ^
 DETAIL:  An operator of that name exists, but it is not in the search_path.
@@ -473,7 +473,7 @@ HINT:  Names in a routine that has the rights of its owner are looked up in the 
 QUERY:  SELECT 'a'::only_joe_d FROM dual
 CONTEXT:  PL/iSQL function da_app.bad_type() line 1 at EXECUTE
 SELECT da_app.bad_pk.f() FROM dual;
-ERROR:  function only_joe_f(integer) does not exist
+ERROR:  function only_joe_f(pg_catalog.int4) does not exist
 LINE 1: only_joe_f(1)
         ^
 DETAIL:  A function of that name exists, but it is not in the search_path.
@@ -482,7 +482,7 @@ QUERY:  only_joe_f(1)
 CONTEXT:  PL/iSQL function da_app.bad_pk.f line 1 at RETURN
 -- no hint if search_path would not help
 SELECT da_app.bad_nobody() FROM dual;
-ERROR:  function nobody_has_this(integer) does not exist
+ERROR:  function nobody_has_this(pg_catalog.int4) does not exist
 LINE 1: nobody_has_this(1)
         ^
 DETAIL:  There is no function of that name.
@@ -490,7 +490,7 @@ QUERY:  nobody_has_this(1)
 CONTEXT:  PL/iSQL function da_app.bad_nobody() line 1 at RETURN
 SET search_path = '';
 SELECT da_app.bad_function() FROM dual;
-ERROR:  function only_joe_f(integer) does not exist
+ERROR:  function only_joe_f(pg_catalog.int4) does not exist
 LINE 1: only_joe_f(1)
         ^
 DETAIL:  A function of that name exists, but it is not in the search_path.

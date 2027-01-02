@@ -40,7 +40,7 @@ BEGIN
   RETURN v;
 END;
 /
-NOTICE:  type reference t1.id%TYPE converted to integer
+NOTICE:  type reference t1.id%TYPE converted to number
 CREATE OR REPLACE PROCEDURE proc1(v t1.id%TYPE) AS
   a varchar(20);
 BEGIN
@@ -48,7 +48,7 @@ BEGIN
   raise notice '%', a;
 END;
 /
-NOTICE:  type reference t1.id%TYPE converted to integer
+NOTICE:  type reference t1.id%TYPE converted to number
 SELECT prostatus FROM pg_proc WHERE proname like 'fun1'; --v
  prostatus 
 -----------
@@ -154,8 +154,8 @@ SELECT fun2(2) FROM dual;
 ALTER TABLE t1 ALTER COLUMN id TYPE integer using id::integer;
 --because the column id type is changed from varchar to int, failed to call the function again
 SELECT fun2(2) FROM dual; --failed
-ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "a"
-CONTEXT:  PL/iSQL function fun2(integer) while casting return value to function's return type
+ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "a"
+CONTEXT:  PL/iSQL function fun2(number) while casting return value to function's return type
 ALTER FUNCTION fun2 COMPILE;
 SELECT prostatus FROM pg_proc WHERE proname like 'fun2'; --v
  prostatus 
@@ -164,8 +164,8 @@ SELECT prostatus FROM pg_proc WHERE proname like 'fun2'; --v
 (1 row)
 
 SELECT fun2(2) FROM dual; --failed
-ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "a"
-CONTEXT:  PL/iSQL function fun2(integer) while casting return value to function's return type
+ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "a"
+CONTEXT:  PL/iSQL function fun2(number) while casting return value to function's return type
 DROP FUNCTION fun2; 
 DROP TABLE t1;
 --Variable datatype is tablename.columnname%TYPE
@@ -269,12 +269,12 @@ SELECT count(*) FROM pg_depend d, pg_class c, pg_proc p
 
 --change the column id type from int to varchar, call the function
 SELECT fun3(3) FROM dual;  --failed
-ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "a"
-CONTEXT:  PL/iSQL function fun3(integer) line 1 during statement block local variable initialization
+ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "a"
+CONTEXT:  PL/iSQL function fun3(number) line 1 during statement block local variable initialization
 SELECT fun4(4) FROM dual;  --failed
-ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "a"
+ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "a"
 CONTEXT:  PL/iSQL function inf1 line 2 during statement block local variable initialization
-PL/iSQL function fun4(integer) line 7 at RETURN
+PL/iSQL function fun4(number) line 7 at RETURN
 SELECT fun5(5) FROM dual;  --successfully
 NOTICE:  5
  fun5 
@@ -304,12 +304,12 @@ SELECT prostatus FROM pg_proc WHERE proname like 'fun5'; --v
 (1 row)
 
 SELECT fun3(3) FROM dual;  --failed
-ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "a"
-CONTEXT:  PL/iSQL function fun3(integer) line 1 during statement block local variable initialization
+ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "a"
+CONTEXT:  PL/iSQL function fun3(number) line 1 during statement block local variable initialization
 SELECT fun4(4) FROM dual;  --failed
-ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "a"
+ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "a"
 CONTEXT:  PL/iSQL function inf1 line 2 during statement block local variable initialization
-PL/iSQL function fun4(integer) line 7 at RETURN
+PL/iSQL function fun4(number) line 7 at RETURN
 SELECT fun5(5) FROM dual;  --successfully
 NOTICE:  5
  fun5 
@@ -371,7 +371,7 @@ BEGIN
   RETURN v;
 END;
 /
-NOTICE:  type reference t1.id%TYPE converted to integer
+NOTICE:  type reference t1.id%TYPE converted to number
 CREATE OR REPLACE PROCEDURE proc1(v t1.id%TYPE) AS
   a varchar(20);
 BEGIN
@@ -379,7 +379,7 @@ BEGIN
   raise notice '%', a;
 END;
 /
-NOTICE:  type reference t1.id%TYPE converted to integer
+NOTICE:  type reference t1.id%TYPE converted to number
 SELECT fun1(1) FROM dual;
  fun1 
 ------
@@ -456,11 +456,11 @@ SELECT count(*) FROM pg_depend d, pg_class c, pg_proc p
 
 --after dropping the column id, failed to call the function
 SELECT fun1('a') FROM dual; --failed
-ERROR:  invalid input syntax for type integer: "a"
+ERROR:  invalid input syntax for type numeric: "a"
 LINE 1: SELECT fun1('a') FROM dual;
                     ^
 CALL proc1('a'); --failed
-ERROR:  invalid input syntax for type integer: "a"
+ERROR:  invalid input syntax for type numeric: "a"
 LINE 1: CALL proc1('a');
                    ^
 ALTER FUNCTION fun1 COMPILE;
@@ -699,7 +699,7 @@ BEGIN
   RETURN v;
 END;
 /
-NOTICE:  type reference t1.id%TYPE converted to integer
+NOTICE:  type reference t1.id%TYPE converted to number
 CREATE OR REPLACE PROCEDURE proc1(v t1.id%TYPE) AS
   a varchar(20);
 BEGIN
@@ -707,7 +707,7 @@ BEGIN
   raise notice '%', a;
 END;
 /
-NOTICE:  type reference t1.id%TYPE converted to integer
+NOTICE:  type reference t1.id%TYPE converted to number
 SELECT fun1(1) FROM dual;
  fun1 
 ------
@@ -938,7 +938,7 @@ BEGIN
   RETURN v;
 END;
 /
-NOTICE:  type reference t1.id%TYPE converted to integer
+NOTICE:  type reference t1.id%TYPE converted to number
 CREATE OR REPLACE PROCEDURE proc1(v t1.id%TYPE) AS
   a varchar(20);
 BEGIN
@@ -946,7 +946,7 @@ BEGIN
   raise notice '%', a;
 END;
 /
-NOTICE:  type reference t1.id%TYPE converted to integer
+NOTICE:  type reference t1.id%TYPE converted to number
 SELECT fun1(1) FROM dual;
  fun1 
 ------
@@ -1180,7 +1180,7 @@ BEGIN
   RETURN v;
 END;
 /
-NOTICE:  type reference t1.id%TYPE converted to integer
+NOTICE:  type reference t1.id%TYPE converted to number
 CREATE OR REPLACE PROCEDURE proc1(v t1.id%TYPE) AS
   a varchar(20);
 BEGIN
@@ -1188,7 +1188,7 @@ BEGIN
   raise notice '%', a;
 END;
 /
-NOTICE:  type reference t1.id%TYPE converted to integer
+NOTICE:  type reference t1.id%TYPE converted to number
 SELECT fun1(1) FROM dual;
  fun1 
 ------
@@ -1533,7 +1533,7 @@ NOTICE:  res.first_name = Steven, res.last_name = Niu, res.phone_number = 1-650-
                        List of functions
  Schema | Name | Result data type  | Argument data types | Type 
 --------+------+-------------------+---------------------+------
- public | f1   | employees%ROWTYPE | v integer           | func
+ public | f1   | employees%ROWTYPE | v number            | func
 (1 row)
 
 DROP FUNCTION f1;
@@ -1613,7 +1613,7 @@ BEGIN
   CALL p1(a);
 END;
 /
-ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "abc"
+ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "abc"
 LINE 1: a := 'abc'
              ^
 QUERY:  a := 'abc'
@@ -1628,7 +1628,7 @@ BEGIN
   CALL p1(a);
 END;
 /
-ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "abc"
+ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "abc"
 LINE 1: a := 'abc'
              ^
 QUERY:  a := 'abc'
@@ -1643,22 +1643,22 @@ BEGIN
     res.first_name, res.last_name, res.phone_number;
 END;
 /
-ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "abc"
+ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "abc"
 LINE 1: a.phone_number := 'abc'
                           ^
 QUERY:  a.phone_number := 'abc'
-CONTEXT:  PL/iSQL function f1(integer) line 3 at assignment
+CONTEXT:  PL/iSQL function f1(number) line 3 at assignment
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
 BEGIN
   CALL p1(f1(1));
 END;
 /
-ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "abc"
+ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "abc"
 LINE 1: a.phone_number := 'abc'
                           ^
 QUERY:  a.phone_number := 'abc'
-CONTEXT:  PL/iSQL function f1(integer) line 3 at assignment
+CONTEXT:  PL/iSQL function f1(number) line 3 at assignment
 SQL statement "CALL p1(f1(1))"
 PL/iSQL function inline_code_block line 3 at CALL
 DECLARE
@@ -1668,7 +1668,7 @@ BEGIN
   raise notice '%', pkg1.pfun(a);
 END;
 /
-ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "abc"
+ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "abc"
 LINE 1: var1.phone_number := 'abc'
                              ^
 QUERY:  var1.phone_number := 'abc'
@@ -1750,7 +1750,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  SQL expression "a.phone_number"
-PL/iSQL function f1(integer) line 4 at RAISE
+PL/iSQL function f1(number) line 4 at RAISE
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
 BEGIN
@@ -1759,7 +1759,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  SQL expression "a.phone_number"
-PL/iSQL function f1(integer) line 4 at RAISE
+PL/iSQL function f1(number) line 4 at RAISE
 SQL statement "CALL p1(f1(1))"
 PL/iSQL function inline_code_block line 3 at CALL
 DECLARE
@@ -1771,7 +1771,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  SQL expression "a.phone_number"
-PL/iSQL function f2(integer) line 3 at RETURN
+PL/iSQL function f2(number) line 3 at RETURN
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
   res varchar(20);
@@ -1782,7 +1782,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  PL/iSQL assignment "r := a.phone_number"
-PL/iSQL function f3(integer) line 4 at assignment
+PL/iSQL function f3(number) line 4 at assignment
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
   a tmpe%ROWTYPE;
@@ -1873,7 +1873,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  SQL expression "a.phone_number"
-PL/iSQL function f1(integer) line 4 at RAISE
+PL/iSQL function f1(number) line 4 at RAISE
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
 BEGIN
@@ -1882,7 +1882,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  SQL expression "a.phone_number"
-PL/iSQL function f1(integer) line 4 at RAISE
+PL/iSQL function f1(number) line 4 at RAISE
 SQL statement "CALL p1(f1(1))"
 PL/iSQL function inline_code_block line 3 at CALL
 DECLARE
@@ -1894,7 +1894,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  SQL expression "a.phone_number"
-PL/iSQL function f2(integer) line 3 at RETURN
+PL/iSQL function f2(number) line 3 at RETURN
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
   res varchar(20);
@@ -1905,7 +1905,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  PL/iSQL assignment "r := a.phone_number"
-PL/iSQL function f3(integer) line 4 at assignment
+PL/iSQL function f3(number) line 4 at assignment
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
   a tmpe%ROWTYPE;
@@ -2172,11 +2172,11 @@ END;
 SELECT * FROM t1;
  id | name 
 ----+------
-  1 | a1
-  2 | a2
-  3 | a3
-  4 | a4
-  5 | a5
+ 1  | a1
+ 2  | a2
+ 3  | a3
+ 4  | a4
+ 5  | a5
 (5 rows)
 
 --Record that variables are allowed in the INTO subclause of a RETURNING clause
@@ -2194,12 +2194,12 @@ NOTICE:  v2 = (6,a6)
 SELECT * FROM t1;
  id | name 
 ----+------
-  1 | a1
-  2 | a2
-  3 | a3
-  4 | a4
-  5 | a5
-  6 | a6
+ 1  | a1
+ 2  | a2
+ 3  | a3
+ 4  | a4
+ 5  | a5
+ 6  | a6
 (6 rows)
 
 --test subprograms
@@ -2220,7 +2220,7 @@ END;
 SELECT * FROM t1;
  id | name 
 ----+------
-  7 | a7
+ 7  | a7
 (1 row)
 
 --test package
@@ -2248,8 +2248,8 @@ NOTICE:  efg
 SELECT * FROM t1;
  id | name 
 ----+------
-  7 | a7
-  8 | efg
+ 7  | a7
+ 8  | efg
 (2 rows)
 
 DROP PACKAGE pkg1;
@@ -2267,7 +2267,7 @@ END;
 SELECT * FROM t1;
  id | name 
 ----+------
-  9 | abc9
+ 9  | abc9
 (1 row)
 
 DROP TABLE t2;
@@ -2521,12 +2521,9 @@ BEGIN
   INSERT INTO t1 VALUES v1;
 END;
 /
-ERROR:  column "id" is of type integer but expression is of type varchar2
-LINE 1: INSERT INTO t1 VALUES v1
-                              ^
-HINT:  You will need to rewrite or cast the expression.
-QUERY:  INSERT INTO t1 VALUES v1
-CONTEXT:  PL/iSQL function inline_code_block line 6 at SQL statement
+ERROR:  invalid input syntax for type numeric: "a"
+CONTEXT:  SQL statement "INSERT INTO t1 VALUES v1"
+PL/iSQL function inline_code_block line 6 at SQL statement
 DROP TABLE t3;
 DROP TABLE t4;
 DROP TABLE t5;
@@ -2584,7 +2581,7 @@ SELECT * FROM t1;
  id | name 
 ----+------
  33 | new3
-  1 | a
+ 1  | a
 (2 rows)
 
 DECLARE
@@ -2598,7 +2595,7 @@ END;
 SELECT * FROM t1;
  id | name 
 ----+------
-  1 | a
+ 1  | a
  44 | new4
 (2 rows)
 
@@ -2633,7 +2630,7 @@ BEGIN
   UPDATE t0 AS t SET ROW = (select id from t0 where id = 55);
 END;
 /
-ERROR:  type integer is not composite
+ERROR:  type number is not composite
 CONTEXT:  SQL statement "UPDATE t0 AS t SET ROW = (select id from t0 where id = 55)"
 PL/iSQL function inline_code_block line 5 at SQL statement
 DROP TABLE t0;
@@ -3319,7 +3316,7 @@ begin
   return c5;
 end;
 /
-NOTICE:  type reference tb1.id%TYPE converted to integer
+NOTICE:  type reference tb1.id%TYPE converted to number
 ERROR:  column "i2d" of relation "tb1" does not exist
 LINE 1: create function fun1(c1 tb1.id%type,c2 tb1.i2d%type, c3 tb1....
                                                ^
@@ -3328,7 +3325,7 @@ begin
   return c5;
 end;
 /
-NOTICE:  type reference tb1.id%TYPE converted to integer
+NOTICE:  type reference tb1.id%TYPE converted to number
 NOTICE:  type reference tb1.id2%TYPE converted to pg_catalog.float4
 NOTICE:  type reference tb1.id3%TYPE converted to pg_catalog.float8
 NOTICE:  type reference tb1.id4%TYPE converted to number
@@ -3369,19 +3366,19 @@ SELECT prostatus FROM PG_PROC WHERE PRONAME LIKE 'fun1';
 (1 row)
 
 SELECT TEXT FROM SYS.ALL_SOURCE WHERE NAME LIKE 'FUN1' ORDER BY LINE;
-               text               
-----------------------------------
- FUNCTION public.fun1(id integer)+
+              text               
+---------------------------------
+ FUNCTION public.fun1(id number)+
  
-  RETURN integer                 +
+  RETURN number                 +
  
-  AUTHID DEFINER                 +
+  AUTHID DEFINER                +
  
- IS                              +
+ IS                             +
  
- begin                           +
+ begin                          +
  
-   return abc;                   +
+   return abc;                  +
  
  end;
 (7 rows)
@@ -3390,8 +3387,8 @@ SELECT object_name,package_name,subprogram_id,argument_name,position,sequence,da
   radix,type_name,type_subname,type_object_type,pls_type,char_length,char_used,origin_con_id FROM SYS.ALL_ARGUMENTS where OBJECT_NAME like 'FUN1' ORDER BY POSITION;
  object_name | package_name | subprogram_id | argument_name | position | sequence | data_level | data_type | defaulted | default_value | default_length | in_out | data_length | data_precision | data_scale | radix | type_name | type_subname | type_object_type | pls_type | char_length | char_used | origin_con_id 
 -------------+--------------+---------------+---------------+----------+----------+------------+-----------+-----------+---------------+----------------+--------+-------------+----------------+------------+-------+-----------+--------------+------------------+----------+-------------+-----------+---------------
- FUN1        |              | 1             |               | 0        | 1        | 0          | NUMBER    | N         |               |                | OUT    | 22          | 38             |            | 10    |           |              |                  | INTEGER  | 0           | 0         | 0
- FUN1        |              | 1             | ID            | 1        | 2        | 0          | NUMBER    | N         |               |                | IN     | 22          | 38             |            | 10    |           |              |                  | INTEGER  | 0           | 0         | 0
+ FUN1        |              | 1             |               | 0        | 1        | 0          | NUMBER    | N         |               |                | OUT    | 22          |                |            | 10    |           |              |                  | NUMBER   | 0           | 0         | 0
+ FUN1        |              | 1             | ID            | 1        | 2        | 0          | NUMBER    | N         |               |                | IN     | 22          |                |            | 10    |           |              |                  | NUMBER   | 0           | 0         | 0
 (2 rows)
 
 SELECT object_name,procedure_name,subprogram_id,object_type,authid FROM ALL_PROCEDURES WHERE OBJECT_NAME like 'FUN1' ORDER BY object_name,procedure_name;
@@ -3413,19 +3410,19 @@ SELECT prostatus FROM PG_PROC WHERE PRONAME LIKE 'fun2';
 (1 row)
 
 SELECT TEXT FROM SYS.ALL_SOURCE WHERE NAME LIKE 'FUN2' ORDER BY LINE;
-               text               
-----------------------------------
- FUNCTION public.fun2(id integer)+
+              text               
+---------------------------------
+ FUNCTION public.fun2(id number)+
  
-  RETURN integer                 +
+  RETURN number                 +
  
-  AUTHID DEFINER                 +
+  AUTHID DEFINER                +
  
- IS                              +
+ IS                             +
  
- begin                           +
+ begin                          +
  
-   return 1;                     +
+   return 1;                    +
  
  end;
 (7 rows)
@@ -3434,8 +3431,8 @@ SELECT object_name,package_name,subprogram_id,argument_name,position,sequence,da
   radix,type_name,type_subname,type_object_type,pls_type,char_length,char_used,origin_con_id FROM SYS.ALL_ARGUMENTS where OBJECT_NAME like 'FUN2' ORDER BY POSITION;
  object_name | package_name | subprogram_id | argument_name | position | sequence | data_level | data_type | defaulted | default_value | default_length | in_out | data_length | data_precision | data_scale | radix | type_name | type_subname | type_object_type | pls_type | char_length | char_used | origin_con_id 
 -------------+--------------+---------------+---------------+----------+----------+------------+-----------+-----------+---------------+----------------+--------+-------------+----------------+------------+-------+-----------+--------------+------------------+----------+-------------+-----------+---------------
- FUN2        |              | 1             |               | 0        | 1        | 0          | NUMBER    | N         |               |                | OUT    | 22          | 38             |            | 10    |           |              |                  | INTEGER  | 0           | 0         | 0
- FUN2        |              | 1             | ID            | 1        | 2        | 0          | NUMBER    | N         |               |                | IN     | 22          | 38             |            | 10    |           |              |                  | INTEGER  | 0           | 0         | 0
+ FUN2        |              | 1             |               | 0        | 1        | 0          | NUMBER    | N         |               |                | OUT    | 22          |                |            | 10    |           |              |                  | NUMBER   | 0           | 0         | 0
+ FUN2        |              | 1             | ID            | 1        | 2        | 0          | NUMBER    | N         |               |                | IN     | 22          |                |            | 10    |           |              |                  | NUMBER   | 0           | 0         | 0
 (2 rows)
 
 SELECT object_name,procedure_name,subprogram_id,object_type,authid FROM ALL_PROCEDURES WHERE OBJECT_NAME like 'FUN2' ORDER BY object_name,procedure_name;
@@ -3459,21 +3456,21 @@ SELECT prostatus FROM PG_PROC WHERE PRONAME LIKE 'fun2';
 (1 row)
 
 SELECT TEXT FROM ALL_SOURCE WHERE NAME LIKE 'FUN2' ORDER BY LINE;
-               text               
-----------------------------------
- FUNCTION public.fun2(id integer)+
+              text               
+---------------------------------
+ FUNCTION public.fun2(id number)+
  
-  RETURN integer                 +
+  RETURN number                 +
  
-  AUTHID DEFINER                 +
+  AUTHID DEFINER                +
  
- IS                              +
+ IS                             +
  
- begin                           +
+ begin                          +
  
-   a := 1;                       +
+   a := 1;                      +
  
-   return a;                     +
+   return a;                    +
  
  end;
 (8 rows)
@@ -3482,8 +3479,8 @@ SELECT object_name,package_name,subprogram_id,argument_name,position,sequence,da
   radix,type_name,type_subname,type_object_type,pls_type,char_length,char_used,origin_con_id FROM SYS.ALL_ARGUMENTS where OBJECT_NAME like 'FUN2' ORDER BY POSITION;
  object_name | package_name | subprogram_id | argument_name | position | sequence | data_level | data_type | defaulted | default_value | default_length | in_out | data_length | data_precision | data_scale | radix | type_name | type_subname | type_object_type | pls_type | char_length | char_used | origin_con_id 
 -------------+--------------+---------------+---------------+----------+----------+------------+-----------+-----------+---------------+----------------+--------+-------------+----------------+------------+-------+-----------+--------------+------------------+----------+-------------+-----------+---------------
- FUN2        |              | 1             |               | 0        | 1        | 0          | NUMBER    | N         |               |                | OUT    | 22          | 38             |            | 10    |           |              |                  | INTEGER  | 0           | 0         | 0
- FUN2        |              | 1             | ID            | 1        | 2        | 0          | NUMBER    | N         |               |                | IN     | 22          | 38             |            | 10    |           |              |                  | INTEGER  | 0           | 0         | 0
+ FUN2        |              | 1             |               | 0        | 1        | 0          | NUMBER    | N         |               |                | OUT    | 22          |                |            | 10    |           |              |                  | NUMBER   | 0           | 0         | 0
+ FUN2        |              | 1             | ID            | 1        | 2        | 0          | NUMBER    | N         |               |                | IN     | 22          |                |            | 10    |           |              |                  | NUMBER   | 0           | 0         | 0
 (2 rows)
 
 SELECT object_name,procedure_name,subprogram_id,object_type,authid FROM ALL_PROCEDURES WHERE OBJECT_NAME like 'FUN2' ORDER BY object_name,procedure_name;
@@ -3521,7 +3518,7 @@ SELECT count(*) FROM pg_proc WHERE proname LIKE 'many_deps_f%' AND prostatus = '
 SELECT many_deps_f1(1), many_deps_f300(1);
  many_deps_f1 | many_deps_f300 
 --------------+----------------
-            1 |            300
+ 1            | 300
 (1 row)
 
 DO $$

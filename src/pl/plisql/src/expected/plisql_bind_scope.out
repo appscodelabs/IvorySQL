@@ -304,7 +304,7 @@ ERROR:  no parameter :a
 LINE 1: :a
         ^
 QUERY:  :a
-CONTEXT:  PL/iSQL function bs_f1(integer) line 1 at RETURN
+CONTEXT:  PL/iSQL function bs_f1(number) line 1 at RETURN
 PL/iSQL function inline_code_block line 1 at RAISE
 SQL statement "BEGIN IF :a = 1 THEN RAISE NOTICE '%', bs_f1(77); END IF; END;"
 PL/iSQL function inline_code_block line 2 at EXECUTE
@@ -321,7 +321,7 @@ ERROR:  no parameter :a
 LINE 1: :a
         ^
 QUERY:  :a
-CONTEXT:  PL/iSQL function bs_f2(integer) line 1 at RETURN
+CONTEXT:  PL/iSQL function bs_f2(number) line 1 at RETURN
 DECLARE n int;
 BEGIN
   EXECUTE IMMEDIATE 'WITH FUNCTION f(a int) RETURN int IS BEGIN RETURN :x; END; SELECT f(5) FROM dual' INTO n USING 7;

@@ -90,9 +90,9 @@ SELECT id, REGEXP_LIKE(t, '^a.b$') AS text_default,
 FROM regexp_like_inputs ORDER BY id;
  id | text_default | varchar_default | text_n | varchar_n | text_m | varchar_m 
 ----+--------------+-----------------+--------+-----------+--------+-----------
-  1 | f            | f               | t      | t         | t      | t
-  2 | f            | f               | f      | f         | f      | f
-  3 |              |                 |        |           |        | 
+ 1  | f            | f               | t      | t         | t      | t
+ 2  | f            | f               | f      | f         | f      | f
+ 3  |              |                 |        |           |        | 
 (3 rows)
 
 SELECT REGEXP_LIKE(v, 'a', 'q') FROM regexp_like_inputs WHERE id = 2;

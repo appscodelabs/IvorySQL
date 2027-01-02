@@ -23,17 +23,17 @@ INSERT INTO people_source VALUES (4, 'Dave', 'Brown', 'Mr');
 SELECT * FROM people_target;
  person_id | first_name | last_name | title 
 -----------+------------+-----------+-------
-         1 | John       | Smith     | Mr
-         2 | alice      | jones     | Mrs
-         3 | tony       | james     | Mr
+ 1         | John       | Smith     | Mr
+ 2         | alice      | jones     | Mrs
+ 3         | tony       | james     | Mr
 (3 rows)
 
 SELECT * FROM people_source;
  person_id | first_name | last_name | title 
 -----------+------------+-----------+-------
-         2 | Alice      | Jones     | Mrs.
-         3 | Jane       | Doe       | Miss
-         4 | Dave       | Brown     | Mr
+ 2         | Alice      | Jones     | Mrs.
+ 3         | Jane       | Doe       | Miss
+ 4         | Dave       | Brown     | Mr
 (3 rows)
 
 --
@@ -51,9 +51,9 @@ WHEN MATCHED THEN UPDATE
 SELECT * FROM people_target;
  person_id | first_name | last_name | title 
 -----------+------------+-----------+-------
-         1 | John       | Smith     | Mr
-         2 | Alice      | Jones     | Mrs.
-         3 | Jane       | Doe       | Miss
+ 1         | John       | Smith     | Mr
+ 2         | Alice      | Jones     | Mrs.
+ 3         | Jane       | Doe       | Miss
 (3 rows)
 
 ROLLBACK;
@@ -71,9 +71,9 @@ WHEN MATCHED THEN UPDATE
 SELECT * FROM people_target;
  person_id | first_name | last_name | title 
 -----------+------------+-----------+-------
-         1 | John       | Smith     | Mr
-         3 | tony       | james     | Mr
-         2 | Alice      | Jones     | Mrs.
+ 1         | John       | Smith     | Mr
+ 3         | tony       | james     | Mr
+ 2         | Alice      | Jones     | Mrs.
 (3 rows)
 
 ROLLBACK;
@@ -91,8 +91,8 @@ WHEN MATCHED THEN UPDATE
 SELECT * FROM people_target;
  person_id | first_name | last_name | title 
 -----------+------------+-----------+-------
-         1 | John       | Smith     | Mr
-         3 | Jane       | Doe       | Miss
+ 1         | John       | Smith     | Mr
+ 3         | Jane       | Doe       | Miss
 (2 rows)
 
 ROLLBACK;
@@ -112,8 +112,8 @@ WHEN MATCHED THEN
 SELECT * FROM people_target;
  person_id | first_name | last_name | title 
 -----------+------------+-----------+-------
-         1 | John       | Smith     | Mr
-         3 | tony       | james     | Mr
+ 1         | John       | Smith     | Mr
+ 3         | tony       | james     | Mr
 (2 rows)
 
 ROLLBACK;
@@ -131,10 +131,10 @@ WHEN NOT MATCHED THEN
 SELECT * FROM people_target;
  person_id | first_name | last_name | title 
 -----------+------------+-----------+-------
-         1 | John       | Smith     | Mr
-         2 | alice      | jones     | Mrs
-         3 | tony       | james     | Mr
-         4 | Dave       | Brown     | Mr
+ 1         | John       | Smith     | Mr
+ 2         | alice      | jones     | Mrs
+ 3         | tony       | james     | Mr
+ 4         | Dave       | Brown     | Mr
 (4 rows)
 
 ROLLBACK;
@@ -158,9 +158,9 @@ WHEN NOT MATCHED THEN
 SELECT * FROM people_target;
  person_id | first_name | last_name | title 
 -----------+------------+-----------+-------
-         1 | John       | Smith     | Mr
-         3 | tony       | james     | Mr
-         4 | Dave       | Brown     | Mr
+ 1         | John       | Smith     | Mr
+ 3         | tony       | james     | Mr
+ 4         | Dave       | Brown     | Mr
 (3 rows)
 
 ROLLBACK;
@@ -202,9 +202,9 @@ DROP FUNCTION tco;
 SELECT * FROM people_target;
  person_id | first_name | last_name | title 
 -----------+------------+-----------+-------
-         1 | John       | Smith     | Mr
-         2 | alice      | jones     | Mrs
-         3 | tony       | james     | Mr
+ 1         | John       | Smith     | Mr
+ 2         | alice      | jones     | Mrs
+ 3         | tony       | james     | Mr
 (3 rows)
 
 --
@@ -270,9 +270,9 @@ INFO:  After delete trigger -> Deleting
 select * from people_target;
  person_id | first_name | last_name | title 
 -----------+------------+-----------+-------
-         1 | John       | Smith     | Mr
-         3 | Jane       | Doe       | Miss
-        23 | LeBron     | James     | Mr
+ 1         | John       | Smith     | Mr
+ 3         | Jane       | Doe       | Miss
+ 23        | LeBron     | James     | Mr
 (3 rows)
 
 ROLLBACK;
@@ -311,9 +311,9 @@ INFO:  trigger_test-> new.title
 SELECT * FROM people_target;
  person_id | first_name | last_name | title 
 -----------+------------+-----------+-------
-         1 | John       | Smith     | Mr
-         2 | Alice      | Jones     | abc
-         3 | Jane       | Doe       | abc
+ 1         | John       | Smith     | Mr
+ 2         | Alice      | Jones     | abc
+ 3         | Jane       | Doe       | abc
 (3 rows)
 
 ROLLBACK;
@@ -351,27 +351,27 @@ INSERT INTO member_staging(member_id, first_name, last_name, rank) VALUES(6,'Lil
 SELECT * FROM members ORDER BY member_id;
  member_id | first_name | last_name |   rank   
 -----------+------------+-----------+----------
-         1 | Abel       | Wolf      | Gold
-         2 | Clarita    | Franco    | Platinum
-         3 | Darryl     | Giles     | Silver
-         4 | Dorthea    | Suarez    | Silver
-         5 | Katrina    | Wheeler   | Silver
-         6 | Lilian     | Garza     | Silver
-         7 | Ossie      | Summers   | Gold
-         8 | Paige      | Mcfarland | Platinum
-         9 | Ronna      | Britt     | Platinum
-        10 | Tressie    | Short     | Bronze
+ 1         | Abel       | Wolf      | Gold
+ 2         | Clarita    | Franco    | Platinum
+ 3         | Darryl     | Giles     | Silver
+ 4         | Dorthea    | Suarez    | Silver
+ 5         | Katrina    | Wheeler   | Silver
+ 6         | Lilian     | Garza     | Silver
+ 7         | Ossie      | Summers   | Gold
+ 8         | Paige      | Mcfarland | Platinum
+ 9         | Ronna      | Britt     | Platinum
+ 10        | Tressie    | Short     | Bronze
 (10 rows)
 
 SELECT * FROM member_staging ORDER BY member_id;
  member_id | first_name | last_name |   rank   
 -----------+------------+-----------+----------
-         1 | Abel       | Wolf      | Silver
-         2 | Clarita    | Franco    | Platinum
-         3 | Darryl     | Giles     | Bronze
-         4 | Dorthea    | Gate      | Gold
-         5 | Katrina    | Wheeler   | Silver
-         6 | Lilian     | Stark     | Silver
+ 1         | Abel       | Wolf      | Silver
+ 2         | Clarita    | Franco    | Platinum
+ 3         | Darryl     | Giles     | Bronze
+ 4         | Dorthea    | Gate      | Gold
+ 5         | Katrina    | Wheeler   | Silver
+ 6         | Lilian     | Stark     | Silver
 (6 rows)
 
 -- Test MATCHED and NOT MATCHED
@@ -393,16 +393,16 @@ WHEN NOT MATCHED THEN
 SELECT * FROM member_staging ORDER BY member_id;
  member_id | first_name | last_name |   rank   
 -----------+------------+-----------+----------
-         1 | Abel       | Wolf      | Gold
-         2 | Clarita    | Franco    | Platinum
-         3 | Darryl     | Giles     | Silver
-         4 | Dorthea    | Suarez    | Silver
-         5 | Katrina    | Wheeler   | Silver
-         6 | Lilian     | Garza     | Silver
-         7 | Ossie      | Summers   | Gold
-         8 | Paige      | Mcfarland | Platinum
-         9 | Ronna      | Britt     | Platinum
-        10 | Tressie    | Short     | Bronze
+ 1         | Abel       | Wolf      | Gold
+ 2         | Clarita    | Franco    | Platinum
+ 3         | Darryl     | Giles     | Silver
+ 4         | Dorthea    | Suarez    | Silver
+ 5         | Katrina    | Wheeler   | Silver
+ 6         | Lilian     | Garza     | Silver
+ 7         | Ossie      | Summers   | Gold
+ 8         | Paige      | Mcfarland | Platinum
+ 9         | Ronna      | Britt     | Platinum
+ 10        | Tressie    | Short     | Bronze
 (10 rows)
 
 ROLLBACK;
@@ -426,13 +426,13 @@ WHEN NOT MATCHED THEN
 SELECT * FROM member_staging ORDER BY member_id;
  member_id | first_name | last_name |   rank   
 -----------+------------+-----------+----------
-         1 | Abel       | Wolf      | Gold
-         2 | Clarita    | Franco    | Platinum
-         5 | Katrina    | Wheeler   | Silver
-         7 | Ossie      | Summers   | Gold
-         8 | Paige      | Mcfarland | Platinum
-         9 | Ronna      | Britt     | Platinum
-        10 | Tressie    | Short     | Bronze
+ 1         | Abel       | Wolf      | Gold
+ 2         | Clarita    | Franco    | Platinum
+ 5         | Katrina    | Wheeler   | Silver
+ 7         | Ossie      | Summers   | Gold
+ 8         | Paige      | Mcfarland | Platinum
+ 9         | Ronna      | Britt     | Platinum
+ 10        | Tressie    | Short     | Bronze
 (7 rows)
 
 ROLLBACK;
@@ -466,12 +466,12 @@ WHEN NOT MATCHED THEN
 SELECT * FROM member_staging ORDER BY member_id;
  member_id | first_name | last_name |   rank   
 -----------+------------+-----------+----------
-         1 | Abel       | Wolf      | Silver
-         2 | Clarita    | Franco    | Platinum
-         3 | Darryl     | Giles     | Bronze
-         4 | Dorthea    | Gate      | Gold
-         5 | Katrina    | Wheeler   | Silver
-         6 | Lilian     | Stark     | Silver
+ 1         | Abel       | Wolf      | Silver
+ 2         | Clarita    | Franco    | Platinum
+ 3         | Darryl     | Giles     | Bronze
+ 4         | Dorthea    | Gate      | Gold
+ 5         | Katrina    | Wheeler   | Silver
+ 6         | Lilian     | Stark     | Silver
 (6 rows)
 
 ROLLBACK;
@@ -488,17 +488,17 @@ INSERT INTO source VALUES (2, 5);
 SELECT * from target;
  tid | balance 
 -----+---------
-   1 |      10
-   2 |      20
-   3 |      30
+ 1   | 10
+ 2   | 20
+ 3   | 30
 (3 rows)
 
 SELECT * from source;
  sid | delta 
 -----+-------
-   2 |     5
-   3 |    20
-   2 |     5
+ 2   | 5
+ 3   | 20
+ 2   | 5
 (3 rows)
 
 -- Merge statement
@@ -522,7 +522,7 @@ select * from wq_target_TIMU048170046;
 select * from wq_source_TIMU048170046;
  balance | sid 
 ---------+-----
-     100 |   1
+ 100     | 1
 (1 row)
 
 create or replace function merge_when_and_write_TIMU048170046(bflag int)
@@ -557,7 +557,7 @@ WHEN MATCHED THEN
 select * from wq_target_TIMU048170046;
  tid | balance 
 -----+---------
-   1 |     200
+ 1   | 200
 (1 row)
 
 DROP function merge_when_and_write_TIMU048170046;

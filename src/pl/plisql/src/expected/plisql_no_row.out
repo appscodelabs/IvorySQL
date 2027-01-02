@@ -75,10 +75,10 @@ NOTICE:  ORA-01086: savepoint "sp" does not exist
 SELECT a FROM nr ORDER BY a;
  a  
 ----
-  1
-  3
-  5
-  7
+ 1
+ 3
+ 5
+ 7
  13
 (5 rows)
 

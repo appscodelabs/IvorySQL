@@ -47,7 +47,7 @@ SELECT test_composite_ctor.make_point(3, 4);
 SELECT test_composite_ctor.point_sum(test_composite_ctor.make_point(3, 4));
  point_sum 
 -----------
-         7
+ 7
 (1 row)
 
 SELECT test_composite_ctor.describe_person();
@@ -78,7 +78,7 @@ BEGIN
     p := ora_point(ARRAY[1, 2], 5);
 END;
 /
-ERROR:  constructor argument 1 for type ora_point has type integer[], which cannot be cast to attribute "x"'s type integer
+ERROR:  constructor argument 1 for type ora_point has type pg_catalog.int4[], which cannot be cast to attribute "x"'s type pg_catalog.int4
 LINE 1: p := ora_point(ARRAY[1, 2], 5)
              ^
 QUERY:  p := ora_point(ARRAY[1, 2], 5)
@@ -95,7 +95,7 @@ BEGIN
     p := ora_point(1);
 END;
 /
-ERROR:  function ora_point(integer) does not exist
+ERROR:  function ora_point(pg_catalog.int4) does not exist
 LINE 1: p := ora_point(1)
              ^
 DETAIL:  There is no function of that name.

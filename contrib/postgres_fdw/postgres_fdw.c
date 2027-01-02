@@ -2624,7 +2624,8 @@ postgresPlanDirectModify(PlannerInfo *root,
 			if (attno <= InvalidAttrNumber) /* shouldn't happen */
 				elog(ERROR, "system-column update is not supported");
 
-			if (!is_foreign_expr(root, foreignrel, (Expr *) tle->expr))
+			if (!is_foreign_expr(root, foreignrel, (Expr *) tle->expr) &&
+				!is_untyped_constant(foreignrel, (Expr *) tle->expr))
 				return false;
 		}
 	}

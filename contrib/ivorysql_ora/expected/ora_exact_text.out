@@ -19,10 +19,10 @@ BEGIN
 END;
 /
 CALL exact_formats();
-CREATE TYPE exact_type AS (x integer);
+CREATE TYPE exact_type AS (x int4);
 CREATE DOMAIN exact_domain AS exact_type
   CONSTRAINT exact_domain_c CHECK ((VALUE).x <> 2.5 AND DATE '1910-05-06' < DATE '1911-05-06');
-CREATE TABLE exact_t (a integer,
+CREATE TABLE exact_t (a int4,
   d date DEFAULT DATE '1910-05-06',
   n number DEFAULT 2.5,
   g number GENERATED ALWAYS AS (CASE WHEN d > DATE '1910-05-06' THEN 1.5 ELSE 2.5 END) STORED,

@@ -298,7 +298,7 @@ static void dumpDumpableObject(Archive *fout, DumpableObject *dobj);
 static void dumpNamespace(Archive *fout, const NamespaceInfo *nspinfo);
 static void dumpExtension(Archive *fout, const ExtensionInfo *extinfo);
 static void dumpType(Archive *fout, const TypeInfo *tyinfo);
-static bool hasOracleTypeColumn(Archive *fout, const char *column);
+static bool hasOracleColumn(Archive *fout, const char *table, const char *column);
 static bool hasOracleRefTypeCatalog(Archive *fout);
 static bool hasOracleCollectionTypes(Archive *fout);
 static void dumpBaseType(Archive *fout, const TypeInfo *tyinfo);
@@ -6668,7 +6668,7 @@ cleanup:
 
 /* Probe the catalog, since a same-version PostgreSQL server lacks this field. */
 static bool
-hasOracleTypeColumn(Archive *fout, const char *column)
+hasOracleColumn(Archive *fout, const char *table, const char *column)
 {
 	PQExpBuffer query = createPQExpBuffer();
 	PGresult   *res;
@@ -6676,13 +6676,24 @@ hasOracleTypeColumn(Archive *fout, const char *column)
 
 	appendPQExpBuffer(query,
 					  "SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_attribute "
-					  "WHERE attrelid = 'pg_catalog.pg_type'::pg_catalog.regclass "
-					  "AND attname = '%s' AND NOT attisdropped)", column);
+					  "WHERE attrelid = 'pg_catalog.%s'::pg_catalog.regclass "
+					  "AND attname = '%s' AND NOT attisdropped)", table, column);
 	res = ExecuteSqlQueryForSingleRow(fout, query->data);
 	result = PQgetvalue(res, 0, 0)[0] == 't';
 	PQclear(res);
 	destroyPQExpBuffer(query);
 	return result;
+}
+
+/* Does the server record what INTEGER means in the source of a package? */
+static const char *
+packageIntegersColumn(Archive *fout)
+{
+	static int	result = -1;
+
+	if (result < 0)
+		result = hasOracleColumn(fout, "pg_package", "pkgintegers");
+	return result ? "pkgintegers" : "false AS pkgintegers";
 }
 
 static bool
@@ -6691,7 +6702,7 @@ hasOracleRefTypeCatalog(Archive *fout)
 	static int	result = -1;
 
 	if (result < 0)
-		result = hasOracleTypeColumn(fout, "typrefbase");
+		result = hasOracleColumn(fout, "pg_type", "typrefbase");
 	return result != 0;
 }
 
@@ -6702,7 +6713,7 @@ hasOracleCollectionTypes(Archive *fout)
 	static int	result = -1;
 
 	if (result < 0)
-		result = hasOracleTypeColumn(fout, "typcollkind");
+		result = hasOracleColumn(fout, "pg_type", "typcollkind");
 	return result != 0;
 }
 
@@ -14284,6 +14295,7 @@ dumpCompositeType(Archive *fout, const TypeInfo *tyinfo)
 	bool		object_instantiable = true;
 	bool		object_final = true;
 	bool		object_invoker_rights = false;
+	bool		object_integers = false;
 	uint64	   *attversions = NULL;
 
 	if (!fout->is_prepared[PREPQUERY_DUMPCOMPOSITETYPE])
@@ -14396,10 +14408,10 @@ dumpCompositeType(Archive *fout, const TypeInfo *tyinfo)
 		PGresult   *objectRes;
 
 		printfPQExpBuffer(query,
-						  "SELECT p.pkgsrc, p.pkginstantiable, p.pkgfinal, p.define_invok "
+						  "SELECT p.pkgsrc, p.pkginstantiable, p.pkgfinal, p.define_invok, %s "
 						  "FROM pg_catalog.pg_package p "
 						  "WHERE p.pkgtypeoid = '%u'::pg_catalog.oid",
-						  tyinfo->dobj.catId.oid);
+						  packageIntegersColumn(fout), tyinfo->dobj.catId.oid);
 		objectRes = ExecuteSqlQuery(fout, query->data, PGRES_TUPLES_OK);
 		if (PQntuples(objectRes) == 1)
 		{
@@ -14413,6 +14425,8 @@ dumpCompositeType(Archive *fout, const TypeInfo *tyinfo)
 									  PQfnumber(objectRes, "pkgfinal"))[0] == 't';
 			object_invoker_rights = PQgetvalue(objectRes, 0,
 											   PQfnumber(objectRes, "define_invok"))[0] != 't';
+			object_integers = PQgetvalue(objectRes, 0,
+										 PQfnumber(objectRes, "pkgintegers"))[0] == 't';
 
 			/* Remove the package-shaped source's final END marker. */
 			end = object_methods + strlen(object_methods);
@@ -14439,6 +14453,15 @@ dumpCompositeType(Archive *fout, const TypeInfo *tyinfo)
 			*end = '\0';
 		}
 		PQclear(objectRes);
+	}
+
+	/* in binary_upgrade mode, this isn't the start of the entry */
+	if (object_integers)
+	{
+		char	   *start = pg_strdup(q->data);
+
+		printfPQExpBuffer(q, "%s%s", ORA_INTEGERS_MARK, start);
+		pg_free(start);
 	}
 
 	appendPQExpBuffer(q, "CREATE TYPE %s%s AS%s (",
@@ -15115,11 +15138,11 @@ dumpPackage(Archive *fout, const PkgInfo *pkginfo)
 	delqry = createPQExpBuffer();
 
 	appendPQExpBuffer(query,
-					  "SELECT pkgsrc, "
+					  "SELECT pkgsrc, %s, "
 					  "pg_catalog.pg_get_package_head(oid) AS package_head "
 					  "FROM pg_catalog.pg_package "
 					  "WHERE oid = '%u'::pg_catalog.oid",
-					  pkginfo->dobj.catId.oid);
+					  packageIntegersColumn(fout), pkginfo->dobj.catId.oid);
 	res = ExecuteSqlQueryForSingleRow(fout, query->data);
 	pkgsrc = PQgetvalue(res, 0, PQfnumber(res, "pkgsrc"));
 
@@ -15128,6 +15151,8 @@ dumpPackage(Archive *fout, const PkgInfo *pkginfo)
 
 	appendPQExpBuffer(delqry, "DROP PACKAGE %s;\n", qualpkgname);
 
+	if (PQgetvalue(res, 0, PQfnumber(res, "pkgintegers"))[0] == 't')
+		appendPQExpBufferStr(q, ORA_INTEGERS_MARK);
 	appendPQExpBuffer(q, "%s  AS\n",
 					  PQgetvalue(res, 0, PQfnumber(res, "package_head")));
 	if (dopt->disable_dollar_quoting)

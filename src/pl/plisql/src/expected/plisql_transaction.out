@@ -95,7 +95,7 @@ $$;
 /
 SELECT transaction_test3();
 ERROR:  ORA-14552: COMMIT is not allowed in a function that is called by an SQL statement
-CONTEXT:  PL/iSQL function transaction_test1(integer,text) line 6 at COMMIT
+CONTEXT:  PL/iSQL function transaction_test1(number,text) line 6 at COMMIT
 SQL statement "CALL transaction_test1(9, 'error')"
 PL/iSQL function transaction_test3() line 3 at CALL
 SELECT * FROM test1;
@@ -240,7 +240,7 @@ PL/iSQL function inline_code_block line 6 at SQL statement
 SELECT * FROM test1;
   a  | b 
 -----+---
-  -6 | 
+ -6  | 
  -12 | 
 (2 rows)
 
@@ -453,18 +453,18 @@ $$;
 SELECT * FROM test1;
  a  |     b     
 ----+-----------
-  1 | good
-  1 | exception
-  2 | good
-  2 | exception
-  4 | good
-  4 | exception
-  5 | good
-  5 | exception
-  7 | good
-  7 | exception
-  8 | good
-  8 | exception
+ 1  | good
+ 1  | exception
+ 2  | good
+ 2  | exception
+ 4  | good
+ 4  | exception
+ 5  | good
+ 5  | exception
+ 7  | good
+ 7  | exception
+ 8  | good
+ 8  | exception
  10 | good
  10 | exception
 (14 rows)
@@ -860,10 +860,10 @@ CALL nested_outer_commit();
 SELECT * FROM test_nested_commit ORDER BY id;
  id 
 ----
-  0
-  1
-  2
-  3
+ 0
+ 1
+ 2
+ 3
 (4 rows)
 
 -- Test 2: Oracle-style call (without CALL keyword) with COMMIT
@@ -879,8 +879,8 @@ CALL nested_outer_oracle_style();
 SELECT * FROM test_nested_commit ORDER BY id;
  id 
 ----
-  1
-  2
+ 1
+ 2
  10
  13
 (4 rows)

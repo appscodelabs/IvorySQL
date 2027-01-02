@@ -1,3 +1,5 @@
+-- These statements are PostgreSQL's, whose INTEGER has 32 bits
+SET ivorysql.integer_types = postgres;
 --
 -- Tests for PL/iSQL's behavior with domain types
 --
@@ -207,7 +209,7 @@ select test_build_uint2_array(1::int2);
 
 select test_build_uint2_array(-1::int2);  -- fail
 ERROR:  value for domain uint2 violates check constraint "uint2_check"
-CONTEXT:  PL/iSQL function test_build_uint2_array(pg_catalog.int2) while casting return value to function's return type
+CONTEXT:  PL/iSQL function test_build_uint2_array(smallint) while casting return value to function's return type
 CREATE FUNCTION test_argresult_domain_array(x integer[])
   RETURNS ordered_pair_domain[] AS $$
 begin

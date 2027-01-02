@@ -593,9 +593,9 @@ SELECT decl_ret(1) FROM dual;
 (1 row)
 
 SELECT decl_ret(0) FROM dual;
-ERROR:  value 0 is out of range for the result of function decl_ret(integer)
+ERROR:  value 0 is out of range for the result of function decl_ret(number)
 DETAIL:  The value must be between 1 and 10.
-CONTEXT:  PL/iSQL function decl_ret(integer) while casting return value to function's return type
+CONTEXT:  PL/iSQL function decl_ret(number) while casting return value to function's return type
 -- an OUT parameter starts with the default values of its type
 CREATE FUNCTION decl_out(r OUT decl_pkg.rec) RETURN int IS BEGIN r.c := 1; RETURN 5; END;
 /
@@ -652,7 +652,7 @@ CREATE FUNCTION decl_use RETURN int IS x decl_new.r; y decl_new.s := 2; BEGIN RE
 SELECT decl_use() FROM dual;
  decl_use 
 ----------
-        1
+ 1
 (1 row)
 
 CREATE OR REPLACE PACKAGE decl_new AS TYPE r IS RECORD (a int := 2); SUBTYPE s IS pls_integer RANGE 1..5; END;
@@ -660,7 +660,7 @@ CREATE OR REPLACE PACKAGE decl_new AS TYPE r IS RECORD (a int := 2); SUBTYPE s I
 SELECT decl_use() FROM dual;
  decl_use 
 ----------
-        2
+ 2
 (1 row)
 
 CREATE OR REPLACE PACKAGE decl_new AS TYPE r IS RECORD (a int := 2); SUBTYPE s IS pls_integer RANGE 1..1; END;
@@ -858,7 +858,7 @@ SET SESSION AUTHORIZATION regress_dsc;
 CREATE FUNCTION public.nt(a NUMBER, b NUMBER) RETURN NUMBER IS
 BEGIN RAISE NOTICE 'hijacked as %', current_user; RETURN 0; END;
 /
-CREATE FUNCTION public.nt(a INTEGER, b INTEGER) RETURN INTEGER IS
+CREATE FUNCTION public.nt(a pg_catalog.int4, b pg_catalog.int4) RETURN INTEGER IS
 BEGIN RAISE NOTICE 'hijacked as %', current_user; RETURN 0; END;
 /
 CREATE FUNCTION public.nn(a INTEGER) RETURN INTEGER IS
@@ -892,7 +892,7 @@ END;
 NOTICE:  {1,2}
 RESET search_path;
 DROP FUNCTION public.nt(NUMBER, NUMBER);
-DROP FUNCTION public.nt(INTEGER, INTEGER);
+DROP FUNCTION public.nt(pg_catalog.int4, pg_catalog.int4);
 DROP FUNCTION public.nn(INTEGER);
 REVOKE CREATE ON SCHEMA public FROM regress_dsc;
 DROP USER regress_dsc;

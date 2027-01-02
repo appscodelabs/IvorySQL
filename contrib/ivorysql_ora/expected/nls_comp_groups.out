@@ -12,11 +12,11 @@ ALTER SESSION SET NLS_SORT = BINARY_CI NLS_COMP = LINGUISTIC;
 SELECT UPPER(name) AS name, COUNT(*) AS n, SUM(id) AS ids FROM regress_group GROUP BY name ORDER BY name;
  name | n | ids 
 ------+---+-----
- ANNA | 2 |   3
- BERT | 3 |  12
- ZOE  | 1 |   9
- ZOË  | 1 |   8
-      | 2 |  13
+ ANNA | 2 | 3
+ BERT | 3 | 12
+ ZOE  | 1 | 9
+ ZOË  | 1 | 8
+      | 2 | 13
 (5 rows)
 
 SELECT UPPER(name) AS name, UPPER(code) AS code, COUNT(*) AS n FROM regress_group GROUP BY name, code ORDER BY name, code;
@@ -179,30 +179,30 @@ DROP TABLE regress_group_c;
 SELECT id, COUNT(*) OVER (PARTITION BY name) AS n, ROW_NUMBER() OVER (PARTITION BY name ORDER BY id) AS r, name FROM regress_group ORDER BY id;
  id | n | r | name 
 ----+---+---+------
-  1 | 2 | 1 | Anna
-  2 | 2 | 2 | ANNA
-  3 | 3 | 1 | bert
-  4 | 3 | 2 | Bert
-  5 | 3 | 3 | bert
-  6 | 2 | 1 | 
-  7 | 2 | 2 | 
-  8 | 1 | 1 | ZoË
-  9 | 1 | 1 | zoe
+ 1  | 2 | 1 | Anna
+ 2  | 2 | 2 | ANNA
+ 3  | 3 | 1 | bert
+ 4  | 3 | 2 | Bert
+ 5  | 3 | 3 | bert
+ 6  | 2 | 1 | 
+ 7  | 2 | 2 | 
+ 8  | 1 | 1 | ZoË
+ 9  | 1 | 1 | zoe
 (9 rows)
 
 ALTER SESSION SET NLS_COMP = BINARY;
 SELECT id, COUNT(*) OVER (PARTITION BY name) AS n, COUNT(DISTINCT name) OVER () AS d, name FROM regress_group ORDER BY id;
  id | n | d | name 
 ----+---+---+------
-  1 | 2 | 4 | Anna
-  2 | 2 | 4 | ANNA
-  3 | 3 | 4 | bert
-  4 | 3 | 4 | Bert
-  5 | 3 | 4 | bert
-  6 | 2 | 4 | 
-  7 | 2 | 4 | 
-  8 | 1 | 4 | ZoË
-  9 | 1 | 4 | zoe
+ 1  | 2 | 4 | Anna
+ 2  | 2 | 4 | ANNA
+ 3  | 3 | 4 | bert
+ 4  | 3 | 4 | Bert
+ 5  | 3 | 4 | bert
+ 6  | 2 | 4 | 
+ 7  | 2 | 4 | 
+ 8  | 1 | 4 | ZoË
+ 9  | 1 | 4 | zoe
 (9 rows)
 
 SELECT COUNT(*) AS n FROM regress_group GROUP BY name ORDER BY n;
@@ -222,9 +222,9 @@ CREATE VIEW regress_group_b WITH (security_barrier) AS SELECT id, COUNT(*) OVER 
 SELECT * FROM regress_group_b WHERE id < 4 ORDER BY id;
  id | n | d 
 ----+---+---
-  1 | 1 | 6
-  2 | 1 | 6
-  3 | 2 | 6
+ 1  | 1 | 6
+ 2  | 1 | 6
+ 3  | 2 | 6
 (3 rows)
 
 DROP VIEW regress_group_b;
@@ -407,7 +407,7 @@ ALTER SESSION SET NLS_SORT = BINARY_CI;
 SELECT MIN(name) AS "ANNA", MAX(name) AS "ZoË", MIN(code) AS "X", MAX(note) AS "r", MIN(id) AS i1 FROM regress_group;
  ANNA | ZoË |   X    | r | i1 
 ------+-----+--------+---+----
- ANNA | ZoË | X      | r |  1
+ ANNA | ZoË | X      | r | 1
 (1 row)
 
 SELECT MIN(name) KEEP (DENSE_RANK LAST ORDER BY id) AS "zoe", MAX(name) KEEP (DENSE_RANK FIRST ORDER BY code) AS "Anna" FROM regress_group;
@@ -419,15 +419,15 @@ SELECT MIN(name) KEEP (DENSE_RANK LAST ORDER BY id) AS "zoe", MAX(name) KEEP (DE
 SELECT id, MAX(name) OVER (ORDER BY id ROWS 1 PRECEDING) AS m, MIN(name) OVER (PARTITION BY code) AS p FROM regress_group ORDER BY id;
  id |  m   |  p   
 ----+------+------
-  1 | Anna | ANNA
-  2 | Anna | ANNA
-  3 | bert | Bert
-  4 | bert | Bert
-  5 | bert | bert
-  6 | bert | zoe
-  7 |      | bert
-  8 | ZoË  | zoe
-  9 | ZoË  | zoe
+ 1  | Anna | ANNA
+ 2  | Anna | ANNA
+ 3  | bert | Bert
+ 4  | bert | Bert
+ 5  | bert | bert
+ 6  | bert | zoe
+ 7  |      | bert
+ 8  | ZoË  | zoe
+ 9  | ZoË  | zoe
 (9 rows)
 
 SELECT GREATEST('a', 'B', 'c') AS c, LEAST('b', 'A', 'C') AS "A", GREATEST('B', 'a') AS "B", GREATEST('a', NULL) IS NULL AS n,

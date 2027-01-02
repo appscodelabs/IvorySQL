@@ -24,7 +24,7 @@ CALL pstate_p.setv(1);
 SELECT pstate_p.getv;
  getv 
 ------
-    1
+ 1
 (1 row)
 
 ALTER TABLE pstate_t ALTER a TYPE numeric, ALTER b TYPE text;
@@ -33,7 +33,7 @@ ERROR:  existing state of packages has been discarded
 SELECT pstate_p.getv;
  getv 
 ------
-    0
+ 0
 (1 row)
 
 -- a column that it doesn't use
@@ -43,7 +43,7 @@ ALTER TABLE pstate_t ADD d int;
 SELECT pstate_p.getv;
  getv 
 ------
-    2
+ 2
 (1 row)
 
 -- several changes before the next use
@@ -54,7 +54,7 @@ ERROR:  existing state of packages has been discarded
 SELECT pstate_p.getv;
  getv 
 ------
-    0
+ 0
 (1 row)
 
 DROP PACKAGE pstate_p;
@@ -90,10 +90,10 @@ END;
 SELECT pstate_none.f(x), pstate_replace(x, 'pstate_none') FROM generate_series(1, 4) x;
  f | pstate_replace 
 ---+----------------
- 2 |               
- 3 |            101
- 4 |               
- 5 |               
+ 2 | 
+ 3 | 101
+ 4 | 
+ 5 | 
 (4 rows)
 
 SELECT pstate_none.f(1);
@@ -105,10 +105,10 @@ SELECT pstate_none.f(1);
 SELECT pstate_var.f(x), pstate_replace(x, 'pstate_var') FROM generate_series(1, 4) x;
  f | pstate_replace 
 ---+----------------
- 2 |               
- 3 |            101
- 4 |               
- 5 |               
+ 2 | 
+ 3 | 101
+ 4 | 
+ 5 | 
 (4 rows)
 
 SELECT pstate_var.f(1);

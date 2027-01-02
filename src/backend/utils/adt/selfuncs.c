@@ -132,7 +132,6 @@
 #include "utils/date.h"
 #include "utils/datum.h"
 #include "utils/fmgroids.h"
-#include "utils/guc.h"
 #include "utils/index_selfuncs.h"
 #include "utils/lsyscache.h"
 #include "utils/memutils.h"
@@ -5710,12 +5709,11 @@ examine_variable(PlannerInfo *root, Node *node, int varRelid,
 	}
 
 	/*
-	 * In Oracle mode, an integer that is compared with a NUMBER is converted to
-	 * one.  This has as many different values, and as many that are null.  The
-	 * other statistics have values of another type, so hide them.
+	 * An integer that is compared with Oracle's NUMBER is converted to one.
+	 * This has as many different values, and as many that are null.  The other
+	 * statistics have values of another type, so hide them.
 	 */
-	if (compatible_db == ORA_PARSER && IsA(basenode, FuncExpr) &&
-		vardata->vartype == NUMBEROID)
+	if (IsA(basenode, FuncExpr) && vardata->vartype == NUMBEROID)
 	{
 		Node	   *integer = OraNumberToInteger(basenode);
 

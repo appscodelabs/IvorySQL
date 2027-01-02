@@ -26,8 +26,8 @@ END;
 SELECT id, por_name(buyer) AS buyer FROM por_orders ORDER BY id;
  id | buyer 
 ----+-------
-  1 | root
-  2 | kid
+ 1  | root
+ 2  | kid
 (2 rows)
 
 SELECT por_name(por_ref(2)) AS a, DEREF(por_ref(2)).name AS b, por_ref(2).parent.name AS c,
@@ -162,7 +162,7 @@ CREATE FUNCTION por_named(ref por_other) RETURN int IS BEGIN RETURN ref.id; END;
 SELECT por_named(por_other(5)) FROM dual;
  por_named 
 -----------
-         5
+ 5
 (1 row)
 
 DROP FUNCTION por_named;

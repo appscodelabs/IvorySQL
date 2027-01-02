@@ -5711,6 +5711,14 @@ make_tbl_type(const char *typname, int lineno, char tbl_kind,
 	if (keytype != NULL)
 	{
 		keytypoid = getBaseType(keytype->typoid);
+
+		/* PL/SQL doesn't have INDEX BY INTEGER, but this accepts it */
+		if (keytypoid == NUMBEROID &&
+			keytype->atttypmod == ((38 << 16) | 0) + VARHDRSZ)
+		{
+			keytype = plisql_build_datatype(INT4OID, -1, InvalidOid, NULL);
+			keytypoid = INT4OID;
+		}
 		switch (keytypoid)
 		{
 			case INT2OID:

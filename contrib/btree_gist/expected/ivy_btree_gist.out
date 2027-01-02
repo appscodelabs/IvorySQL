@@ -26,7 +26,7 @@ SELECT oprleft::regtype, oprright::regtype, oprresult::regtype FROM pg_operator
  pg_catalog.date        | pg_catalog.date        | integer
  pg_catalog.float4      | pg_catalog.float4      | pg_catalog.float4
  pg_catalog.float8      | pg_catalog.float8      | pg_catalog.float8
- pg_catalog.int2        | pg_catalog.int2        | pg_catalog.int2
+ smallint               | smallint               | smallint
  integer                | integer                | integer
  pg_catalog.int8        | pg_catalog.int8        | pg_catalog.int8
  interval               | interval               | interval

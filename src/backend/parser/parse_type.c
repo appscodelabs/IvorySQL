@@ -979,6 +979,47 @@ pts_error_callback(void *arg)
 }
 
 /*
+ * OraTypeToPg
+ *		If Oracle's type has another meaning in PostgreSQL, such as INTEGER,
+ *		return PostgreSQL's type, otherwise the type itself.
+ */
+TypeName *
+OraTypeToPg(TypeName *typeName)
+{
+	TypeName   *result;
+
+	if (typeName == NULL || typeName->pg_type == NULL)
+		return typeName;
+
+	result = copyObject(typeName->pg_type);
+	result->typeOid = typeName->typeOid;	/* can mark an OUT parameter */
+	result->arrayBounds = copyObject(typeName->arrayBounds);
+	result->setof = typeName->setof;
+	result->location = typeName->location;
+	return result;
+}
+
+/*
+ * OraTypesToPg
+ *		The same for a list.  Returns NIL if nothing is different.
+ */
+List *
+OraTypesToPg(List *typeNames)
+{
+	List	   *result = NIL;
+	bool		found = false;
+
+	foreach_ptr(TypeName, typeName, typeNames)
+	{
+		TypeName   *type = OraTypeToPg(typeName);
+
+		found = found || type != typeName;
+		result = lappend(result, type);
+	}
+	return found ? result : NIL;
+}
+
+/*
  * Given a string that is supposed to be a SQL-compatible type declaration,
  * such as "int4" or "integer" or "character varying(32)", parse
  * the string and return the result as a TypeName.

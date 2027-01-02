@@ -17,8 +17,8 @@ insert into xmltest values(2, '<value>two</value>');
 select * from xmltest;
  id |        data        
 ----+--------------------
-  1 | <value>one</value>
-  2 | <value>two</value>
+ 1  | <value>one</value>
+ 2  | <value>two</value>
 (2 rows)
 
 create table xmlnstest(id int, data xmltype);
@@ -420,8 +420,8 @@ UPDATE xmltest SET data = UPDATEXML(data, '/value/text()', 'second') WHERE id = 
 select * from xmltest;
  id |         data          
 ----+-----------------------
-  1 | <value>one</value>
-  2 | <value>second</value>
+ 1  | <value>one</value>
+ 2  | <value>second</value>
 (2 rows)
 
 SELECT updatexml(data, 'soapenv:Envelope/soapenv:Body/web:BBB/typ:EEE/text()',123, 'xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:typ="http://www.def.com" xmlns:web="http://www.abc.com"') from xmlnstest where id = 1;

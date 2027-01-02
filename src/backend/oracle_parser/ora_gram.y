@@ -277,7 +277,9 @@ static void setOraSearchColumns(CTESearchClause *clause, List *items);
 static TypeName *makeOraNumericType(List *typmods, ora_core_yyscan_t yyscanner);
 static Node *makeArithmeticExpr(char *name, Node *lexpr, Node *rexpr,
 								int location, ora_core_yyscan_t yyscanner);
+static TypeName *makeOraIntegerType(char *name, ora_core_yyscan_t yyscanner);
 static TypeName *pgNumberType(TypeName *type, ora_core_yyscan_t yyscanner);
+static List *pgNumberTypes(List *types, ora_core_yyscan_t yyscanner);
 static RangeVar *makeRangeVarFromAnyName(List *names, int position, ora_core_yyscan_t yyscanner);
 static RangeVar *makeRangeVarFromQualifiedName(char *name, List *namelist, int location,
 											   ora_core_yyscan_t yyscanner);
@@ -7420,7 +7422,7 @@ SeqOptList: SeqOptElem								{ $$ = list_make1($1); }
 
 SeqOptElem: AS SimpleTypename
 				{
-					$$ = makeDefElem("as", (Node *) $2, @1);
+					$$ = makeDefElem("as", (Node *) pgNumberType($2, yyscanner), @1);
 				}
 			| CACHE NumericOnly
 				{
@@ -9464,7 +9466,7 @@ def_elem:	ColLabel '=' def_arg
 		;
 
 /* Note: any simple identifier will be returned as a type name! */
-def_arg:	func_type						{ $$ = (Node *) $1; }
+def_arg:	func_type						{ $$ = (Node *) pgNumberType($1, yyscanner); }
 			| reserved_keyword				{ $$ = (Node *) makeString(pstrdup($1)); }
 			| qual_all_Op					{ $$ = (Node *) $1; }
 			| NumericOnly					{ $$ = (Node *) $1; }
@@ -9609,7 +9611,7 @@ CreateOpClassStmt:
 
 					n->opclassname = $4;
 					n->isDefault = $5;
-					n->datatype = $8;
+					n->datatype = pgNumberType($8, yyscanner);
 					n->amname = $10;
 					n->opfamilyname = $11;
 					n->items = $13;
@@ -9663,7 +9665,7 @@ opclass_item:
 					n->itemtype = OPCLASS_ITEM_FUNCTION;
 					n->name = $6;
 					n->number = $2;
-					n->class_args = $4;
+					n->class_args = pgNumberTypes($4, yyscanner);
 					$$ = (Node *) n;
 				}
 			| STORAGE Typename
@@ -9671,7 +9673,7 @@ opclass_item:
 					CreateOpClassItem *n = makeNode(CreateOpClassItem);
 
 					n->itemtype = OPCLASS_ITEM_STORAGETYPE;
-					n->storedtype = $2;
+					n->storedtype = pgNumberType($2, yyscanner);
 					$$ = (Node *) n;
 				}
 		;
@@ -12322,6 +12324,7 @@ aggr_arg:	func_arg
 								(errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
 								 errmsg("aggregates cannot have output arguments"),
 								 parser_errposition(@1)));
+					$1->argType = pgNumberType($1->argType, yyscanner);
 					$$ = $1;
 				}
 		;
@@ -12967,11 +12970,11 @@ oper_argtypes:
 							parser_errposition(@3)));
 				}
 			| '(' Typename ',' Typename ')'
-					{ $$ = list_make2($2, $4); }
+					{ $$ = pgNumberTypes(list_make2($2, $4), yyscanner); }
 			| '(' NONE ',' Typename ')'					/* left unary */
-					{ $$ = list_make2(NULL, $4); }
+					{ $$ = pgNumberTypes(list_make2(NULL, $4), yyscanner); }
 			| '(' Typename ',' NONE ')'					/* right unary */
-					{ $$ = list_make2($2, NULL); }
+					{ $$ = pgNumberTypes(list_make2($2, NULL), yyscanner); }
 		;
 
 any_operator:
@@ -13349,8 +13352,8 @@ CreateCastStmt: CREATE CAST '(' Typename AS Typename ')'
 				{
 					CreateCastStmt *n = makeNode(CreateCastStmt);
 
-					n->sourcetype = $4;
-					n->targettype = $6;
+					n->sourcetype = pgNumberType($4, yyscanner);
+					n->targettype = pgNumberType($6, yyscanner);
 					n->func = $10;
 					n->context = (CoercionContext) $11;
 					n->inout = false;
@@ -13361,8 +13364,8 @@ CreateCastStmt: CREATE CAST '(' Typename AS Typename ')'
 				{
 					CreateCastStmt *n = makeNode(CreateCastStmt);
 
-					n->sourcetype = $4;
-					n->targettype = $6;
+					n->sourcetype = pgNumberType($4, yyscanner);
+					n->targettype = pgNumberType($6, yyscanner);
 					n->func = NULL;
 					n->context = (CoercionContext) $10;
 					n->inout = false;
@@ -13373,8 +13376,8 @@ CreateCastStmt: CREATE CAST '(' Typename AS Typename ')'
 				{
 					CreateCastStmt *n = makeNode(CreateCastStmt);
 
-					n->sourcetype = $4;
-					n->targettype = $6;
+					n->sourcetype = pgNumberType($4, yyscanner);
+					n->targettype = pgNumberType($6, yyscanner);
 					n->func = NULL;
 					n->context = (CoercionContext) $10;
 					n->inout = true;
@@ -13393,7 +13396,8 @@ DropCastStmt: DROP CAST opt_if_exists '(' Typename AS Typename ')' opt_drop_beha
 					DropStmt *n = makeNode(DropStmt);
 
 					n->removeType = OBJECT_CAST;
-					n->objects = list_make1(list_make2($5, $7));
+					n->objects = list_make1(list_make2(pgNumberType($5, yyscanner),
+													  pgNumberType($7, yyscanner)));
 					n->behavior = $9;
 					n->missing_ok = $3;
 					n->concurrent = false;
@@ -13417,7 +13421,7 @@ CreateTransformStmt: CREATE opt_or_replace TRANSFORM FOR Typename LANGUAGE name 
 					CreateTransformStmt *n = makeNode(CreateTransformStmt);
 
 					n->replace = $2;
-					n->type_name = $5;
+					n->type_name = pgNumberType($5, yyscanner);
 					n->lang = $7;
 					n->fromsql = linitial($9);
 					n->tosql = lsecond($9);
@@ -13449,7 +13453,8 @@ DropTransformStmt: DROP TRANSFORM opt_if_exists FOR Typename LANGUAGE name opt_d
 					DropStmt *n = makeNode(DropStmt);
 
 					n->removeType = OBJECT_TRANSFORM;
-					n->objects = list_make1(list_make2($5, makeString($7)));
+					n->objects = list_make1(list_make2(pgNumberType($5, yyscanner),
+													  makeString($7)));
 					n->behavior = $8;
 					n->missing_ok = $3;
 					$$ = (Node *) n;
@@ -16602,7 +16607,7 @@ PrepareStmt: PREPARE name prep_type_clause AS PreparableStmt
 				}
 		;
 
-prep_type_clause: '(' type_list ')'			{ $$ = $2; }
+prep_type_clause: '(' type_list ')'			{ $$ = pgNumberTypes($2, yyscanner); }
 				| /* EMPTY */				{ $$ = NIL; }
 		;
 
@@ -19197,7 +19202,7 @@ TableFuncElement:	ColId Typename opt_collate_clause
 					ColumnDef *n = makeNode(ColumnDef);
 
 					n->colname = $1;
-					n->typeName = $2;
+					n->typeName = pgNumberType($2, yyscanner);
 					n->inhcount = 0;
 					n->is_local = true;
 					n->is_not_null = false;
@@ -19904,17 +19909,17 @@ numeric_opt_type_modifiers: opt_type_modifiers				{ $$ = $1; }
  */
 Numeric:	INT_P
 				{
-					$$ = SystemTypeName("int4");
+					$$ = makeOraIntegerType("int4", yyscanner);
 					$$->location = @1;
 				}
 			| INTEGER
 				{
-					$$ = SystemTypeName("int4");
+					$$ = makeOraIntegerType("int4", yyscanner);
 					$$->location = @1;
 				}
 			| SMALLINT
 				{
-					$$ = SystemTypeName("int2");
+					$$ = makeOraIntegerType("int2", yyscanner);
 					$$->location = @1;
 				}
 			| BIGINT
@@ -27145,16 +27150,7 @@ doNegateFloat(Float *v)
 static TypeName *
 makeOraFloatType(int precision, int location, ora_core_yyscan_t yyscanner)
 {
-	ora_base_yy_extra_type *yyextra = pg_yyget_extra(yyscanner);
 	TypeName   *type;
-
-	/* check the range of PostgreSQL's types only if it is them, see below */
-	yyextra->pg_number_location = location;
-	if (precision > 53 && location >= 0)
-		yyextra->pg_number_name = NULL;
-	else
-		yyextra->pg_number_name = (precision <= 24 || precision == ORA_REAL_PRECISION) ?
-			"float4" : "float8";
 
 	if (precision < 1 || precision > NUMBER_FLOAT_MAX_PRECISION)
 		ereport(ERROR,
@@ -27165,8 +27161,15 @@ makeOraFloatType(int precision, int location, ora_core_yyscan_t yyscanner)
 	type = OracleSystemTypeName("number");
 	type->typmods = list_make2(makeIntConst(precision, location),
 							   makeIntConst(NUMBER_FLOAT_SCALE, location));
-	yyextra->number_type = type;
-	return yyextra->pg_number_names ? pgNumberType(type, yyscanner) : type;
+
+	/* pgNumberType() checks the range of PostgreSQL's types */
+	type->pg_type = SystemTypeName((precision <= 24 ||
+									precision == ORA_REAL_PRECISION) ?
+								   "float4" : "float8");
+	if (precision > 53 && location >= 0)
+		type->pg_type->typmods = list_make1(makeIntConst(precision, location));
+	return pg_yyget_extra(yyscanner)->pg_number_names ?
+		pgNumberType(type, yyscanner) : type;
 }
 
 /*
@@ -27201,7 +27204,6 @@ setOraSearchColumns(CTESearchClause *clause, List *items)
 static TypeName *
 makeOraNumericType(List *typmods, ora_core_yyscan_t yyscanner)
 {
-	ora_base_yy_extra_type *yyextra = pg_yyget_extra(yyscanner);
 	TypeName   *type = OracleSystemTypeName("number");
 
 	if (typmods != NIL)
@@ -27209,9 +27211,29 @@ makeOraNumericType(List *typmods, ora_core_yyscan_t yyscanner)
 	else
 		type->typmods = list_make2(makeIntConst(38, -1), makeIntConst(0, -1));
 
-	yyextra->number_type = type;
-	yyextra->pg_number_name = "numeric";
-	return yyextra->pg_number_names ? pgNumberType(type, yyscanner) : type;
+	type->pg_type = SystemTypeName("numeric");
+	type->pg_type->typmods = typmods;
+	return pg_yyget_extra(yyscanner)->pg_number_names ?
+		pgNumberType(type, yyscanner) : type;
+}
+
+/*
+ * makeOraIntegerType() -
+ * INTEGER, INT and SMALLINT, which are NUMBER(38,0) in Oracle.  The argument is
+ * the name of PostgreSQL's type.
+ */
+static TypeName *
+makeOraIntegerType(char *name, ora_core_yyscan_t yyscanner)
+{
+	TypeName   *type;
+
+	if (!pg_yyget_extra(yyscanner)->ora_integers)
+		return SystemTypeName(name);
+
+	type = OracleSystemTypeName("number");
+	type->typmods = list_make2(makeIntConst(38, -1), makeIntConst(0, -1));
+	type->pg_type = SystemTypeName(name);
+	return type;
 }
 
 /*
@@ -27220,32 +27242,34 @@ makeOraNumericType(List *typmods, ora_core_yyscan_t yyscanner)
  * that its name has in PostgreSQL.
  *
  * This is for text that was written for PostgreSQL: where the caller of the
- * parser says so, and for two kinds of syntax that Oracle doesn't have, which
- * are x::type and type 'string'.
+ * parser says so, and for syntax that Oracle doesn't have, such as x::type,
+ * type 'string' and CREATE AGGREGATE.
  */
 static TypeName *
 pgNumberType(TypeName *type, ora_core_yyscan_t yyscanner)
 {
-	ora_base_yy_extra_type *yyextra = pg_yyget_extra(yyscanner);
-	TypeName   *result;
-
-	if (type != yyextra->number_type)
+	if (type == NULL || type->pg_type == NULL)
 		return type;
 
-	if (yyextra->pg_number_name == NULL)
+	if (type->pg_type->typmods != NIL &&
+		strcmp(strVal(llast(type->pg_type->names)), "float8") == 0)
 		ereport(ERROR,
 				(errcode(ERRCODE_INVALID_PARAMETER_VALUE),
 				 errmsg("precision for type float must be less than 54 bits"),
-				 parser_errposition(yyextra->pg_number_location)));
+				 parser_errposition(exprLocation(linitial(type->pg_type->typmods)))));
 
-	result = SystemTypeName(pstrdup(yyextra->pg_number_name));
-	if (strcmp(yyextra->pg_number_name, "numeric") == 0 &&
-		exprLocation(linitial(type->typmods)) >= 0)
-		result->typmods = type->typmods;
-	result->arrayBounds = type->arrayBounds;
-	result->setof = type->setof;
-	result->location = type->location;
-	return result;
+	return OraTypeToPg(type);
+}
+
+/* The same for a list, where NULL is also possible */
+static List *
+pgNumberTypes(List *types, ora_core_yyscan_t yyscanner)
+{
+	ListCell   *lc;
+
+	foreach(lc, types)
+		lfirst(lc) = pgNumberType((TypeName *) lfirst(lc), yyscanner);
+	return types;
 }
 
 /*

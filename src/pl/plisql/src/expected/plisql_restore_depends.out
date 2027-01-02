@@ -88,7 +88,7 @@ CONTEXT:  compilation of PL/iSQL function "rd_f4" near line 1
 SELECT rd_f2() FROM dual;
  rd_f2 
 -------
-     1
+ 1
 (1 row)
 
 RESET check_function_bodies;

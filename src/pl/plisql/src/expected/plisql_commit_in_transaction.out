@@ -76,7 +76,7 @@ begin; savepoint a; savepoint b; call nested(10); call nested(20); call nested(3
 begin; insert into t values (1); call fail(10); select 1; rollback; select rows() from dual; truncate t;
 ERROR:  ORA-20001: x
 CONTEXT:  SQL statement "CALL raise_application_error(-20001, 'x')"
-PL/iSQL function fail(integer) line 1 at CALL
+PL/iSQL function fail(number) line 1 at CALL
 ERROR:  current transaction is aborted, commands ignored until end of transaction block
  rows 
 ------
@@ -86,7 +86,7 @@ ERROR:  current transaction is aborted, commands ignored until end of transactio
 begin; savepoint a; insert into t values (1); savepoint b; call fail(10); rollback to b; commit; select rows() from dual; truncate t;
 ERROR:  ORA-20001: x
 CONTEXT:  SQL statement "CALL raise_application_error(-20001, 'x')"
-PL/iSQL function fail(integer) line 1 at CALL
+PL/iSQL function fail(number) line 1 at CALL
 ERROR:  savepoint "b" does not exist
  rows 
 ------
@@ -192,7 +192,7 @@ ERROR:  cursor "k" does not exist
 begin; insert into u values (1); insert into u values (1); call c(1); select 1; rollback; select rows() from dual; truncate t;
 ERROR:  duplicate key value violates unique constraint "u_pkey"
 DETAIL:  Key (a)=(1) already exists.
-CONTEXT:  PL/iSQL function c(integer) line 1 at COMMIT
+CONTEXT:  PL/iSQL function c(number) line 1 at COMMIT
 ERROR:  current transaction is aborted, commands ignored until end of transaction block
  rows 
 ------
@@ -225,9 +225,9 @@ select rows() from dual; truncate t;
 -- 8 setting
 set ivorysql.commit_in_transaction = off; begin; call c(1); rollback; insert into t values (1)\; call c(2); reset ivorysql.commit_in_transaction; select rows() from dual;
 ERROR:  invalid transaction termination
-CONTEXT:  PL/iSQL function c(integer) line 1 at COMMIT
+CONTEXT:  PL/iSQL function c(number) line 1 at COMMIT
 ERROR:  invalid transaction termination
-CONTEXT:  PL/iSQL function c(integer) line 1 at COMMIT
+CONTEXT:  PL/iSQL function c(number) line 1 at COMMIT
  rows 
 ------
  -
@@ -236,7 +236,7 @@ CONTEXT:  PL/iSQL function c(integer) line 1 at COMMIT
 -- 9 statement_rollback
 set ivorysql.statement_rollback = on;
 begin; insert into t values (1); call c(10); insert into t values ('x'); insert into t values (2); commit; select rows() from dual; truncate t;
-ERROR:  invalid input syntax for type integer: "x"
+ERROR:  invalid input syntax for type numeric: "x"
 LINE 1: insert into t values ('x');
                               ^
    rows    
@@ -247,7 +247,7 @@ LINE 1: insert into t values ('x');
 begin; savepoint a; insert into t values (1); savepoint b; insert into t values (0); call fail(10); rollback to b; insert into t values (2); commit; select rows() from dual; truncate t;
 ERROR:  ORA-20001: x
 CONTEXT:  SQL statement "CALL raise_application_error(-20001, 'x')"
-PL/iSQL function fail(integer) line 1 at CALL
+PL/iSQL function fail(number) line 1 at CALL
 ERROR:  savepoint "b" does not exist
    rows   
 ----------
@@ -257,7 +257,7 @@ ERROR:  savepoint "b" does not exist
 begin; savepoint a; insert into t values (1); savepoint b; call nested(10); call nested(20); insert into t values (2); call fail(30); rollback to b; insert into t values (3); savepoint z; insert into t values (4); rollback to z; commit; select rows() from dual; truncate t;
 ERROR:  ORA-20001: x
 CONTEXT:  SQL statement "CALL raise_application_error(-20001, 'x')"
-PL/iSQL function fail(integer) line 1 at CALL
+PL/iSQL function fail(number) line 1 at CALL
 ERROR:  savepoint "b" does not exist
                   rows                  
 ----------------------------------------
@@ -273,7 +273,7 @@ begin; savepoint a; call sp(1); call ins(2); rollback to mine; call ins(3); comm
 begin; insert into u values (1); insert into u values (1); call c(1); insert into t values (9); commit; select rows() from dual; truncate t;
 ERROR:  duplicate key value violates unique constraint "u_pkey"
 DETAIL:  Key (a)=(1) already exists.
-CONTEXT:  PL/iSQL function c(integer) line 1 at COMMIT
+CONTEXT:  PL/iSQL function c(number) line 1 at COMMIT
  rows 
 ------
  9
@@ -463,21 +463,21 @@ CONTEXT:  PL/iSQL function inline_code_block line 1 at RAISE
 do $$ begin commit; end; $$ \bind \g
 call bad(0) \bind \g
 ERROR:  divisor is equal to zero
-CONTEXT:  PL/iSQL function bad(integer) line 1 at RAISE
+CONTEXT:  PL/iSQL function bad(number) line 1 at RAISE
 call bad(2) \bind \g
 ERROR:  divisor is equal to zero
-CONTEXT:  PL/iSQL function bad(integer) line 1 at RAISE
+CONTEXT:  PL/iSQL function bad(number) line 1 at RAISE
 SQL statement "CALL bad(n - 1)"
-PL/iSQL function bad(integer) line 1 at CALL
+PL/iSQL function bad(number) line 1 at CALL
 SQL statement "CALL bad(n - 1)"
-PL/iSQL function bad(integer) line 1 at CALL
+PL/iSQL function bad(number) line 1 at CALL
 call bad(2) \bind \g
 ERROR:  divisor is equal to zero
-CONTEXT:  PL/iSQL function bad(integer) line 1 at RAISE
+CONTEXT:  PL/iSQL function bad(number) line 1 at RAISE
 SQL statement "CALL bad(n - 1)"
-PL/iSQL function bad(integer) line 1 at CALL
+PL/iSQL function bad(number) line 1 at CALL
 SQL statement "CALL bad(n - 1)"
-PL/iSQL function bad(integer) line 1 at CALL
+PL/iSQL function bad(number) line 1 at CALL
 call c(10) \bind \g
 select fbad() from dual \bind \g
 ERROR:  divisor is equal to zero
@@ -494,7 +494,7 @@ ERROR:  division by zero
 call c(20);
 call bad(0) \bind \g
 ERROR:  divisor is equal to zero
-CONTEXT:  PL/iSQL function bad(integer) line 1 at RAISE
+CONTEXT:  PL/iSQL function bad(number) line 1 at RAISE
 call r(30) \bind \g
 commit;
 select rows() from dual; truncate t;
@@ -513,9 +513,9 @@ call c(10) \bind \sendpipeline
 commit \bind \sendpipeline
 \endpipeline
 ERROR:  divisor is equal to zero
-CONTEXT:  PL/iSQL function bad(integer) line 1 at RAISE
+CONTEXT:  PL/iSQL function bad(number) line 1 at RAISE
 SQL statement "CALL bad(n - 1)"
-PL/iSQL function bad(integer) line 1 at CALL
+PL/iSQL function bad(number) line 1 at CALL
 select rows() from dual; truncate t;
   rows   
 ---------
@@ -526,9 +526,9 @@ reset ivorysql.statement_rollback;
 -- the same with a savepoint of the client
 begin; savepoint a; call bad(1) \bind \g
 ERROR:  divisor is equal to zero
-CONTEXT:  PL/iSQL function bad(integer) line 1 at RAISE
+CONTEXT:  PL/iSQL function bad(number) line 1 at RAISE
 SQL statement "CALL bad(n - 1)"
-PL/iSQL function bad(integer) line 1 at CALL
+PL/iSQL function bad(number) line 1 at CALL
 rollback to a; call c(10) \bind \g
 commit;
 select rows() from dual; truncate t;

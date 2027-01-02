@@ -291,6 +291,9 @@ typedef struct Query
  * relation name and we look up the type of that relation.
  * Otherwise (the normal case), names is a type name possibly qualified 
  * with the schema and database name.
+ *
+ * In Oracle mode, INTEGER, FLOAT, NUMERIC and the like are names of NUMBER.
+ * Then pg_type is the type that the name has in PostgreSQL, see OraTypeToPg().
  */
 typedef struct TypeName
 {
@@ -302,6 +305,7 @@ typedef struct TypeName
 	bool		row_type;		/* %ROWTYPE specified? */
 	List	   *typmods;		/* type modifier expression(s) */
 	struct TypeName *refTypeName; /* target of Oracle REF target-type syntax */
+	struct TypeName *pg_type;	/* if different in PostgreSQL, or NULL */
 	int32		typemod;		/* prespecified type modifier */
 	List	   *arrayBounds;	/* array bounds */
 	ParseLoc	location;		/* token location, or -1 if unknown */

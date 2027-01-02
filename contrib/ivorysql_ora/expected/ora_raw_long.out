@@ -34,60 +34,60 @@ t|ff|ff
 SELECT * FROM RW_TEXT WHERE a = '\xFFFF';
  ii |   a    
 ----+--------
-  1 | \xffff
-  4 | \xffff
-  5 | \xffff
+ 1  | \xffff
+ 4  | \xffff
+ 5  | \xffff
 (3 rows)
 
 SELECT * FROM RW_TEXT WHERE a <> '\xFFFF';
  ii |    a     
 ----+----------
-  2 | \xffffff
-  3 | \xff
-  6 | \xfffe
+ 2  | \xffffff
+ 3  | \xff
+ 6  | \xfffe
 (3 rows)
 
 SELECT * FROM RW_TEXT WHERE a > '\xFFFF';
  ii |    a     
 ----+----------
-  2 | \xffffff
+ 2  | \xffffff
 (1 row)
 
 SELECT * FROM RW_TEXT WHERE a >= '\xFFFF';
  ii |    a     
 ----+----------
-  1 | \xffff
-  2 | \xffffff
-  4 | \xffff
-  5 | \xffff
+ 1  | \xffff
+ 2  | \xffffff
+ 4  | \xffff
+ 5  | \xffff
 (4 rows)
 
 SELECT * FROM RW_TEXT WHERE a < '\xFFFF';
  ii |   a    
 ----+--------
-  3 | \xff
-  6 | \xfffe
+ 3  | \xff
+ 6  | \xfffe
 (2 rows)
 
 SELECT * FROM RW_TEXT WHERE a <= '\xFFFF';
  ii |   a    
 ----+--------
-  1 | \xffff
-  3 | \xff
-  4 | \xffff
-  5 | \xffff
-  6 | \xfffe
+ 1  | \xffff
+ 3  | \xff
+ 4  | \xffff
+ 5  | \xffff
+ 6  | \xfffe
 (5 rows)
 
 SELECT *FROM RW_TEXT;
  ii |    a     
 ----+----------
-  1 | \xffff
-  2 | \xffffff
-  3 | \xff
-  4 | \xffff
-  5 | \xffff
-  6 | \xfffe
+ 1  | \xffff
+ 2  | \xffffff
+ 3  | \xff
+ 4  | \xffff
+ 5  | \xffff
+ 6  | \xfffe
 (6 rows)
 
 -- Arithmetic operator
@@ -170,7 +170,7 @@ INSERT INTO RW_TEXT SELECT generate_series(1,10000), md5( generate_series(1,1000
 SELECT * FROM RW_TEXT WHERE a='\xFF';
  ii |  a   
 ----+------
-  3 | \xff
+ 3  | \xff
 (1 row)
 
 VACUUM ANALYZE RW_TEXT;
@@ -191,9 +191,9 @@ INSERT INTO LONG_TEXT VALUES(3,repeat('ABCDEFGH',10));
 SELECT * FROM LONG_TEXT ORDER BY II DESC;
  ii |                                      iname                                       
 ----+----------------------------------------------------------------------------------
-  3 | ABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGH
-  2 | ABCDE
-  1 | ABCDEFGH
+ 3  | ABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGH
+ 2  | ABCDE
+ 1  | ABCDEFGH
 (3 rows)
 
 DROP TABLE LONG_TEXT;

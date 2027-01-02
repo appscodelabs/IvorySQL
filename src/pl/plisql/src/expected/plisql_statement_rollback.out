@@ -159,7 +159,7 @@ SELECT f_com() FROM dual;
 NOTICE:  ORA-14552: COMMIT is not allowed in a function that is called by an SQL statement: 101,102,103,104,105,110,1001,1002,1003,1004,1005,1010
  f_com 
 -------
-     0
+ 0
 (1 row)
 
 CREATE TRIGGER trg BEFORE INSERT ON tt FOR EACH ROW BEGIN COMMIT; EXCEPTION WHEN OTHERS THEN show(SQLERRM); END;

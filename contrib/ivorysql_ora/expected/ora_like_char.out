@@ -16,15 +16,15 @@ SELECT id FROM ora_like_char WHERE b LIKE '%d' ORDER BY id;
 SELECT id FROM ora_like_char WHERE b NOT LIKE '%d' ORDER BY id;
  id 
 ----
-  1
-  2
-  3
-  4
-  5
-  6
-  7
-  8
-  9
+ 1
+ 2
+ 3
+ 4
+ 5
+ 6
+ 7
+ 8
+ 9
  10
 (10 rows)
 
@@ -64,9 +64,9 @@ SELECT id, length(b) AS byte_chars, length(c) AS char_chars
 FROM ora_like_char WHERE id IN (3, 6, 7) ORDER BY id;
  id | byte_chars | char_chars 
 ----+------------+------------
-  3 |         18 |         18
-  6 |         10 |         18
-  7 |         14 |         18
+ 3  |         18 |         18
+ 6  |         10 |         18
+ 7  |         14 |         18
 (3 rows)
 
 SELECT length(b::text) AS cast_length, b::text LIKE '%d' AS explicit_cast,
@@ -154,9 +154,9 @@ SET enable_seqscan = off;
 SELECT id FROM ora_like_char WHERE b LIKE 'a%' ORDER BY id;
  id 
 ----
-  2
-  3
-  5
+ 2
+ 3
+ 5
  10
 (4 rows)
 
@@ -203,7 +203,7 @@ CREATE OR REPLACE VIEW ora_like_char_pattern_view AS  SELECT ((b)::bpchar ~~ lik
     ((b)::bpchar ~~ like_escape(('%d'::char(18))::bpchar)) AS longer_pattern,
     ((b)::bpchar !~~ like_escape(('%d'::char(18))::bpchar, '+'::text)) AS escaped_not_like
    FROM ora_like_char
-  WHERE (id = 3);
+  WHERE (id = (3)::number);
 SELECT * FROM ora_like_char_pattern_view;
  padded_pattern | longer_pattern | escaped_not_like 
 ----------------+----------------+------------------

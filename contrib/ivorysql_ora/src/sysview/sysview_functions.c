@@ -399,6 +399,13 @@ ora_dict_type_size(PG_FUNCTION_ARGS)
 				/* the scale is a signed number of 11 bits */
 				scale = (((typmod - VARHDRSZ) & 0x7ff) ^ 1024) - 1024;
 				has_scale = true;
+
+				/*
+				 * This is most likely INTEGER or another name of NUMBER(*,0),
+				 * where Oracle doesn't show a precision.
+				 */
+				if (precision == 38 && scale == 0)
+					precision = -1;
 			}
 			break;
 		case INT2OID:

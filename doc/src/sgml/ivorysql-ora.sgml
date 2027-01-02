@@ -4098,6 +4098,28 @@ UPDATE orders o SET o.buyer.home.city = 'Bonn' WHERE o.buyer.name = 'Ann';
   </para>
 
   <para>
+   An upgrade with a <application>pg_upgrade</application> whose catalog version is
+   older than 202701101 could leave references that can't be read: the error is
+   <quote>row type of datum tuple was altered after the datum's creation</quote>,
+   and the server log names the type <type>object_ref</type>.  The references are
+   still there.  To repair such a database, a superuser can dump it with the
+   setting <xref linkend="guc-composite-type-mismatch"/> and restore the dump into a
+   new database:
+<programlisting>
+PGOPTIONS='-c composite_type_mismatch=disabled' pg_dump -Fc -f app.dump app
+createdb app_new
+pg_restore --exit-on-error -d app_new app.dump
+</programlisting>
+   Only superusers can change the setting.  It switches off a check that prevents
+   reading values with a wrong definition, so only use it for this, and only if
+   the log names no other type.  In the example it is only in effect for
+   <application>pg_dump</application>.  If you set it in another way, set it to
+   <literal>error</literal> again after the dump, and never put it into
+   <filename>postgresql.conf</filename>.  Check the restored database before you
+   drop the old one.
+  </para>
+
+  <para>
    The package <literal>UTL_REF</literal> reads and changes an object, if a
    PL/iSQL routine has the reference to it but doesn't know the table:
    <literal>SELECT_OBJECT(reference, object)</literal> gets the object into a

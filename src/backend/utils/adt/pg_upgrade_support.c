@@ -11,15 +11,19 @@
 
 #include "postgres.h"
 
+#include "access/htup_details.h"
 #include "access/relation.h"
+#include "access/reloptions.h"
 #include "access/table.h"
 #include "catalog/binary_upgrade.h"
 #include "catalog/heap.h"
+#include "catalog/indexing.h"
 #include "catalog/namespace.h"
 #include "catalog/pg_subscription_rel.h"
 #include "catalog/pg_type.h"
 #include "commands/extension.h"
 #include "miscadmin.h"
+#include "parser/parse_type.h"
 #include "replication/logical.h"
 #include "replication/logicallauncher.h"
 #include "replication/origin.h"
@@ -30,6 +34,8 @@
 #include "utils/lsyscache.h"
 #include "utils/memutils.h"
 #include "utils/pg_lsn.h"
+#include "utils/rel.h"
+#include "utils/syscache.h"
 
 
 #define CHECK_IS_BINARY_UPGRADE									\
@@ -230,6 +236,100 @@ binary_upgrade_set_next_attribute_versions(PG_FUNCTION_ARGS)
 	if (binary_upgrade_next_attribute_versions != NULL)
 		pfree(binary_upgrade_next_attribute_versions);
 	binary_upgrade_next_attribute_versions = versions;
+
+	PG_RETURN_VOID();
+}
+
+/*
+ * Give the attributes of a composite type that initdb made the versions that
+ * they have in the old cluster, as stored values contain them.
+ *
+ * The second argument describes the attributes in the old cluster: the name,
+ * type, type modifier and collation of each.  The values can only be read if
+ * they are the same here.
+ */
+Datum
+binary_upgrade_set_type_attribute_versions(PG_FUNCTION_ARGS)
+{
+	Oid			typid = PG_GETARG_OID(0);
+	char	   *old_definition = text_to_cstring(PG_GETARG_TEXT_PP(1));
+	ArrayType  *array = PG_GETARG_ARRAYTYPE_P(2);
+	Oid			relid;
+	Relation	rel;
+	Relation	attrelation;
+	TupleDesc	tupdesc;
+	StringInfoData definition;
+	Datum	   *versions;
+	int			nversions;
+	XLogRecPtr	previous = InvalidXLogRecPtr;
+
+	CHECK_IS_BINARY_UPGRADE;
+
+	relid = typeidTypeRelid(typid);
+	if (!OidIsValid(relid))
+		elog(ERROR, "type %u is not a composite type", typid);
+	if (array_contains_nulls(array))
+		elog(ERROR, "null attribute version value is not allowed");
+	deconstruct_array(array, LSNOID, sizeof(XLogRecPtr), true, TYPALIGN_DOUBLE,
+					  &versions, NULL, &nversions);
+
+	rel = relation_open(relid, AccessExclusiveLock);
+	tupdesc = RelationGetDescr(rel);
+
+	initStringInfo(&definition);
+	for (int i = 0; i < tupdesc->natts; i++)
+	{
+		Form_pg_attribute att = TupleDescAttr(tupdesc, i);
+
+		appendStringInfo(&definition, "%s%s %u %d %u", i > 0 ? ", " : "",
+						 NameStr(att->attname), att->atttypid, att->atttypmod,
+						 att->attcollation);
+	}
+	if (nversions != tupdesc->natts ||
+		strcmp(definition.data, old_definition) != 0)
+		ereport(ERROR,
+				(errcode(ERRCODE_DATATYPE_MISMATCH),
+				 errmsg("type %s has another definition in the old cluster",
+						format_type_be(typid)),
+				 errdetail("Old definition: %s.  New definition: %s.",
+						   old_definition, definition.data)));
+
+	attrelation = table_open(AttributeRelationId, RowExclusiveLock);
+	for (int i = 0; i < nversions; i++)
+	{
+		XLogRecPtr	version = DatumGetLSN(versions[i]);
+		Datum		values[Natts_pg_attribute] = {0};
+		bool		nulls[Natts_pg_attribute] = {0};
+		bool		replaces[Natts_pg_attribute] = {0};
+		HeapTuple	tuple;
+		HeapTuple	newtuple;
+
+		if (version < previous)
+			elog(ERROR, "attribute versions of type %u are non-monotonic", typid);
+		previous = version;
+
+		tuple = SearchSysCache2(ATTNUM, ObjectIdGetDatum(relid),
+								Int16GetDatum(i + 1));
+		if (!HeapTupleIsValid(tuple))
+			elog(ERROR, "cache lookup failed for attribute %d of relation %u",
+				 i + 1, relid);
+
+		/* no version if the old cluster has none; there are no other options */
+		replaces[Anum_pg_attribute_attoptions - 1] = true;
+		if (XLogRecPtrIsInvalid(version))
+			nulls[Anum_pg_attribute_attoptions - 1] = true;
+		else
+			values[Anum_pg_attribute_attoptions - 1] =
+				attoptions_set_version((Datum) 0, true, version);
+
+		newtuple = heap_modify_tuple(tuple, RelationGetDescr(attrelation),
+									 values, nulls, replaces);
+		ReleaseSysCache(tuple);
+		CatalogTupleUpdate(attrelation, &newtuple->t_self, newtuple);
+		heap_freetuple(newtuple);
+	}
+	table_close(attrelation, NoLock);
+	relation_close(rel, NoLock);
 
 	PG_RETURN_VOID();
 }

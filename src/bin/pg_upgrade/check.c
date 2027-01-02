@@ -333,6 +333,9 @@ static DataTypesUsageChecks data_types_usage_checks[] =
 	 * that of the type of its elements.  Types that initdb makes in Oracle mode
 	 * got these OIDs from the counter once, so the new cluster can have given
 	 * them to something else.  The fixed ones are in GetInitdbTypeOid().
+	 *
+	 * The values of object_ref can only be read if it has the same attributes
+	 * in the new cluster, see dumpOracleTypeVersions() in pg_dump.
 	 */
 	{
 		.status = gettext_noop("Checking for the old format of REF and arrays in user tables"),
@@ -342,7 +345,10 @@ static DataTypesUsageChecks data_types_usage_checks[] =
 		"JOIN pg_catalog.pg_namespace n ON t.typnamespace = n.oid "
 		"LEFT JOIN pg_catalog.pg_type e ON e.typarray = t.oid "
 		" WHERE n.nspname = 'sys' AND "
-		"  ((t.typname = 'object_ref' AND t.oid <> 500999900) OR "
+		"  ((t.typname = 'object_ref' AND (t.oid <> 500999900 OR "
+		"    (SELECT pg_catalog.string_agg(a.attname || ' ' || a.atttypid, ', ' ORDER BY a.attnum) "
+		"       FROM pg_catalog.pg_attribute a WHERE a.attrelid = t.typrelid AND a.attnum > 0)"
+		"    <> 'table_id 2205, rowno 20')) OR "
 		"   (e.oid >= 12000 AND e.typtype <> 'c' AND "
 		"    (e.typname, e.oid::pg_catalog.int8) NOT IN "
 		"     (('xmltype', 500999902), ('ora_name_list_t', 500999904))))",

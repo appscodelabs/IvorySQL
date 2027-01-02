@@ -45,6 +45,7 @@
 #include <ctype.h>
 #include <limits.h>
 
+#include "access/ora_commit_wait.h"
 #include "access/tableam.h"
 #include "catalog/index.h"
 #include "catalog/namespace.h"
@@ -638,6 +639,8 @@ static char *expression_name(Node *expr, int start, int end, ora_core_yyscan_t y
 %type <ival>	 OptTemp
 %type <ival>	 OptNoLog
 %type <oncommit> OnCommitOption
+%type <list>	commit_write_words
+%type <str>		commit_write_word
 %type <list>	ora_index_name opt_ora_index_name ora_view_options ora_mv_attrs opt_ora_store_in
 %type <list>	ora_mv_attr_list
 %type <defelt>	ora_mv_attr ora_mv_attr_start ora_table_attr_start
@@ -15464,6 +15467,20 @@ TransactionStmt:
 					n->location = -1;
 					$$ = (Node *) n;
 				}
+			| COMMIT opt_transaction WRITE commit_write_words
+				{
+					TransactionStmt *n = makeNode(TransactionStmt);
+
+					n->kind = TRANS_STMT_COMMIT;
+					if (!OraCommitWords(lcons("write", $4), &n->options))
+						ereport(ERROR,
+								(errcode(ERRCODE_SYNTAX_ERROR),
+								 errmsg("syntax error"),
+								 parser_errposition(@4)));
+					n->chain = false;
+					n->location = -1;
+					$$ = (Node *) n;
+				}
 			| ROLLBACK opt_transaction opt_transaction_chain
 				{
 					TransactionStmt *n = makeNode(TransactionStmt);
@@ -15607,6 +15624,19 @@ transaction_mode_list_or_empty:
 			transaction_mode_list
 			| /* EMPTY */
 					{ $$ = NIL; }
+		;
+
+/* Like COMMIT in PL/iSQL, see OraCommitWords() */
+commit_write_words:
+			commit_write_words commit_write_word	{ $$ = lappend($1, $2); }
+			| /* EMPTY */							{ $$ = NIL; }
+		;
+
+commit_write_word:
+			WAIT			{ $$ = "wait"; }
+			| NOWAIT		{ $$ = "nowait"; }
+			| IMMEDIATE		{ $$ = "immediate"; }
+			| IDENT			{ $$ = $1; }
 		;
 
 opt_transaction_chain:

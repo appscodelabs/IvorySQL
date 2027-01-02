@@ -557,6 +557,36 @@ OraDatabaseLocale(void)
 }
 
 /*
+ * COMMIT_WAIT = WAIT or FORCE_WAIT, or COMMIT_WRITE, its predecessor, with WAIT in
+ * a list: PL/iSQL waits for each commit.  NOWAIT is for all commits, and would risk
+ * that commits are lost that the client knows of.  So it only has the effect of
+ * the default, and the result is false.
+ */
+static bool
+set_commit_wait(VariableSetStmt *stmt)
+{
+	bool		wait = false;
+
+	foreach_ptr(Node, arg, stmt->args)
+	{
+		const char *value = IsA(arg, A_Const) &&
+			IsA(&((A_Const *) arg)->val, String) ?
+			strVal(&((A_Const *) arg)->val) : "";
+		const char *comma = strrchr(value, ',');
+
+		if (comma != NULL)
+			value = comma + 1;
+		while (*value == ' ')
+			value++;
+		if (pg_strcasecmp(value, "wait") == 0 ||
+			pg_strcasecmp(value, "force_wait") == 0)
+			wait = true;
+	}
+	set_option("ivorysql.commit_wait", wait ? "each" : "call");
+	return wait;
+}
+
+/*
  * ALTER SESSION SET name = value [name = value ...]
  *
  * settings is a list of VariableSetStmt nodes.
@@ -625,6 +655,10 @@ ExecAlterSession(List *settings)
 			set_isolation_level(single_value(stmt));
 		else if (pg_strcasecmp(stmt->name, "constraints") == 0)
 			set_constraints(stmt->kind == VAR_SET_DEFAULT ? "default" : single_value(stmt));
+		else if ((pg_strcasecmp(stmt->name, "commit_wait") == 0 ||
+				  pg_strcasecmp(stmt->name, "commit_write") == 0) &&
+				 set_commit_wait(stmt))
+			continue;
 		else if (check_fixed_setting(stmt))
 			continue;
 		else if (is_without_effect(stmt))

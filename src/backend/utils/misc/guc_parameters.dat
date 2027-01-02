@@ -1489,6 +1489,15 @@
   boot_val => 'true',
 },
 
+{ name => 'ivorysql.commit_wait', type => 'enum', context => 'PGC_USERSET', group => 'COMPAT_ORACLE_OPTIONS',
+  short_desc => 'Sets when a COMMIT in PL/iSQL waits for the disk.',
+  long_desc => 'With "call", the session waits once, before it answers the client. This only applies to Oracle mode.',
+  flags => 'GUC_NOT_IN_SAMPLE',
+  variable => 'ora_commit_wait',
+  boot_val => 'ORA_COMMIT_WAIT_CALL',
+  options => 'ora_commit_wait_options',
+},
+
 { name => 'ivorysql.compatible_mode', type => 'enum', context => 'PGC_USERSET', group => 'CLIENT_CONN_STATEMENT',
   short_desc => 'Set default sql parser compatibility mode',
   flags => 'GUC_REPORT | GUC_NOT_IN_SAMPLE | GUC_DISALLOW_IN_FILE | GUC_DISALLOW_IN_DB_ROLE_SETTING',

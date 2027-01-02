@@ -35,6 +35,7 @@
 #include "executor/spi.h"
 
 #include "access/htup_details.h"
+#include "access/ora_commit_wait.h"
 #include "catalog/pg_type.h"
 #include "fmgr.h"
 #include "funcapi.h"
@@ -553,6 +554,7 @@ ora_utl_file_fflush(PG_FUNCTION_ARGS)
 	FILE *fd;
 
 	CHECK_FILE_HANDLE();
+	(void) WaitForDeferredCommit();
 	fd = get_file_handle_from_slot(PG_GETARG_UINT32(0), NULL, NULL);
 	do_flush(fd);
 
@@ -798,6 +800,7 @@ ora_utl_file_new_line(PG_FUNCTION_ARGS)
 	int		lines;
 
 	CHECK_FILE_HANDLE();
+	(void) WaitForDeferredCommit();
 	fd = get_file_handle_from_slot(PG_GETARG_UINT32(0), NULL, NULL);
 	lines = PG_GETARG_IF_EXISTS(1, INT32, 1);
 
@@ -843,6 +846,7 @@ ora_utl_file_putf(PG_FUNCTION_ARGS)
 	size_t	cur_len = 0;
 
 	CHECK_FILE_HANDLE();
+	(void) WaitForDeferredCommit();
 	fd = get_file_handle_from_slot(PG_GETARG_UINT32(0), &max_linesize, &encoding);
 
 	NOT_NULL_ARG(1);
@@ -939,6 +943,7 @@ Datum ora_utl_file_put_raw(PG_FUNCTION_ARGS)
 	bool    autoflush;
 
 	CHECK_FILE_HANDLE();
+	(void) WaitForDeferredCommit();
 	fd = get_file_handle_from_slot(PG_GETARG_UINT32(0), NULL, NULL);
 
 	NOT_NULL_ARG(1);
@@ -1101,6 +1106,8 @@ get_safe_path(text *location_or_dirname, text *filename)
 {
 	char	   *fullname;
 	char	   *location;
+
+	(void) WaitForDeferredCommit();
 
 	NON_EMPTY_TEXT(location_or_dirname);
 	NON_EMPTY_TEXT(filename);
@@ -1284,6 +1291,7 @@ do_put(PG_FUNCTION_ARGS)
 	if (PG_ARGISNULL(0))
 		INVALID_FILEHANDLE_EXCEPTION();
 
+	(void) WaitForDeferredCommit();
 	fd = get_file_handle_from_slot(PG_GETARG_UINT32(0), &max_linesize, &encoding);
 
 	NOT_NULL_ARG(1);

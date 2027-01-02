@@ -2406,6 +2406,89 @@ ROLLBACK;                     -- only 3 is undone
   </para>
  </sect2>
 
+ <sect2 id="ivorysql-ora-commit-wait">
+  <title>When <command>COMMIT</command> Waits for the Disk</title>
+
+  <indexterm>
+   <primary><varname>ivorysql.commit_wait</varname> configuration parameter</primary>
+  </indexterm>
+
+  <para>
+   A client that gets the answer to a <command>COMMIT</command> can rely on it: the
+   transaction is on the disk, and on synchronous standbys if there are any.  While
+   a routine in <application>PL/iSQL</application> runs, the client knows nothing of
+   its commits.  So as in <productname>Oracle</productname>, they don't wait one by
+   one.  The session waits once for all of them, before it sends the result of the
+   call, rows or an error to the client.  This makes routines that commit often
+   much faster.
+  </para>
+
+  <para>
+   The session also waits before it does something that can be seen outside of the
+   server: before commands for other servers with <xref linkend="dblink"/> and the
+   remote transactions of <xref linkend="postgres-fdw"/>, before
+   <literal>UTL_FILE</literal>, <command>COPY TO</command> and
+   <function>lo_export</function> write to a file, before <command>COPY</command>
+   runs a program, and when it commits a transaction with
+   <command>NOTIFY</command>.  Notices, such as those of
+   <command>RAISE NOTICE</command>, and the server log are written without a wait,
+   and can't be taken for a confirmation.  If a session is terminated, its commits
+   are on the disk, but it doesn't wait for standbys any more.  The server doesn't know what functions in languages like
+   <application>PL/Python</application> or <application>C</application> send to
+   others.  Routines that call them after a <command>COMMIT</command> should use
+   <command>COMMIT WRITE WAIT</command>.
+  </para>
+
+  <para>
+   If the server crashes during the call, its last commits can be lost, but never an
+   earlier one without all later ones.  The risk is that of the last moments before
+   the crash: the WAL writer writes such commits at the latest after three times
+   <xref linkend="guc-wal-writer-delay"/>, which is 0.6 seconds by default.  Other
+   sessions can see the rows before.  If they commit something themselves, their
+   wait includes the commits that they have seen.
+  </para>
+
+  <para>
+   This is also true for routines with <literal>PRAGMA
+   AUTONOMOUS_TRANSACTION</literal>: a log entry that such a routine has written and
+   committed can be lost if the server crashes during the same call.  If the entry
+   must be there in any case, as in an audit log, use <command>COMMIT WRITE
+   WAIT</command> in the routine that writes it.
+  </para>
+
+  <para>
+   <function>pg_xact_status</function>
+   says <literal>committed</literal> as soon as others can see the rows, and
+   logical decoding gets a transaction only when it is on the disk.
+  </para>
+
+  <para>
+   With <varname>ivorysql.commit_wait</varname> = <literal>each</literal>, every
+   <command>COMMIT</command> in PL/iSQL waits, as in
+   <productname>PostgreSQL</productname>.  The default is <literal>call</literal>.
+   Any user can set the parameter.  It only has an effect in Oracle mode.
+   <literal>ALTER SESSION SET COMMIT_WAIT = 'WAIT'</literal> does the same as
+   <literal>each</literal>.  If <xref linkend="guc-synchronous-commit"/> is
+   <literal>off</literal>, nothing waits, not even at the end of the call.
+  </para>
+
+  <para>
+   One <command>COMMIT</command> can also say itself what it does, in PL/iSQL and as
+   a statement of the client:
+<synopsis>
+COMMIT [ WORK ] WRITE [ WAIT | NOWAIT ] [ IMMEDIATE | BATCH ]
+</synopsis>
+   <literal>WAIT</literal> waits at once, even if
+   <varname>synchronous_commit</varname> is <literal>off</literal>.  It is the
+   default if <literal>WRITE</literal> is there.  With <literal>NOWAIT</literal>,
+   nothing waits for this transaction, as if <varname>synchronous_commit</varname>
+   were <literal>off</literal>: a crash can undo it although the client was told
+   that it is committed.  Transactions that drop tables or send notifications wait
+   nevertheless.  <literal>IMMEDIATE</literal> and <literal>BATCH</literal> have no
+   effect.
+  </para>
+ </sect2>
+
  <sect2 id="ivorysql-ora-ddl-commit">
   <title>DDL Statements and Transactions</title>
 

@@ -18,6 +18,7 @@
 
 #include "access/autonomous.h"
 #include "access/htup_details.h"
+#include "access/ora_commit_wait.h"
 #include "access/xact.h"
 #include "catalog/pg_user_mapping.h"
 #include "commands/defrem.h"
@@ -894,6 +895,12 @@ do_sql_command(PGconn *conn, const char *sql)
 static void
 do_sql_command_begin(PGconn *conn, const char *sql)
 {
+	/*
+	 * These begin and commit the remote transaction.  The other server must not
+	 * have what depends on commits that a crash could undo.
+	 */
+	(void) WaitForDeferredCommit();
+
 	if (!PQsendQuery(conn, sql))
 		pgfdw_report_error(NULL, conn, sql);
 }

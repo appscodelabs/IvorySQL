@@ -18,6 +18,7 @@ OBJS = \
 	commit_ts.o \
 	generic_xlog.o \
 	multixact.o \
+	ora_commit_wait.o \
 	parallel.o \
 	rmgr.o \
 	slru.o \

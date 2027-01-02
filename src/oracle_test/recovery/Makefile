@@ -11,7 +11,8 @@
 #
 #-------------------------------------------------------------------------
 
-EXTRA_INSTALL=contrib/pg_prewarm \
+EXTRA_INSTALL=contrib/dblink \
+	contrib/pg_prewarm \
 	contrib/pg_stat_statements \
 	contrib/pg_visibility \
 	contrib/postgres_fdw \

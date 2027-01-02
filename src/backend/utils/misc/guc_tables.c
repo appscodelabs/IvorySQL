@@ -32,6 +32,7 @@
 
 #include "access/commit_ts.h"
 #include "access/gin.h"
+#include "access/ora_commit_wait.h"
 #include "access/printtup.h"
 #include "access/htup_details.h"
 #include "access/slru.h"
@@ -384,6 +385,12 @@ static const struct config_enum_entry synchronous_commit_options[] = {
 	{"no", SYNCHRONOUS_COMMIT_OFF, true},
 	{"1", SYNCHRONOUS_COMMIT_ON, true},
 	{"0", SYNCHRONOUS_COMMIT_OFF, true},
+	{NULL, 0, false}
+};
+
+static const struct config_enum_entry ora_commit_wait_options[] = {
+	{"call", ORA_COMMIT_WAIT_CALL, false},
+	{"each", ORA_COMMIT_WAIT_EACH, false},
 	{NULL, 0, false}
 };
 

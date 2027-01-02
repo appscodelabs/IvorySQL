@@ -43,6 +43,7 @@
 #include <unistd.h>
 
 #include "access/autonomous.h"
+#include "access/ora_commit_wait.h"
 #include "access/xact.h"
 #include "catalog/pg_largeobject.h"
 #include "libpq/be-fsstubs.h"
@@ -509,6 +510,7 @@ be_lo_export(PG_FUNCTION_ARGS)
 	 * 022. This code used to drop it all the way to 0, but creating
 	 * world-writable export files doesn't seem wise.
 	 */
+	(void) WaitForDeferredCommit();
 	text_to_cstring_buffer(filename, fnamebuf, sizeof(fnamebuf));
 	oumask = umask(S_IWGRP | S_IWOTH);
 	PG_TRY();

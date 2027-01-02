@@ -6,6 +6,7 @@ backend_sources += files(
   'commit_ts.c',
   'generic_xlog.c',
   'multixact.c',
+  'ora_commit_wait.c',
   'parallel.c',
   'rmgr.c',
   'slru.c',

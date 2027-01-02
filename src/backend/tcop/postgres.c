@@ -32,6 +32,7 @@
 #include <valgrind/valgrind.h>
 #endif
 
+#include "access/ora_commit_wait.h"
 #include "access/parallel.h"
 #include "access/printtup.h"
 #include "access/xact.h"
@@ -3119,6 +3120,13 @@ finish_xact_command(void)
 		CommitTransactionCommand();
 		FinishStatement();
 
+		/*
+		 * Commits of PL/iSQL would wait at the latest when we answer the client.
+		 * But that is too late for pg_stat_activity and the duration in the log,
+		 * where it belongs to the command.
+		 */
+		(void) WaitForDeferredCommit();
+
 #ifdef MEMORY_CONTEXT_CHECKING
 		/* Check all memory contexts that weren't freed during commit */
 		/* (those that were, were checked before being deleted) */
@@ -4905,6 +4913,13 @@ PostgresMain(const char *dbname, const char *username)
 
 	/* We can now handle ereport(ERROR) */
 	PG_exception_stack = &local_sigjmp_buf;
+
+	/*
+	 * If commits of PL/iSQL haven't waited for the disk yet, the client hasn't
+	 * got the error, see pqcomm.c.  It may not send a Sync before that.
+	 */
+	if (DeferredCommitPending && whereToSendOutput == DestRemote)
+		pq_flush();
 
 	if (!ignore_till_sync)
 		send_ready_for_query = true;	/* initially, or after error */

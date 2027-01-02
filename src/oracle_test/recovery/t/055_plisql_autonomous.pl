@@ -258,6 +258,8 @@ foreach my $where (1, 2)
 		my $s = session();
 		$pid = $s->query_safe('SELECT pg_backend_pid()');
 		$s->query_safe("SET $how = '300ms'") if $how eq 'transaction_timeout';
+		# otherwise a crash during the call can undo its last commits
+		$s->query_safe('SET ivorysql.commit_wait = each') if $how eq 'kill9';
 		$s->query_until(qr/start/,
 			"BEGIN; INSERT INTO t VALUES ($id + 100); SAVEPOINT s; \\echo start\nCALL auto($id, $where);\n"
 		);

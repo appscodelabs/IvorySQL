@@ -72,6 +72,7 @@
 #include <mstcpip.h>
 #endif
 
+#include "access/ora_commit_wait.h"
 #include "common/ip.h"
 #include "libpq/libpq.h"
 #include "miscadmin.h"
@@ -79,6 +80,7 @@
 #include "postmaster/postmaster.h"
 #include "storage/ipc.h"
 #include "storage/latch.h"
+#include "tcop/tcopprot.h"
 #include "utils/guc_hooks.h"
 #include "utils/memutils.h"
 
@@ -133,6 +135,9 @@ static int	PqRecvLength;		/* End of data available in PqRecvBuffer */
  * Message status
  */
 static bool PqCommBusy;			/* busy sending data to the client */
+
+/* The buffer has something that must not be sent before commits have waited */
+static bool PqSendAfterCommit;
 static bool PqCommReadingMsg;	/* in the middle of reading a message */
 
 
@@ -147,6 +152,8 @@ static int	socket_putmessage(char msgtype, const char *s, size_t len);
 static void socket_putmessage_noblock(char msgtype, const char *s, size_t len);
 static inline int internal_putbytes(const void *b, size_t len);
 static inline int internal_flush(void);
+static bool commits_have_waited(void);
+static void prepare_to_wait(size_t len);
 static pg_noinline int internal_flush_buffer(const char *buf, size_t *start,
 											 size_t *end);
 
@@ -1318,6 +1325,43 @@ internal_putbytes(const void *b, size_t len)
 	return 0;
 }
 
+/*
+ * In Oracle mode, commits of PL/iSQL wait for the disk only when the session sends
+ * something to the client, see ora_commit_wait.c.  Do that now if the buffer has
+ * more than notices.  If it isn't possible here, return false.  Then the buffer
+ * is sent later, at the latest when the session waits for the next command.
+ */
+static bool
+commits_have_waited(void)
+{
+	if (!PqSendAfterCommit)
+		return true;
+	if (!WaitForDeferredCommit())
+		return false;
+	PqSendAfterCommit = false;
+
+	/*
+	 * If we were told to exit while waiting for a standby, there is no
+	 * confirmation, as with any other commit.
+	 */
+	if (whereToSendOutput == DestNone)
+		PqSendStart = PqSendPointer = 0;
+	return true;
+}
+
+/*
+ * The same if the buffer may have to be sent because a message of this size
+ * doesn't fit.  If it can't be sent, make it larger.
+ */
+static void
+prepare_to_wait(size_t len)
+{
+	if (PqSendPointer + len <= PqSendBufferSize || commits_have_waited())
+		return;
+	PqSendBuffer = repalloc(PqSendBuffer, PqSendPointer + len);
+	PqSendBufferSize = PqSendPointer + len;
+}
+
 /* --------------------------------
  *		socket_flush		- flush pending output
  *
@@ -1330,7 +1374,7 @@ socket_flush(void)
 	int			res;
 
 	/* No-op if reentrant call */
-	if (PqCommBusy)
+	if (PqCommBusy || !commits_have_waited())
 		return 0;
 	PqCommBusy = true;
 	socket_set_nonblocking(false);
@@ -1442,7 +1486,7 @@ socket_flush_if_writable(void)
 		return 0;
 
 	/* No-op if reentrant call */
-	if (PqCommBusy)
+	if (PqCommBusy || !commits_have_waited())
 		return 0;
 
 	/* Temporarily put the socket into non-blocking mode */
@@ -1497,6 +1541,13 @@ socket_putmessage(char msgtype, const char *s, size_t len)
 
 	if (PqCommBusy)
 		return 0;
+
+	/* All but notices can tell the client that something is committed */
+	if (DeferredCommitPending && msgtype != PqMsg_NoticeResponse)
+		PqSendAfterCommit = true;
+	if (PqSendAfterCommit)
+		prepare_to_wait(1 + 4 + len);
+
 	PqCommBusy = true;
 	if (internal_putbytes(&msgtype, 1))
 		goto fail;

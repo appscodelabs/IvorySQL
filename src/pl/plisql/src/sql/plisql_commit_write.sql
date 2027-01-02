@@ -1,0 +1,71 @@
+--
+-- COMMIT WRITE, and ivorysql.commit_wait.  Whether commits wait is tested in
+-- src/oracle_test/recovery/t/065_commit_wait.pl.
+--
+CREATE TABLE cw (a NUMBER);
+-- as a statement of the client
+BEGIN;
+INSERT INTO cw VALUES (1);
+COMMIT WRITE;
+BEGIN;
+INSERT INTO cw VALUES (2);
+COMMIT WORK WRITE BATCH NOWAIT;
+BEGIN;
+INSERT INTO cw VALUES (3);
+COMMIT WRITE WAIT IMMEDIATE;
+COMMIT WRITE WAIT NOWAIT;
+COMMIT WRITE NOWAIT NOWAIT;
+COMMIT WRITE later;
+-- in PL/iSQL; none of these words is reserved
+DECLARE
+  work NUMBER := 10; write NUMBER := 11; wait NUMBER := 12; nowait NUMBER; batch NUMBER;
+BEGIN
+  INSERT INTO cw VALUES (work); COMMIT WORK;
+  INSERT INTO cw VALUES (write); COMMIT WRITE;
+  INSERT INTO cw VALUES (wait); COMMIT WORK WRITE WAIT IMMEDIATE;
+  INSERT INTO cw VALUES (13); COMMIT WRITE batch nowait;
+  INSERT INTO cw VALUES (14); COMMIT write Immediate;
+  INSERT INTO cw VALUES (15); ROLLBACK;
+END;
+/
+CREATE PROCEDURE cw_p IS PRAGMA AUTONOMOUS_TRANSACTION;
+BEGIN INSERT INTO cw VALUES (20); COMMIT WRITE IMMEDIATE NOWAIT; END;
+/
+BEGIN INSERT INTO cw VALUES (21); cw_p(); ROLLBACK; END;
+/
+SELECT a FROM cw ORDER BY a;
+BEGIN COMMIT WAIT; END;
+/
+BEGIN COMMIT WRITE WRITE; END;
+/
+BEGIN COMMIT WRITE WAIT NOWAIT; END;
+/
+BEGIN COMMIT "work"; END;
+/
+-- the settings
+SHOW ivorysql.commit_wait;
+ALTER SESSION SET COMMIT_WAIT = 'FORCE_WAIT';
+SHOW ivorysql.commit_wait;
+ALTER SESSION SET COMMIT_WAIT = NOWAIT;
+SHOW ivorysql.commit_wait;
+ALTER SESSION SET COMMIT_WRITE = 'IMMEDIATE,WAIT';
+SHOW ivorysql.commit_wait;
+ALTER SESSION SET COMMIT_WRITE = 'BATCH,NOWAIT' COMMIT_LOGGING = 'BATCH';
+SHOW ivorysql.commit_wait;
+SET ivorysql.commit_wait = never;
+RESET ivorysql.commit_wait;
+-- an error in the commit: the next one waits again
+ALTER TABLE cw ADD CONSTRAINT cw_u UNIQUE (a) DEFERRABLE INITIALLY DEFERRED;
+BEGIN;
+INSERT INTO cw VALUES (1);
+COMMIT WRITE NOWAIT;
+BEGIN INSERT INTO cw VALUES (1); COMMIT WRITE NOWAIT; EXCEPTION WHEN OTHERS THEN RAISE NOTICE '%', SQLCODE; END;
+/
+INSERT INTO cw VALUES (30);
+SELECT COUNT(*) FROM cw;
+-- PostgreSQL doesn't have the clause
+SET ivorysql.compatible_mode = pg;
+COMMIT WRITE WAIT;
+RESET ivorysql.compatible_mode;
+DROP PROCEDURE cw_p;
+DROP TABLE cw;

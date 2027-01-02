@@ -35,6 +35,7 @@
 #include <limits.h>
 
 #include "access/htup_details.h"
+#include "access/ora_commit_wait.h"
 #include "access/relation.h"
 #include "access/reloptions.h"
 #include "access/table.h"
@@ -310,6 +311,8 @@ dblink_get_named_conn(const char *conname)
 {
 	remoteConn *rconn = getConnectionByName(conname);
 
+	(void) WaitForDeferredCommit();
+
 	if (rconn)
 	{
 		dblink_check_conn_not_in_use(rconn, conname);
@@ -323,6 +326,9 @@ dblink_get_named_conn(const char *conname)
 static void
 dblink_init(void)
 {
+	/* The other server must not know of commits that a crash could undo */
+	(void) WaitForDeferredCommit();
+
 	if (!pconn)
 	{
 		if (dblink_we_get_result == 0)

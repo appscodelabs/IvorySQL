@@ -18,6 +18,7 @@
 #include "postgres.h"
 
 #include "access/autonomous.h"
+#include "access/ora_commit_wait.h"
 #include "access/reloptions.h"
 #include "access/twophase.h"
 #include "access/xact.h"
@@ -692,6 +693,9 @@ standard_ProcessUtility(PlannedStmt *pstmt,
 							if (qc)
 								SetQueryCompletion(qc, CMDTAG_ROLLBACK, 0);
 						}
+						else
+							NextCommitWait = CommitWaitOfOptions(stmt->options,
+																 COMMIT_WAITS);
 						break;
 
 					case TRANS_STMT_PREPARE:

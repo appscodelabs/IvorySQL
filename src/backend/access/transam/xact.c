@@ -23,6 +23,7 @@
 #include "access/autonomous.h"
 #include "access/commit_ts.h"
 #include "access/multixact.h"
+#include "access/ora_commit_wait.h"
 #include "access/parallel.h"
 #include "access/subtrans.h"
 #include "access/transam.h"
@@ -1454,6 +1455,9 @@ RecordTransactionCommit(void)
 	SharedInvalidationMessage *invalMessages = NULL;
 	bool		RelcacheInitFileInval = false;
 	bool		wrote_xlog;
+	CommitWaitMode commit_wait = NextCommitWait;
+
+	NextCommitWait = COMMIT_WAITS;
 
 	/*
 	 * Log pending invalidations for logical decoding of in-progress
@@ -1636,9 +1640,18 @@ RecordTransactionCommit(void)
 	 * the COMMIT record is flushed to disk.  We do allow asynchronous commit
 	 * if all to-be-deleted tables are temporary though, since they are lost
 	 * anyway if we crash.)
+	 *
+	 * In Oracle mode, a COMMIT can also ask for one or the other, and those of
+	 * PL/iSQL normally wait later, see ora_commit_wait.c.  Other clients get
+	 * the notifications of a transaction right after it, so it waits now.
 	 */
+	if ((commit_wait == COMMIT_WAITS_LATER || commit_wait == COMMIT_WAITS_NEVER) &&
+		(forceSyncCommit || nrels > 0 || HasPendingNotifies()))
+		commit_wait = COMMIT_WAITS;
 	if ((wrote_xlog && markXidCommitted &&
-		 synchronous_commit > SYNCHRONOUS_COMMIT_OFF) ||
+		 (commit_wait == COMMIT_WAITS ?
+		  synchronous_commit > SYNCHRONOUS_COMMIT_OFF :
+		  commit_wait == COMMIT_WAITS_ALWAYS)) ||
 		forceSyncCommit || nrels > 0)
 	{
 		XLogFlush(XactLastRecEnd);
@@ -1701,8 +1714,14 @@ RecordTransactionCommit(void)
 	 * Note that at this stage we have marked clog, but still show as running
 	 * in the procarray and continue to hold locks.
 	 */
-	if (wrote_xlog && markXidCommitted)
+	if (wrote_xlog && markXidCommitted &&
+		(commit_wait == COMMIT_WAITS || commit_wait == COMMIT_WAITS_ALWAYS))
+	{
 		SyncRepWaitForLSN(XactLastRecEnd, true);
+		CommitHasWaited();
+	}
+	else if (wrote_xlog && markXidCommitted && commit_wait == COMMIT_WAITS_LATER)
+		DeferCommitWait(XactLastRecEnd);
 
 	/* remember end of last commit record */
 	XactLastCommitEnd = XactLastRecEnd;
@@ -3069,6 +3088,8 @@ AbortTransaction(void)
 
 	/* Prevent cancel/die interrupt while cleaning up */
 	HOLD_INTERRUPTS();
+
+	NextCommitWait = COMMIT_WAITS;
 
 	/* Disable transaction timeout */
 	if (TransactionTimeout > 0 && !InAutonomousTransaction())

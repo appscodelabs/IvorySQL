@@ -25,6 +25,7 @@
 #include <sys/stat.h>
 
 #include "access/heapam.h"
+#include "access/ora_commit_wait.h"
 #include "access/tableam.h"
 #include "access/tupconvert.h"
 #include "access/xact.h"
@@ -2006,6 +2007,9 @@ BeginCopyFrom(ParseState *pstate,
 		if (cstate->is_program)
 		{
 			progress_vals[1] = PROGRESS_COPY_TYPE_PROGRAM;
+
+			/* It can tell others about commits of PL/iSQL */
+			(void) WaitForDeferredCommit();
 			cstate->copy_file = OpenPipeStream(cstate->filename, PG_BINARY_R);
 			if (cstate->copy_file == NULL)
 				ereport(ERROR,

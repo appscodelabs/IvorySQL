@@ -75,6 +75,7 @@ tests += {
       't/062_plisql_savepoint.pl',
       't/063_statement_rollback.pl',
       't/064_ddl_commit.pl',
+      't/065_commit_wait.pl',
     ],
   },
 }

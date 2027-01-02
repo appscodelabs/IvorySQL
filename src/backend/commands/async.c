@@ -163,6 +163,7 @@
 #include <signal.h>
 
 #include "access/autonomous.h"
+#include "access/ora_commit_wait.h"
 #include "access/parallel.h"
 #include "access/slru.h"
 #include "access/transam.h"
@@ -1154,6 +1155,15 @@ AtPrepare_Notify(void)
 }
 
 /*
+ * Does the transaction send notifications when it commits?
+ */
+bool
+HasPendingNotifies(void)
+{
+	return pendingNotifies != NULL;
+}
+
+/*
  * PreCommit_Notify
  *
  *		This is called at transaction commit, before actually committing to
@@ -1178,6 +1188,10 @@ PreCommit_Notify(void)
 
 	if (Trace_notify)
 		elog(DEBUG1, "PreCommit_Notify");
+
+	/* Other clients must not hear of commits that a crash could undo */
+	if (pendingNotifies)
+		(void) WaitForDeferredCommit();
 
 	/* Preflight for any pending listen/unlisten actions */
 	initGlobalChannelTable();

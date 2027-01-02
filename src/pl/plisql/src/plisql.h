@@ -1097,6 +1097,7 @@ typedef struct PLiSQL_stmt_commit
 	int			lineno;
 	unsigned int stmtid;
 	bool		chain;
+	List	   *write_options;	/* DefElems of the WRITE clause */
 }			PLiSQL_stmt_commit;
 
 /*

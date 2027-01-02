@@ -70,6 +70,7 @@
 #include <dbghelp.h>
 #endif
 
+#include "access/ora_commit_wait.h"
 #include "access/xact.h"
 #include "common/ip.h"
 #include "libpq/libpq.h"
@@ -4050,6 +4051,10 @@ static void
 send_message_to_frontend(ErrorData *edata)
 {
 	StringInfoData msgbuf;
+
+	/* The client may take this for the end of a call that has committed */
+	if (edata->elevel == FATAL)
+		FlushDeferredCommit();
 
 	/*
 	 * We no longer support pre-3.0 FE/BE protocol, except here.  If a client

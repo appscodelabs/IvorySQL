@@ -16,6 +16,7 @@
  */
 
 #include "postgres.h"
+#include "access/ora_commit_wait.h"
 
 #include "catalog/namespace.h"
 #include "catalog/pg_proc.h"
@@ -291,7 +292,8 @@ static	PLiSQL_stmt		*make_coll_method_stmt(PLiSQL_path *path,
 %type <stmt>	for_control
 
 %type <str>		any_identifier opt_block_label opt_loop_label opt_label
-%type <str>		option_value
+%type <str>		option_value commit_word
+%type <list>	commit_words
 
 %type <list>	proc_sect stmt_elsifs stmt_else
 %type <loop_body>	loop_body
@@ -3751,18 +3753,44 @@ stmt_null		: K_NULL ';'
 					}
 				;
 
-stmt_commit		: K_COMMIT opt_work opt_transaction_chain ';'
+stmt_commit		: K_COMMIT commit_words opt_transaction_chain ';'
 					{
 						PLiSQL_stmt_commit *new;
 
-						new = palloc_object(PLiSQL_stmt_commit);
+						new = palloc0_object(PLiSQL_stmt_commit);
 						new->cmd_type = PLISQL_STMT_COMMIT;
 						new->lineno = plisql_location_to_lineno(@1, yyscanner);
 						new->stmtid = ++plisql_curr_compile->nstatements;
 						new->chain = $3;
+						if (!OraCommitWords($2, &new->write_options))
+							yyerror(&yylloc, NULL, yyscanner, "syntax error");
 
 						$$ = (PLiSQL_stmt *)new;
 					}
+				;
+
+/* [WORK] [WRITE [WAIT | NOWAIT] [IMMEDIATE | BATCH]] */
+commit_words	: /* EMPTY */
+					{ $$ = NIL; }
+				| commit_words commit_word
+					{ $$ = lappend($1, $2); }
+				;
+
+commit_word		: T_WORD
+					{
+						if ($1.quoted)
+							yyerror(&yylloc, NULL, yyscanner, "syntax error");
+						$$ = $1.ident;
+					}
+				| T_DATUM
+					{
+						/* there is a variable with this name */
+						if ($1.quoted || $1.ident == NULL)
+							yyerror(&yylloc, NULL, yyscanner, "syntax error");
+						$$ = $1.ident;
+					}
+				| K_IMMEDIATE
+					{ $$ = "immediate"; }
 				;
 
 stmt_rollback	: K_ROLLBACK opt_work opt_transaction_chain ';'

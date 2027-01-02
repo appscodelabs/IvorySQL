@@ -22,6 +22,7 @@
 #include "access/genam.h"
 #include "access/heapam.h"
 #include "access/htup_details.h"
+#include "access/ora_commit_wait.h"
 #include "access/session.h"
 #include "access/tableam.h"
 #include "access/xact.h"
@@ -35,6 +36,7 @@
 #include "catalog/pg_db_role_setting.h"
 #include "catalog/pg_tablespace.h"
 #include "libpq/auth.h"
+#include "libpq/libpq.h"
 #include "libpq/libpq-be.h"
 #include "mb/pg_wchar.h"
 #include "miscadmin.h"
@@ -1379,6 +1381,14 @@ ShutdownPostgres(int code, Datum arg)
 {
 	/* Make sure we've killed any active transaction */
 	AbortOutOfAnyTransaction();
+
+	/* Commits of PL/iSQL, and what the client hasn't got because of them */
+	if (DeferredCommitPending)
+	{
+		FlushDeferredCommit();
+		if (whereToSendOutput == DestRemote)
+			pq_flush_if_writable();
+	}
 
 	/*
 	 * User locks are not released by transaction end, so be sure to release

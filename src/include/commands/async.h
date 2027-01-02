@@ -30,6 +30,7 @@ extern void Async_Unlisten(const char *channel);
 extern void Async_UnlistenAll(void);
 
 /* perform (or cancel) outbound notify processing at transaction commit */
+extern bool HasPendingNotifies(void);
 extern void PreCommit_Notify(void);
 extern void AtCommit_Notify(void);
 extern void AtAbort_Notify(void);

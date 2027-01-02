@@ -721,6 +721,17 @@ CREATE VIEW rd_view2 AS SELECT id, rowid AS rid, v FROM rd_view;
 CREATE VIEW rd_view3 AS SELECT x.id, x.rowid AS rid FROM (SELECT id FROM (SELECT * FROM rd_part) y) x;
 CREATE VIEW rd_view4 AS SELECT d.id FROM rd_def d, rd_view2 WHERE rd_view2.rowid = d.rowid AND rd_view2.rid = d.rowid;
 
+-- EXTRACT from intervals
+CREATE TABLE interval_fields (id int, a timestamp, b timestamp, y interval year to month,
+  h number GENERATED ALWAYS AS (EXTRACT(HOUR FROM a - b)) STORED,
+  s number GENERATED ALWAYS AS (EXTRACT(SECOND FROM a)) STORED,
+  CHECK (EXTRACT(MONTH FROM y) < 11));
+INSERT INTO interval_fields (id, a, b, y) VALUES
+  (1, TIMESTAMP '2026-03-01 06:30:00.5', TIMESTAMP '2026-02-27 07:00:00', INTERVAL '2-3' YEAR TO MONTH);
+CREATE INDEX interval_fields_day ON interval_fields (EXTRACT(DAY FROM a - b), EXTRACT(SECOND FROM a));
+CREATE VIEW interval_fields_v AS SELECT id, EXTRACT(DAY FROM a - b) AS d, EXTRACT(SECOND FROM a) AS s,
+  EXTRACT(YEAR FROM y) AS y FROM interval_fields;
+
 -- Interval partitioning
 CREATE TABLE iv_num (a number(6), b int) PARTITION BY RANGE (a) INTERVAL (10)
   (PARTITION p0 VALUES LESS THAN (0), PARTITION p1 VALUES LESS THAN (10));

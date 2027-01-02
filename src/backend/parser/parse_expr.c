@@ -78,6 +78,7 @@ static Node *transformAExprBetween(ParseState *pstate, A_Expr *a);
 static Node *transformMergeSupportFunc(ParseState *pstate, MergeSupportFunc *f);
 static Node *transformBoolExpr(ParseState *pstate, BoolExpr *a);
 static Node *transformOraAggregateName(ParseState *pstate, FuncCall **fn);
+static bool prepareOracleExtract(ParseState *pstate, FuncCall *fn, List *targs);
 static Node *transformFuncCall(ParseState *pstate, FuncCall *fn);
 static Node *transformObjectValue(ParseState *pstate, FuncCall *fn);
 static Oid	ora_concat_lob_type(Oid type1, Oid type2);
@@ -2299,6 +2300,70 @@ transformOraExtract(ParseState *pstate, FuncCall *fn, List *targs)
 	return fn;
 }
 
+/*
+ * EXTRACT(field FROM value) in Oracle mode
+ *
+ * Oracle's interval types are stored like an interval of PostgreSQL, and in the
+ * way that Oracle splits them into fields: with less than 24 hours, and all
+ * fields have the same sign.  So let PostgreSQL's function do it.  But that
+ * returns 0 for the fields that the type doesn't have, where Oracle raises an
+ * error.
+ *
+ * Returns whether the result has to be a NUMBER, which doesn't show the zeros at
+ * the end of the seconds.  The other fields of dates and timestamps stay numeric.
+ * They have no such zeros, and the partition keys and indexes that were made of
+ * them before would be of less use for a NUMBER.
+ */
+static bool
+prepareOracleExtract(ParseState *pstate, FuncCall *fn, List *targs)
+{
+	static const char *const ds_fields[] = {"day", "hour", "minute", "second"};
+	static const char *const ym_fields[] = {"year", "month"};
+	const char *const *fields;
+	int			nfields;
+	Node	   *field;
+	Node	   *arg;
+	Oid			argtype;
+	char	   *name;
+
+	if (fn->funcformat != COERCE_SQL_SYNTAX || list_length(targs) != 2 ||
+		strcmp(strVal(llast(fn->funcname)), "extract") != 0)
+		return false;
+
+	field = linitial(targs);
+	arg = lsecond(targs);
+	argtype = getBaseType(exprType(arg));
+	name = strVal(&castNode(A_Const, linitial(fn->args))->val);
+	if (argtype == DSINTERVALOID)
+	{
+		fields = ds_fields;
+		nfields = lengthof(ds_fields);
+	}
+	else if (argtype == YMINTERVALOID)
+	{
+		fields = ym_fields;
+		nfields = lengthof(ym_fields);
+	}
+	else
+		return pg_strcasecmp(name, "second") == 0;
+
+	for (int i = 0; i < nfields; i++)
+	{
+		if (pg_strcasecmp(name, fields[i]) == 0)
+		{
+			lsecond(targs) = makeRelabelType((Expr *) arg, INTERVALOID, -1,
+											 InvalidOid, COERCE_IMPLICIT_CAST);
+			return true;
+		}
+	}
+
+	ereport(ERROR,
+			(ora_errcode(30076),
+			 errmsg("cannot extract field \"%s\" from a value of type %s",
+					name, format_type_be(argtype)),
+			 parser_errposition(pstate, exprLocation(field))));
+}
+
 static Node *
 transformFuncCall(ParseState *pstate, FuncCall *fn)
 {
@@ -2306,6 +2371,7 @@ transformFuncCall(ParseState *pstate, FuncCall *fn)
 	Oid			oracle_concat_type = InvalidOid;
 	Oid			oracle_char_type = InvalidOid;
 	Oid			oracle_raw_type = InvalidOid;
+	bool		oracle_extract = false;
 	Node	   *result;
 	Node	   *last_srf = pstate->p_last_srf;
 	List	   *targs;
@@ -2484,7 +2550,10 @@ transformFuncCall(ParseState *pstate, FuncCall *fn)
 	}
 
 	if (compatible_db == ORA_PARSER)
+	{
+		oracle_extract = prepareOracleExtract(pstate, fn, targs);
 		fn = transformOraExtract(pstate, fn, targs);
+	}
 
 	/* ParseFuncOrColumn coerces the arguments in place, so look at this now */
 	if (compatible_db == ORA_PARSER && list_length(targs) == 1)
@@ -2513,6 +2582,11 @@ transformFuncCall(ParseState *pstate, FuncCall *fn)
 							   fn,
 							   false,
 							   fn->location);
+
+	/* as implicit cast, so that the expression looks the same if it is deparsed */
+	if (oracle_extract)
+		result = (Node *) makeRelabelType((Expr *) result, NUMBEROID, -1,
+										  InvalidOid, COERCE_IMPLICIT_CAST);
 
 	/*
 	 * In Oracle, UPPER, LOWER and INITCAP of a CHAR value return CHAR, so the

@@ -253,6 +253,11 @@ SELECT x.id FROM rd_view3 x, rd_part p WHERE p.rowid = x.rid AND p.rowid = x.row
 SELECT id FROM rd_view4 ORDER BY id;
 SELECT pg_get_viewdef('rd_view2'::regclass), pg_get_viewdef('rd_view3'::regclass), pg_get_viewdef('rd_view4'::regclass);
 
+-- EXTRACT from intervals
+SELECT * FROM interval_fields;
+SELECT * FROM interval_fields_v;
+SELECT pg_get_indexdef('interval_fields_day'::regclass);
+
 -- Interval partitioning, which goes on where it was
 SELECT p.relname, p.reloptions, c.relname, c.reloptions, pg_get_expr(c.relpartbound, c.oid)
   FROM pg_class p JOIN pg_inherits i ON i.inhparent = p.oid JOIN pg_class c ON c.oid = i.inhrelid

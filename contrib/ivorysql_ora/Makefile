@@ -124,6 +124,7 @@ ORA_REGRESS = \
 	ora_datetime \
 	ora_exact_text \
 	ora_interval \
+	ora_interval_extract \
 	ora_number \
 	ora_number_output \
 	ora_operand_types \

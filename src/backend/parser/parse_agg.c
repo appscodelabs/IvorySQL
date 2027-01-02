@@ -27,6 +27,7 @@
 #include "parser/parse_clause.h"
 #include "parser/parse_coerce.h"
 #include "parser/parse_expr.h"
+#include "parser/parse_ora_nested_agg.h"
 #include "parser/parse_relation.h"
 #include "parser/parsetree.h"
 #include "rewrite/rewriteManip.h"
@@ -67,7 +68,8 @@ static int	check_agg_arguments(ParseState *pstate,
 								List *directargs,
 								List *args,
 								Expr *filter,
-								int agglocation);
+								int agglocation,
+								bool is_agg);
 static bool check_agg_arguments_walker(Node *node,
 									   check_agg_arguments_context *context);
 static Node *substitute_grouped_columns(Node *node, ParseState *pstate, Query *qry,
@@ -450,7 +452,8 @@ check_agglevels_and_constraints(ParseState *pstate, Node *expr)
 									   directargs,
 									   args,
 									   filter,
-									   location);
+									   location,
+									   isAgg);
 
 	*p_levelsup = min_varlevel;
 
@@ -763,7 +766,8 @@ check_agg_arguments(ParseState *pstate,
 					List *directargs,
 					List *args,
 					Expr *filter,
-					int agglocation)
+					int agglocation,
+					bool is_agg)
 {
 	int			agglevel;
 	check_agg_arguments_context context;
@@ -800,6 +804,10 @@ check_agg_arguments(ParseState *pstate,
 	if (agglevel == context.min_agglevel)
 	{
 		int			aggloc;
+
+		/* Oracle calculates the outer one for all the groups */
+		if (is_agg && OraAllowNestedAggregate(pstate, agglevel, args, filter))
+			return agglevel;
 
 		aggloc = locate_agg_of_level((Node *) args, agglevel);
 		if (aggloc < 0)
@@ -1362,6 +1370,14 @@ parseCheckAggregates(ParseState *pstate, Query *qry)
 	bool		hasJoinRTEs;
 	bool		hasSelfRefRTEs;
 	Node	   *clause;
+
+	/* See OraSplitNestedAggregates(), which not every statement calls */
+	if (pstate->p_nested_aggregate != NULL)
+		ereport(ERROR,
+				(errcode(ERRCODE_GROUPING_ERROR),
+				 errmsg("aggregate function calls cannot be nested"),
+				 parser_errposition(pstate,
+									exprLocation(pstate->p_nested_aggregate))));
 
 	/* This should only be called if we found aggregates or grouping */
 	Assert(pstate->p_hasAggs || qry->groupClause || qry->havingQual || qry->groupingSets);

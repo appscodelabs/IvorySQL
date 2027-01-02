@@ -255,6 +255,7 @@ struct ParseState
 
 	/* Flags telling about things found in the query: */
 	bool		p_hasAggs;
+	Node	   *p_nested_aggregate; /* one within another (Oracle mode) */
 	bool		p_hasWindowFuncs;
 	bool		p_hasTargetSRFs;
 	bool		p_nls_default;	/* see TypeCast.nls_default */

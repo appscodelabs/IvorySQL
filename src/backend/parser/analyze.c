@@ -49,6 +49,7 @@
 #include "parser/parse_expr.h"
 #include "parser/parse_func.h"
 #include "parser/parse_merge.h"
+#include "parser/parse_ora_nested_agg.h"
 #include "parser/parse_ora_pivot.h"
 #include "parser/parse_ora_view.h"
 #include "parser/parse_oper.h"
@@ -2329,6 +2330,10 @@ transformSelectStmt(ParseState *pstate, SelectStmt *stmt,
 	}
 
 	assign_query_collations(pstate, qry);
+
+	/* MAX(SUM(x)) is calculated from the groups, which become a subquery */
+	if (pstate->p_nested_aggregate != NULL)
+		OraSplitNestedAggregates(pstate, qry);
 
 	/* this must be done after collations, for reliable comparison of exprs */
 	if (pstate->p_hasAggs || qry->groupClause || qry->groupingSets || qry->havingQual)

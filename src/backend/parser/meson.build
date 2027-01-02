@@ -16,6 +16,7 @@ backend_sources += files(
   'parse_node.c',
   'parse_oper.c',
   'parse_ora_args.c',
+  'parse_ora_nested_agg.c',
   'parse_ora_columns.c',
   'parse_ora_condcomp.c',
   'parse_ora_pivot.c',

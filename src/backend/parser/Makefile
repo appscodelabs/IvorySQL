@@ -28,6 +28,7 @@ OBJS = \
 	parse_node.o \
 	parse_oper.o \
 	parse_ora_args.o \
+	parse_ora_nested_agg.o \
 	parse_ora_columns.o \
 	parse_ora_condcomp.o \
 	parse_ora_pivot.o \

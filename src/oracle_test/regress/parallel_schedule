@@ -434,3 +434,8 @@ test: ora_argument_defaults
 # Errors with the names of columns and tables
 # ----------
 test: ora_error_names
+
+# ----------
+# Aggregate functions of aggregate functions
+# ----------
+test: ora_nested_aggregate

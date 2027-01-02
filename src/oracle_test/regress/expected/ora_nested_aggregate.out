@@ -1,0 +1,344 @@
+--
+-- Aggregate functions of aggregate functions
+--
+CREATE TABLE na_emp (dept VARCHAR2(10), job VARCHAR2(10), pay NUMBER, mgr NUMBER, id NUMBER);
+INSERT INTO na_emp VALUES ('a', 'x', 10, NULL, 1);
+INSERT INTO na_emp VALUES ('a', 'y', 20, 1, 2);
+INSERT INTO na_emp VALUES ('b', 'x', 50, 1, 3);
+INSERT INTO na_emp VALUES ('c', 'x', 5, 3, 4);
+SELECT MAX(SUM(pay)) FROM na_emp GROUP BY dept;
+ max 
+-----
+ 50
+(1 row)
+
+-- the other functions see the groups, too
+SELECT MAX(SUM(pay)), COUNT(*), MIN(COUNT(*)), MAX(dept), 1 AS one, AVG(SUM(pay)) * 3 AS a FROM na_emp GROUP BY dept;
+ max | count | min | max | one |                     a                     
+-----+-------+-----+-----+-----+-------------------------------------------
+ 50  |     3 |   1 | c   |   1 | 84.99999999999999999999999999999999999999
+(1 row)
+
+SELECT COUNT(COUNT(*)), COUNT(DISTINCT COUNT(*)) FROM na_emp GROUP BY dept;
+ count | count 
+-------+-------
+     3 |     2
+(1 row)
+
+SELECT MAX(SUM(pay) + LENGTH(dept)), MAX(CASE WHEN dept = 'a' THEN SUM(pay) END), MAX(SUM(pay)) + MIN(SUM(pay)) * 2 AS x
+  FROM na_emp GROUP BY dept;
+ max | max | x  
+-----+-----+----
+ 51  | 30  | 60
+(1 row)
+
+SELECT NVL(MAX(SUM(pay)), 0) AS m, CASE WHEN MAX(SUM(pay)) > 1 THEN 'yes' END AS c FROM na_emp GROUP BY dept, job;
+ m  |  c  
+----+-----
+ 50 | yes
+(1 row)
+
+SELECT MAX(UPPER(job || '-') || COUNT(*)) FROM na_emp GROUP BY UPPER(job || '-');
+ max 
+-----
+ Y-1
+(1 row)
+
+SELECT LISTAGG(dept || SUM(pay), ',') WITHIN GROUP (ORDER BY SUM(pay) DESC) AS l FROM na_emp GROUP BY dept;
+     l      
+------------
+ b50,a30,c5
+(1 row)
+
+SELECT SUM(MAX(pay)) KEEP (DENSE_RANK FIRST ORDER BY COUNT(*)) AS k FROM na_emp GROUP BY dept;
+ k  
+----
+ 55
+(1 row)
+
+SELECT MEDIAN(SUM(pay)), ROUND(STDDEV(SUM(pay)), 3) AS s FROM na_emp GROUP BY dept;
+ median |   s    
+--------+--------
+ 30     | 22.546
+(1 row)
+
+-- clauses
+SELECT MAX(SUM(pay)) FROM na_emp WHERE job = 'x' GROUP BY dept HAVING SUM(pay) < 50;
+ max 
+-----
+ 10
+(1 row)
+
+SELECT MAX(SUM(pay)) FROM na_emp GROUP BY dept HAVING dept > 'b';
+ max 
+-----
+ 5
+(1 row)
+
+SELECT MAX(SUM(pay)) FROM na_emp WHERE 1 = 0 GROUP BY dept;
+ max 
+-----
+ 
+(1 row)
+
+SELECT COUNT(SUM(pay)) FROM na_emp WHERE 1 = 0 GROUP BY dept;
+ count 
+-------
+     0
+(1 row)
+
+SELECT MAX(SUM(pay)) AS m FROM na_emp GROUP BY dept ORDER BY MAX(SUM(pay));
+ m  
+----
+ 50
+(1 row)
+
+SELECT MAX(SUM(pay)) AS m FROM na_emp GROUP BY dept ORDER BY m, dept DESC;
+ m  
+----
+ 50
+(1 row)
+
+SELECT COUNT(*) FROM na_emp GROUP BY dept ORDER BY MAX(SUM(pay));
+ count 
+-------
+     3
+(1 row)
+
+SELECT DISTINCT MAX(SUM(pay)) AS m, MIN(COUNT(*)) AS n FROM na_emp GROUP BY dept ORDER BY 2, 1;
+ m  | n 
+----+---
+ 50 | 1
+(1 row)
+
+SELECT MAX(SUM(pay)) FROM na_emp GROUP BY dept FETCH FIRST 1 ROW ONLY;
+ max 
+-----
+ 50
+(1 row)
+
+SELECT MAX(SUM(pay)) FROM na_emp GROUP BY dept OFFSET 1 ROW;
+ max 
+-----
+(0 rows)
+
+SELECT MAX(SUM(pay)), SUM(SUM(pay)) FROM na_emp GROUP BY ROLLUP(dept);
+ max | sum 
+-----+-----
+ 85  | 170
+(1 row)
+
+SELECT SUM(GROUPING(dept)) AS g, MAX(SUM(pay)) AS m FROM na_emp GROUP BY CUBE(dept, job);
+ g | m  
+---+----
+ 3 | 85
+(1 row)
+
+SELECT MAX(SUM(pay)) FROM na_emp GROUP BY ();
+ max 
+-----
+ 85
+(1 row)
+
+SELECT MAX(SUM(e.pay * m.pay)) FROM na_emp e JOIN na_emp m ON e.mgr = m.id GROUP BY m.id;
+ max 
+-----
+ 700
+(1 row)
+
+SELECT MAX(COUNT(*)) FROM na_emp START WITH mgr IS NULL CONNECT BY PRIOR id = mgr GROUP BY LEVEL;
+ max 
+-----
+   2
+(1 row)
+
+SELECT MAX(SUM(pay)) FROM na_emp WHERE ROWNUM <= 2 GROUP BY dept;
+ max 
+-----
+ 30
+(1 row)
+
+-- a window function over the groups is something else
+SELECT dept, MAX(SUM(pay)) OVER () AS m FROM na_emp GROUP BY dept ORDER BY dept;
+ dept | m  
+------+----
+ a    | 50
+ b    | 50
+ c    | 50
+(3 rows)
+
+SELECT MAX(SUM(pay)) AS m, SUM(MAX(SUM(pay))) OVER () AS w FROM na_emp GROUP BY dept;
+ m  | w  
+----+----
+ 50 | 50
+(1 row)
+
+-- subqueries, WITH and outer references
+SELECT d.dept, (SELECT MAX(SUM(pay) + LENGTH(d.dept)) FROM na_emp e WHERE e.dept >= d.dept GROUP BY e.dept) AS m
+  FROM (SELECT DISTINCT dept FROM na_emp) d ORDER BY 1;
+ dept | m  
+------+----
+ a    | 51
+ b    | 51
+ c    | 6
+(3 rows)
+
+WITH w AS (SELECT * FROM na_emp WHERE pay > 5), v AS (SELECT 100 AS n FROM dual)
+  SELECT MAX(SUM(pay) + (SELECT n FROM v)) AS a, (SELECT COUNT(*) FROM w) AS b FROM w
+  WHERE EXISTS (SELECT 1 FROM v, w x WHERE x.id = w.id) GROUP BY dept HAVING SUM(pay) < (SELECT n FROM v);
+  a  | b 
+-----+---
+ 150 | 3
+(1 row)
+
+SELECT MAX((SELECT MAX(SUM(x.pay)) FROM na_emp x GROUP BY x.dept)) AS m FROM na_emp;
+ m  
+----
+ 50
+(1 row)
+
+SELECT MAX((SELECT SUM(e.pay) + n FROM (SELECT 1 AS n FROM dual))) AS m FROM na_emp e GROUP BY dept;
+ m  
+----
+ 51
+(1 row)
+
+SELECT (SELECT MAX(SUM(e.pay) + n) FROM (SELECT 1 AS n FROM dual) x) AS m FROM na_emp e GROUP BY dept;
+ m  
+----
+ 31
+ 51
+ 6
+(3 rows)
+
+SELECT (SELECT MAX(SUM(e.pay)) FROM dual) AS m, (SELECT COUNT(e.dept) + n FROM (SELECT 1 AS n FROM dual)) AS c FROM na_emp e GROUP BY dept;
+ m  | c 
+----+---
+ 50 | 4
+(1 row)
+
+SELECT dept FROM na_emp GROUP BY dept HAVING SUM(pay) = (SELECT MAX(SUM(pay)) FROM na_emp GROUP BY dept);
+ dept 
+------
+ b
+(1 row)
+
+SELECT MAX(SUM(pay)) AS m FROM na_emp GROUP BY dept UNION ALL SELECT MIN(COUNT(*)) FROM na_emp GROUP BY job ORDER BY 1;
+ m  
+----
+ 1
+ 50
+(2 rows)
+
+CREATE TABLE na_t AS SELECT MAX(SUM(pay)) AS m, COUNT(*) AS n, MAX(LENGTH(dept)) AS l FROM na_emp GROUP BY dept ORDER BY 1;
+SELECT t.*, pg_typeof(n) AS tn, pg_typeof(l) AS tl FROM na_t t;
+ m  | n | l |       tn        |   tl    
+----+---+---+-----------------+---------
+ 50 | 3 | 1 | pg_catalog.int8 | integer
+(1 row)
+
+DROP TABLE na_t;
+EXPLAIN (COSTS OFF, VERBOSE) SELECT MAX(SUM(pay)), COUNT(*) FROM na_emp WHERE job = 'x' GROUP BY dept;
+                        QUERY PLAN                        
+----------------------------------------------------------
+ Aggregate
+   Output: max((sum(na_emp.pay))), count(*)
+   ->  GroupAggregate
+         Output: na_emp.dept, sum(na_emp.pay)
+         Group Key: na_emp.dept
+         ->  Sort
+               Output: na_emp.dept, na_emp.pay
+               Sort Key: na_emp.dept
+               ->  Seq Scan on public.na_emp
+                     Output: na_emp.dept, na_emp.pay
+                     Filter: (na_emp.job = 'x'::varchar2)
+(11 rows)
+
+-- a view shows the query that it stands for
+CREATE VIEW na_v AS SELECT MAX(SUM(pay)) AS m, COUNT(*) AS n FROM na_emp GROUP BY dept;
+SELECT pg_get_viewdef('na_v'::regclass);
+             pg_get_viewdef              
+-----------------------------------------
+  SELECT max(sum) AS m,                 +
+     count(*) AS n                      +
+    FROM ( SELECT na_emp.dept,          +
+             sum(na_emp.pay) AS sum     +
+            FROM na_emp                 +
+           GROUP BY na_emp.dept) groups;
+(1 row)
+
+SELECT * FROM na_v;
+ m  | n 
+----+---
+ 50 | 3
+(1 row)
+
+DROP VIEW na_v;
+DECLARE
+  m NUMBER;
+  low NUMBER := 10;
+BEGIN
+  SELECT MAX(SUM(pay)) INTO m FROM na_emp WHERE pay > low GROUP BY dept;
+  RAISE NOTICE '%', m;
+  EXECUTE IMMEDIATE 'SELECT MAX(SUM(pay) + :1) FROM na_emp GROUP BY dept HAVING COUNT(*) >= :2' INTO m USING low, 2;
+  RAISE NOTICE '%', m;
+  FOR r IN (SELECT MIN(SUM(pay) + low) AS x FROM na_emp GROUP BY dept) LOOP RAISE NOTICE '%', r.x; END LOOP;
+END;
+/
+NOTICE:  50
+NOTICE:  40
+NOTICE:  15
+-- errors
+SELECT MAX(SUM(pay)) FROM na_emp;
+ERROR:  ORA-00978: nested group function without GROUP BY
+LINE 1: SELECT MAX(SUM(pay)) FROM na_emp;
+                   ^
+SELECT dept, MAX(SUM(pay)) FROM na_emp GROUP BY dept;
+ERROR:  ORA-00937: not a single-group group function
+LINE 1: SELECT dept, MAX(SUM(pay)) FROM na_emp GROUP BY dept;
+               ^
+DETAIL:  With nested aggregate functions, the result has only one row for all the groups.
+SELECT MAX(SUM(pay)), SUM(pay) FROM na_emp GROUP BY dept;
+ERROR:  column "na_emp.pay" must appear in the GROUP BY clause or be used in an aggregate function
+LINE 1: SELECT MAX(SUM(pay)), SUM(pay) FROM na_emp GROUP BY dept;
+                                  ^
+SELECT MAX(SUM(pay) + id) FROM na_emp GROUP BY dept;
+ERROR:  column "na_emp.id" must appear in the GROUP BY clause or be used in an aggregate function
+LINE 1: SELECT MAX(SUM(pay) + id) FROM na_emp GROUP BY dept;
+                              ^
+SELECT MAX(SUM(pay)) FROM na_emp GROUP BY dept ORDER BY id;
+ERROR:  column "na_emp.id" must appear in the GROUP BY clause or be used in an aggregate function
+LINE 1: SELECT MAX(SUM(pay)) FROM na_emp GROUP BY dept ORDER BY id;
+                                                                ^
+SELECT ROWNUM, MAX(SUM(pay)) FROM na_emp GROUP BY dept;
+ERROR:  ORA-00937: not a single-group group function
+DETAIL:  With nested aggregate functions, the result has only one row for all the groups.
+SELECT GROUPING(dept), MAX(SUM(pay)) FROM na_emp GROUP BY dept;
+ERROR:  ORA-00937: not a single-group group function
+LINE 1: SELECT GROUPING(dept), MAX(SUM(pay)) FROM na_emp GROUP BY de...
+               ^
+DETAIL:  With nested aggregate functions, the result has only one row for all the groups.
+SELECT MAX(SUM(AVG(pay))) FROM na_emp GROUP BY dept;
+ERROR:  ORA-00935: group function is nested too deeply
+LINE 1: SELECT MAX(SUM(AVG(pay))) FROM na_emp GROUP BY dept;
+                       ^
+SELECT COUNT(*) FROM na_emp GROUP BY dept HAVING MAX(SUM(pay)) > 1;
+ERROR:  ORA-00935: group function is nested too deeply
+LINE 1: ...ECT COUNT(*) FROM na_emp GROUP BY dept HAVING MAX(SUM(pay)) ...
+                                                             ^
+SELECT COUNT(*) FROM na_emp WHERE MAX(SUM(pay)) > 1 GROUP BY dept;
+ERROR:  aggregate functions are not allowed in WHERE
+LINE 1: SELECT COUNT(*) FROM na_emp WHERE MAX(SUM(pay)) > 1 GROUP BY...
+                                              ^
+SELECT COUNT(*) FROM na_emp GROUP BY MAX(SUM(pay));
+ERROR:  aggregate functions are not allowed in GROUP BY
+LINE 1: SELECT COUNT(*) FROM na_emp GROUP BY MAX(SUM(pay));
+                                                 ^
+-- PostgreSQL mode
+SET ivorysql.compatible_mode = pg;
+SELECT max(sum(pay)) FROM na_emp GROUP BY dept;
+ERROR:  aggregate function calls cannot be nested
+LINE 1: SELECT max(sum(pay)) FROM na_emp GROUP BY dept;
+                   ^
+SET ivorysql.compatible_mode = oracle;
+DROP TABLE na_emp;

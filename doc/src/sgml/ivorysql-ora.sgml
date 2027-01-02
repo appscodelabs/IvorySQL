@@ -5549,6 +5549,30 @@ SELECT name, LISTAGG(name, ',') WITHIN GROUP (ORDER BY name) OVER (PARTITION BY 
   </itemizedlist>
  </sect2>
 
+ <sect2 id="ivorysql-ora-nested-aggregates">
+  <title>Aggregate Functions of Aggregate Functions</title>
+
+  <para>
+   As in <productname>Oracle</productname>, an aggregate function can have
+   another one in its arguments if the query has a <literal>GROUP BY</literal>:
+<programlisting>
+SELECT MAX(SUM(sal)), COUNT(*) FROM emp GROUP BY deptno;
+</programlisting>
+   The inner function is calculated for each group and the outer one for all of
+   them, so the result has one row.  This applies to all aggregate functions of
+   the query: <literal>COUNT(*)</literal> is the number of departments here.
+   Outside of them, there can't be any columns, not even those of
+   <literal>GROUP BY</literal> (ORA-00937).
+  </para>
+
+  <para>
+   There is only one such level (ORA-00935), and <literal>HAVING</literal>, which
+   selects the groups, can't have any.  <command>EXPLAIN</command> and the
+   definition of a view show a query with a subquery that makes the groups,
+   which is called <literal>groups</literal>.
+  </para>
+ </sect2>
+
  <sect2 id="ivorysql-ora-recursive-with">
   <title>Recursive <literal>WITH</literal> queries</title>
 

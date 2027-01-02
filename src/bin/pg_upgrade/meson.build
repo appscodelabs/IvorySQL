@@ -98,6 +98,7 @@ tests += {
       't/oracle/009_scheduler_jobs.pl',
       't/oracle/010_ref_versions.pl',
       't/oracle/011_argument_defaults.pl',
+      't/oracle/012_former_sorts.pl',
     ],
   },
 }

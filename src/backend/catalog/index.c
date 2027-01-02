@@ -4019,8 +4019,16 @@ reindex_index(const ReindexStmt *stmt, Oid indexId,
 	 */
 	CheckTableNotInUse(iRel, "REINDEX INDEX");
 
-	/* A sort of NLS_SORT can have another table now, and another number */
-	ora_renew_index_sorts(indexId);
+	/*
+	 * A sort of NLS_SORT can have another table now, and another number.  The
+	 * relcache keeps the expressions of an index that is open, so close it.
+	 */
+	if (indexId >= FirstNormalObjectId)
+	{
+		index_close(iRel, NoLock);
+		ora_renew_index_sorts(indexId);
+		iRel = index_open(indexId, NoLock);
+	}
 
 	/* Set new tablespace, if requested */
 	if (set_tablespace)

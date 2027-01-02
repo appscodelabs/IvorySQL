@@ -224,7 +224,9 @@ CREATE OR REPLACE FUNCTION schema_two.add(int, int) RETURNS int LANGUAGE plpgsql
   AS $$ BEGIN RETURN coalesce($1,0) + coalesce($2,0); END; $$;
 CREATE AGGREGATE schema_two.newton
   (BASETYPE = int, SFUNC = schema_two.add, STYPE = int);
+
 RESET SESSION AUTHORIZATION;
+
 CREATE TABLE undroppable_objs (
 	object_type text,
 	object_identity text
@@ -232,6 +234,7 @@ CREATE TABLE undroppable_objs (
 INSERT INTO undroppable_objs VALUES
 ('table', 'schema_one.table_three'),
 ('table', 'audit_tbls.schema_two_table_three');
+
 CREATE TABLE dropped_objects (
 	object_type text,
 	schema_name text,
@@ -243,6 +246,7 @@ CREATE TABLE dropped_objects (
 	original bool,
 	normal bool
 );
+
 -- This tests errors raised within event triggers; the one in audit_tbls
 -- uses 2nd-level recursive invocation via test_evtrig_dropped_objects().
 CREATE OR REPLACE FUNCTION undroppable() RETURNS event_trigger

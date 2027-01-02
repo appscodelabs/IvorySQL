@@ -71,6 +71,7 @@ BEGIN
   v(1) := e;
   v(1).name := upper(v(1).name);
   RAISE NOTICE '%', v(1).name;
+
   -- in SQL
   SELECT name INTO e.name FROM coll_emp WHERE id = x(2).id;
   RAISE NOTICE '%', e.name;

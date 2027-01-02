@@ -52,7 +52,7 @@ BEGIN formal_length_pkg.sized(s, s, t, 1); END;
 /
 ERROR:  value too long for type varchar2(3 byte)
 CONTEXT:  PL/iSQL assignment "y := 'abcd'"
-PL/iSQL function public.formal_length_pkg.sized line 6 at assignment
+PL/iSQL function public.formal_length_pkg.sized line 7 at assignment
 SQL statement "CALL formal_length_pkg.sized(s, s, t, 1)"
 PL/iSQL function inline_code_block line 2 at CALL
 DECLARE s varchar2(10); t varchar2(10);

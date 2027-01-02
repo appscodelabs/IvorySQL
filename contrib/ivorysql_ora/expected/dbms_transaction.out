@@ -60,7 +60,7 @@ select * from dbms_tx_t order by id;
 call dbms_transaction.savepoint('sp_outside');
 ERROR:  SAVEPOINT can only be used in transaction blocks
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_transaction_savepoint(savept)"
-PL/iSQL function sys.dbms_transaction.savepoint line 13 at PERFORM
+PL/iSQL function sys.dbms_transaction.savepoint line 15 at PERFORM
 -- PG starts transactions explicitly while Oracle starts transactions implicityly
 BEGIN;
     insert into dbms_tx_t values (5, 'before sp1');
@@ -112,7 +112,7 @@ BEGIN;
     call dbms_transaction.rollback_savepoint('b');
 ERROR:  savepoint "b" does not exist
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_transaction_rollback_savepoint(savept)"
-PL/iSQL function sys.dbms_transaction.rollback_savepoint line 18 at PERFORM
+PL/iSQL function sys.dbms_transaction.rollback_savepoint line 20 at PERFORM
 COMMIT;
 select * from dbms_tx_t order by id;
  id |          val          
@@ -130,7 +130,7 @@ BEGIN;
     call dbms_transaction.rollback_savepoint('does_not_exist');
 ERROR:  savepoint "does_not_exist" does not exist
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_transaction_rollback_savepoint(savept)"
-PL/iSQL function sys.dbms_transaction.rollback_savepoint line 18 at PERFORM
+PL/iSQL function sys.dbms_transaction.rollback_savepoint line 20 at PERFORM
 ROLLBACK;
 -- SAVEPOINT/ROLLBACK_SAVEPOINT also accept Oracle's named-parameter call
 -- syntax now that the parameter is named "savept" (matching Oracle's
@@ -181,13 +181,13 @@ begin;
 call dbms_transaction.savepoint(NULL);
 ERROR:  DBMS_TRANSACTION savepoint name must not be NULL
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_transaction_savepoint(savept)"
-PL/iSQL function sys.dbms_transaction.savepoint line 13 at PERFORM
+PL/iSQL function sys.dbms_transaction.savepoint line 15 at PERFORM
 rollback;
 begin;
 call dbms_transaction.rollback_savepoint(NULL);
 ERROR:  DBMS_TRANSACTION savepoint name must not be NULL
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_transaction_rollback_savepoint(savept)"
-PL/iSQL function sys.dbms_transaction.rollback_savepoint line 18 at PERFORM
+PL/iSQL function sys.dbms_transaction.rollback_savepoint line 20 at PERFORM
 rollback;
 -- savepoint name length boundary: 255 bytes is accepted, 256 is rejected
 -- (DBMS_TRANSACTION_SAVEPOINT_NAME_LEN in dbms_transaction.c is 256, so the
@@ -200,7 +200,7 @@ begin;
 call dbms_transaction.savepoint(repeat('x', 256));
 ERROR:  DBMS_TRANSACTION savepoint name too long (max 255 bytes)
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_transaction_savepoint(savept)"
-PL/iSQL function sys.dbms_transaction.savepoint line 13 at PERFORM
+PL/iSQL function sys.dbms_transaction.savepoint line 15 at PERFORM
 rollback;
 -- an empty-string savepoint name hits the same "must not be NULL" error as
 -- an explicit NULL: VARCHAR2 treats '' as NULL, and savept is declared
@@ -209,7 +209,7 @@ begin;
 call dbms_transaction.savepoint('');
 ERROR:  DBMS_TRANSACTION savepoint name must not be NULL
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_transaction_savepoint(savept)"
-PL/iSQL function sys.dbms_transaction.savepoint line 13 at PERFORM
+PL/iSQL function sys.dbms_transaction.savepoint line 15 at PERFORM
 rollback;
 -- redefining the same savepoint name rolls back to the most recently
 -- defined one, matching plain SQL SAVEPOINT semantics -- the first
@@ -252,7 +252,7 @@ select * from dbms_tx_t where id = 23;
 call dbms_transaction.rollback_savepoint('never_defined');
 ERROR:  ROLLBACK TO SAVEPOINT can only be used in transaction blocks
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_transaction_rollback_savepoint(savept)"
-PL/iSQL function sys.dbms_transaction.rollback_savepoint line 18 at PERFORM
+PL/iSQL function sys.dbms_transaction.rollback_savepoint line 20 at PERFORM
 -- savepoint names are opaque text, not SQL identifiers -- whitespace is
 -- accepted without quoting games.
 begin;
@@ -276,7 +276,7 @@ call dbms_transaction.read_only();
 call dbms_transaction.read_write();
 ERROR:  transaction read-write mode must be set before any query
 CONTEXT:  SQL statement "SET TRANSACTION READ WRITE"
-PL/iSQL function sys.dbms_transaction.read_write line 28 at EXECUTE
+PL/iSQL function sys.dbms_transaction.read_write line 30 at EXECUTE
 rollback;
 -- the reverse direction -- read-write down to read-only -- is always
 -- allowed, since it only narrows what the transaction can do.
@@ -318,9 +318,9 @@ ERROR:  DBMS_TRANSACTION.SAVEPOINT cannot be called from within another PL/iSQL 
 DETAIL:  It must be the direct result of a top-level CALL, the same way a bare SQL SAVEPOINT/ROLLBACK TO SAVEPOINT statement must be its own complete statement.
 HINT:  Move the call to DBMS_TRANSACTION.SAVEPOINT out to its own top-level CALL statement.
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_transaction_savepoint(savept)"
-PL/iSQL function sys.dbms_transaction.savepoint line 13 at PERFORM
+PL/iSQL function sys.dbms_transaction.savepoint line 15 at PERFORM
 SQL statement "CALL dbms_transaction.savepoint('should_not_be_reached')"
-PL/iSQL function dbms_tx_wrapper_savepoint() line 2 at CALL
+PL/iSQL function dbms_tx_wrapper_savepoint() line 3 at CALL
 rollback;
 drop procedure dbms_tx_wrapper_savepoint();
 --
@@ -361,22 +361,22 @@ rollback;
 call dbms_tx_autonomous(3);
 ERROR:  SAVEPOINT can only be used in transaction blocks
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_transaction_savepoint(savept)"
-PL/iSQL function sys.dbms_transaction.savepoint line 13 at PERFORM
+PL/iSQL function sys.dbms_transaction.savepoint line 15 at PERFORM
 SQL statement "CALL dbms_transaction.savepoint('autosp')"
-PL/iSQL function dbms_tx_autonomous(number) line 7 at CALL
+PL/iSQL function dbms_tx_autonomous(number) line 8 at CALL
 call dbms_tx_autonomous(4);
 ERROR:  ROLLBACK TO SAVEPOINT can only be used in transaction blocks
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_transaction_rollback_savepoint(savept)"
-PL/iSQL function sys.dbms_transaction.rollback_savepoint line 18 at PERFORM
+PL/iSQL function sys.dbms_transaction.rollback_savepoint line 20 at PERFORM
 SQL statement "CALL dbms_transaction.rollback_savepoint('autosp')"
-PL/iSQL function dbms_tx_autonomous(number) line 8 at CALL
+PL/iSQL function dbms_tx_autonomous(number) line 9 at CALL
 call dbms_tx_autonomous(5);
 ERROR:  active autonomous transaction detected and rolled back
 HINT:  End the autonomous routine with COMMIT or ROLLBACK.
 call dbms_tx_autonomous_mode(6);
 ERROR:  cannot execute INSERT in a read-only transaction
 CONTEXT:  SQL statement "insert into dbms_tx_t values (900 + w, 'autonomous')"
-PL/iSQL function dbms_tx_autonomous_mode(number) line 8 at SQL statement
+PL/iSQL function dbms_tx_autonomous_mode(number) line 9 at SQL statement
 select * from dbms_tx_t where id >= 900 order by id;
  id  |    val     
 -----+------------

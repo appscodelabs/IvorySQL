@@ -12,6 +12,7 @@ END test_exc_pkg1;
 /
 CREATE OR REPLACE PACKAGE BODY test_exc_pkg1 IS
   bad_interval EXCEPTION;  -- User-defined exception
+
   PROCEDURE test_proc IS
   BEGIN
     RAISE INFO 'Package with EXCEPTION compiled successfully';
@@ -34,6 +35,7 @@ CREATE OR REPLACE PACKAGE BODY test_exc_pkg2 IS
   exc_invalid_data EXCEPTION;
   exc_timeout EXCEPTION;
   exc_not_found EXCEPTION;
+
   PROCEDURE multi_exc_test IS
   BEGIN
     RAISE INFO 'Multiple exceptions declared successfully';
@@ -70,6 +72,7 @@ CREATE OR REPLACE PACKAGE BODY test_exc_pkg3 IS
   v_name VARCHAR2(100) := 'Test';
   exc_another EXCEPTION;
   v_date DATE;
+
   PROCEDURE mixed_decl_test IS
   BEGIN
     RAISE INFO 'Mixed declarations compiled successfully';
@@ -91,6 +94,7 @@ END test_exc_raise;
 /
 CREATE OR REPLACE PACKAGE BODY test_exc_raise IS
   custom_error EXCEPTION;
+
   PROCEDURE test_raise_catch IS
   BEGIN
     RAISE custom_error;  -- Raise user-defined exception
@@ -117,6 +121,7 @@ END test_pragma_init;
 CREATE OR REPLACE PACKAGE BODY test_pragma_init IS
   my_exception EXCEPTION;
   PRAGMA EXCEPTION_INIT(my_exception, -20001);
+
   PROCEDURE test_basic_pragma IS
   BEGIN
     RAISE INFO 'PRAGMA EXCEPTION_INIT compiled successfully';
@@ -145,6 +150,7 @@ END test_pragma_raise;
 CREATE OR REPLACE PACKAGE BODY test_pragma_raise IS
   custom_exc EXCEPTION;
   PRAGMA EXCEPTION_INIT(custom_exc, -20002);
+
   PROCEDURE test_pragma_exception IS
   BEGIN
     RAISE custom_exc;
@@ -197,10 +203,13 @@ END test_multi_pragma;
 CREATE OR REPLACE PACKAGE BODY test_multi_pragma IS
   exc1 EXCEPTION;
   PRAGMA EXCEPTION_INIT(exc1, -20011);
+
   exc2 EXCEPTION;
   PRAGMA EXCEPTION_INIT(exc2, -20012);
+
   exc3 EXCEPTION;
   PRAGMA EXCEPTION_INIT(exc3, -20013);
+
   PROCEDURE test_multiple IS
   BEGIN
     RAISE INFO 'Multiple PRAGMA EXCEPTION_INIT declarations work';
@@ -231,6 +240,7 @@ END test_pragma_positive_100;
 CREATE OR REPLACE PACKAGE BODY test_pragma_positive_100 IS
   exc_100 EXCEPTION;
   PRAGMA EXCEPTION_INIT(exc_100, 100);  -- Oracle accepts: ANSI NO_DATA_FOUND
+
   PROCEDURE test_positive IS
   BEGIN
     RAISE INFO 'Error code 100 accepted (ANSI NO_DATA_FOUND)';
@@ -250,9 +260,10 @@ CREATE OR REPLACE PACKAGE test_pragma_positive_1 IS
 END test_pragma_positive_1;
 /
 ERROR:  illegal ORACLE error number 1 for PRAGMA EXCEPTION_INIT
-LINE 2:   PRAGMA EXCEPTION_INIT(exc_1, 1);  -- Oracle rejects: posit...
+LINE 3:   PRAGMA EXCEPTION_INIT(exc_1, 1);  -- Oracle rejects: posit...
           ^
-QUERY:  exc_1 EXCEPTION;
+QUERY:  
+exc_1 EXCEPTION;
   PRAGMA EXCEPTION_INIT(exc_1, 1);  -- Oracle rejects: positive except 100
 END test_pragma_positive_1
 -- Test 10c: Invalid positive error code 1000000 (should fail with PLS-00701)
@@ -262,9 +273,10 @@ CREATE OR REPLACE PACKAGE test_pragma_positive_1000000 IS
 END test_pragma_positive_1000000;
 /
 ERROR:  illegal ORACLE error number 1000000 for PRAGMA EXCEPTION_INIT
-LINE 2:   PRAGMA EXCEPTION_INIT(exc_1000000, 1000000);  -- Oracle re...
+LINE 3:   PRAGMA EXCEPTION_INIT(exc_1000000, 1000000);  -- Oracle re...
           ^
-QUERY:  exc_1000000 EXCEPTION;
+QUERY:  
+exc_1000000 EXCEPTION;
   PRAGMA EXCEPTION_INIT(exc_1000000, 1000000);  -- Oracle rejects: positive except 100
 END test_pragma_positive_1000000
 SELECT 'PRAGMA EXCEPTION_INIT positive error code tests completed' AS result;
@@ -286,6 +298,7 @@ END test_pragma_minus_1000000;
 CREATE OR REPLACE PACKAGE BODY test_pragma_minus_1000000 IS
   exc_boundary EXCEPTION;
   PRAGMA EXCEPTION_INIT(exc_boundary, -1000000);  -- At the boundary
+
   PROCEDURE test_boundary IS
   BEGIN
     RAISE INFO 'Error code -1000000 accepted (at boundary)';
@@ -305,9 +318,10 @@ CREATE OR REPLACE PACKAGE test_pragma_minus_1000001 IS
 END test_pragma_minus_1000001;
 /
 ERROR:  illegal ORACLE error number -1000001 for PRAGMA EXCEPTION_INIT
-LINE 2:   PRAGMA EXCEPTION_INIT(exc_beyond, -1000001);  -- Beyond bo...
+LINE 3:   PRAGMA EXCEPTION_INIT(exc_beyond, -1000001);  -- Beyond bo...
           ^
-QUERY:  exc_beyond EXCEPTION;
+QUERY:  
+exc_beyond EXCEPTION;
   PRAGMA EXCEPTION_INIT(exc_beyond, -1000001);  -- Beyond boundary
 END test_pragma_minus_1000001
 -- Test 11c: Invalid error code -1403 (should fail with PLS-00701)
@@ -317,9 +331,10 @@ CREATE OR REPLACE PACKAGE test_pragma_minus_1403 IS
 END test_pragma_minus_1403;
 /
 ERROR:  illegal ORACLE error number -1403 for PRAGMA EXCEPTION_INIT
-LINE 2:   PRAGMA EXCEPTION_INIT(exc_1403, -1403);  -- Oracle-specifi...
+LINE 3:   PRAGMA EXCEPTION_INIT(exc_1403, -1403);  -- Oracle-specifi...
           ^
-QUERY:  exc_1403 EXCEPTION;
+QUERY:  
+exc_1403 EXCEPTION;
   PRAGMA EXCEPTION_INIT(exc_1403, -1403);  -- Oracle-specific NO_DATA_FOUND, must use 100
 END test_pragma_minus_1403
 -- Test 11d: Invalid error code 0 (should fail with PLS-00701)
@@ -329,9 +344,10 @@ CREATE OR REPLACE PACKAGE test_pragma_zero IS
 END test_pragma_zero;
 /
 ERROR:  illegal ORACLE error number 0 for PRAGMA EXCEPTION_INIT
-LINE 2:   PRAGMA EXCEPTION_INIT(exc_zero, 0);  -- Zero is rejected b...
+LINE 3:   PRAGMA EXCEPTION_INIT(exc_zero, 0);  -- Zero is rejected b...
           ^
-QUERY:  exc_zero EXCEPTION;
+QUERY:  
+exc_zero EXCEPTION;
   PRAGMA EXCEPTION_INIT(exc_zero, 0);  -- Zero is rejected by Oracle
 END test_pragma_zero
 SELECT 'PRAGMA EXCEPTION_INIT negative error code tests completed' AS result;
@@ -368,12 +384,14 @@ BEGIN
     WHEN e_zero THEN
       RAISE INFO 'e_zero caught division by zero: %', SQLSTATE;
   END;
+
   BEGIN
     RAISE e_zero;
   EXCEPTION
     WHEN division_by_zero THEN
       RAISE INFO 'RAISE e_zero is division_by_zero: %', SQLSTATE;
   END;
+
   BEGIN
     INSERT INTO test_pragma_map_t VALUES (1);
     INSERT INTO test_pragma_map_t VALUES (1);
@@ -381,6 +399,7 @@ BEGIN
     WHEN e_dup THEN
       RAISE INFO 'e_dup caught unique violation: %', SQLSTATE;
   END;
+
   -- -1 must not turn into a catch-all handler
   BEGIN
     BEGIN
@@ -393,24 +412,28 @@ BEGIN
     WHEN OTHERS THEN
       RAISE INFO 'e_dup let division by zero through: %', SQLSTATE;
   END;
+
   BEGIN
     v := 'abcd';
   EXCEPTION
     WHEN e_value THEN
       RAISE INFO 'e_value caught string truncation: %', SQLSTATE;
   END;
+
   BEGIN
     n := 'abc';
   EXCEPTION
     WHEN e_value THEN
       RAISE INFO 'e_value caught invalid number text: %', SQLSTATE;
   END;
+
   BEGIN
     RAISE no_data_found;
   EXCEPTION
     WHEN e_nodata THEN
       RAISE INFO 'e_nodata caught no_data_found: %', SQLSTATE;
   END;
+
   BEGIN
     RAISE e_app;
   EXCEPTION
@@ -449,36 +472,42 @@ BEGIN
     WHEN OTHERS THEN
       RAISE INFO 'division by zero: SQLCODE %', SQLCODE;
   END;
+
   BEGIN
     RAISE no_data_found;
   EXCEPTION
     WHEN OTHERS THEN
       RAISE INFO 'no_data_found: SQLCODE %', SQLCODE;
   END;
+
   BEGIN
     EXECUTE 'SELECT * FROM test_sqlcode_no_such_table';
   EXCEPTION
     WHEN OTHERS THEN
       RAISE INFO 'undefined table: SQLCODE %', SQLCODE;
   END;
+
   BEGIN
     RAISE e_user;
   EXCEPTION
     WHEN OTHERS THEN
       RAISE INFO 'user-defined exception: SQLCODE %', SQLCODE;
   END;
+
   BEGIN
     RAISE e_app;
   EXCEPTION
     WHEN OTHERS THEN
       RAISE INFO 'EXCEPTION_INIT -20001: SQLCODE % SQLSTATE %', SQLCODE, SQLSTATE;
   END;
+
   BEGIN
     RAISE e_far;
   EXCEPTION
     WHEN OTHERS THEN
       RAISE INFO 'EXCEPTION_INIT -1000000: SQLCODE % SQLSTATE %', SQLCODE, SQLSTATE;
   END;
+
   -- no Oracle number: positive, like Oracle's non-Oracle exceptions
   BEGIN
     RAISE invalid_parameter_value;
@@ -486,6 +515,7 @@ BEGIN
     WHEN OTHERS THEN
       RAISE INFO 'invalid_parameter_value: SQLCODE % SQLSTATE %', SQLCODE, SQLSTATE;
   END;
+
   BEGIN
     BEGIN
       n := 1 / 0;
@@ -550,6 +580,7 @@ CREATE OR REPLACE PACKAGE BODY test_pkg_exc IS
   BEGIN
     RAISE e_plain;
   END raise_plain;
+
   PROCEDURE raise_init IS
   BEGIN
     RAISE test_pkg_exc.e_init;
@@ -569,12 +600,14 @@ BEGIN
     WHEN test_pkg_exc.e_plain THEN
       RAISE INFO 'raise_plain: caught by WHEN test_pkg_exc.e_plain, SQLCODE %', SQLCODE;
   END;
+
   BEGIN
     test_pkg_exc.raise_init;
   EXCEPTION
     WHEN test_pkg_exc.e_init THEN
       RAISE INFO 'raise_init: caught by WHEN test_pkg_exc.e_init, SQLCODE %', SQLCODE;
   END;
+
   BEGIN
     RAISE test_pkg_exc.e_init;
   EXCEPTION
@@ -638,6 +671,7 @@ CREATE OR REPLACE PACKAGE BODY test_sqlerrm_with_exc IS
   BEGIN
     RAISE INFO 'Logged: %', p_msg;
   END log_error;
+
   PROCEDURE test_sqlerrm IS
   BEGIN
     RAISE my_exception;

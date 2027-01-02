@@ -89,6 +89,7 @@ BEGIN
     sum1 := sum1 + cr.amount;
   END LOOP;
   RAISE INFO 'First loop sum: %', sum1;
+
   -- cr should be implicitly declared again in this scope
   FOR cr IN (SELECT amount FROM test_loop_data WHERE id > 2) LOOP
     sum2 := sum2 + cr.amount;

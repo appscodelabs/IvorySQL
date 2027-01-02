@@ -412,10 +412,10 @@ END;
 /
 SELECT ddlc_f FROM dual;
 ERROR:  ORA-14552: COMMIT is not allowed in a function that is called by an SQL statement
-CONTEXT:  PL/iSQL function ddlc_f() line 2 at EXECUTE
+CONTEXT:  PL/iSQL function ddlc_f() line 3 at EXECUTE
 INSERT INTO ddlc_x VALUES (ddlc_f);
 ERROR:  ORA-14552: COMMIT is not allowed in a function that is called by an SQL statement
-CONTEXT:  PL/iSQL function ddlc_f() line 2 at EXECUTE
+CONTEXT:  PL/iSQL function ddlc_f() line 3 at EXECUTE
 DECLARE
   n NUMBER;
 BEGIN
@@ -441,7 +441,7 @@ BEGIN;
 INSERT INTO ddlc_t VALUES (1, 'undone');
 CALL ddlc_def();
 ERROR:  invalid transaction termination
-CONTEXT:  PL/iSQL function ddlc_def() line 3 at EXECUTE
+CONTEXT:  PL/iSQL function ddlc_def() line 4 at EXECUTE
 ROLLBACK;
 CALL ddlc_show();
 DROP PROCEDURE ddlc_def;

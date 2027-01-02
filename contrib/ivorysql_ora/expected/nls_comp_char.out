@@ -50,6 +50,7 @@ CREATE PROCEDURE regress_char_check IS
   k varchar2(100);
   sort varchar2(30) := SYS_CONTEXT('USERENV', 'NLS_SORT');
   nrows int := 0;
+
   -- The key has no bytes if the sort ignores all characters.
   FUNCTION key_of(col varchar2) RETURN varchar2 IS
   BEGIN

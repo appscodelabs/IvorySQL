@@ -259,7 +259,10 @@ MainLoop(FILE *source)
 			break;
 		}
 
-		/* no further processing of empty lines, unless within a literal */
+		/*
+		 * no further processing of empty lines, unless within a literal, or within
+		 * PL/iSQL code
+		 */
 		if (db_mode == DB_PG)
 		{
 			if (line[0] == '\0' && !psql_scan_in_quote(scan_state))
@@ -270,7 +273,8 @@ MainLoop(FILE *source)
 		}
 		else if (db_mode == DB_ORACLE)
 		{
-			if (line[0] == '\0' && !ora_psql_scan_in_quote(ora_scan_state))
+			if (line[0] == '\0' && !ora_psql_scan_in_quote(ora_scan_state) &&
+				!ora_psql_scan_in_code(ora_scan_state))
 			{
 				free(line);
 				continue;

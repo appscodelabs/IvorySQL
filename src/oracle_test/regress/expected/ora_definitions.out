@@ -330,77 +330,67 @@ BEGIN
 END $$;
 /
 SELECT type, name, line, text FROM user_source WHERE name LIKE '% %' ORDER BY type, name, line;
-     type     |  name  | line |                                                                          text                                                                           
---------------+--------+------+---------------------------------------------------------------------------------------------------------------------------------------------------------
- FUNCTION     | FUN F  | 1    | FUNCTION "APP S"."FUN F"("P ARG" integer, q "OBJ T")                                                                                                   +
+     type     |  name  | line |                                                                              text                                                                               
+--------------+--------+------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ FUNCTION     | FUN F  | 1    | FUNCTION "APP S"."FUN F"("P ARG" integer, q "OBJ T") RETURN integer AUTHID DEFINER IS "L VAR" int; BEGIN "L VAR" := "P ARG" + q."SUM F"(); RETURN "L VAR"; END;
+ PACKAGE      | PKG P  | 1    | PACKAGE "PKG P" IS                                                                                                                                             +
               |        |      | 
- FUNCTION     | FUN F  | 2    |  RETURN integer                                                                                                                                        +
+ PACKAGE      | PKG P  | 2    | "V VAR" int := 1;                                                                                                                                              +
               |        |      | 
- FUNCTION     | FUN F  | 3    |  AUTHID DEFINER                                                                                                                                        +
-              |        |      | 
- FUNCTION     | FUN F  | 4    | IS                                                                                                                                                     +
-              |        |      | 
- FUNCTION     | FUN F  | 5    | "L VAR" int; BEGIN "L VAR" := "P ARG" + q."SUM F"(); RETURN "L VAR"; END;
- PACKAGE      | PKG P  | 1    | PACKAGE "PKG P" IS                                                                                                                                     +
-              |        |      | 
- PACKAGE      | PKG P  | 2    | "V VAR" int := 1;                                                                                                                                      +
-              |        |      | 
- PACKAGE      | PKG P  | 3    |         FUNCTION "GET F"("P ARG" int DEFAULT 1) RETURN int;                                                                                            +
+ PACKAGE      | PKG P  | 3    |         FUNCTION "GET F"("P ARG" int DEFAULT 1) RETURN int;                                                                                                    +
               |        |      | 
  PACKAGE      | PKG P  | 4    | END;
- PACKAGE BODY | PKG P  | 1    | PACKAGE BODY "PKG P" IS                                                                                                                                +
+ PACKAGE BODY | PKG P  | 1    | PACKAGE BODY "PKG P" IS                                                                                                                                        +
               |        |      | 
- PACKAGE BODY | PKG P  | 2    | FUNCTION "GET F"("P ARG" int DEFAULT 1) RETURN int IS BEGIN RETURN "P ARG" + "V VAR"; END;                                                             +
+ PACKAGE BODY | PKG P  | 2    | FUNCTION "GET F"("P ARG" int DEFAULT 1) RETURN int IS BEGIN RETURN "P ARG" + "V VAR"; END;                                                                     +
               |        |      | 
  PACKAGE BODY | PKG P  | 3    | END;
- TRIGGER      | Keep 1 | 1    | TRIGGER "Keep 1" BEFORE INSERT OR DELETE OR UPDATE OF "Name", id ON trg.keep REFERENCING NEW AS "n" OLD AS "SELECT" FOR EACH ROW WHEN ((("n".id > 0) OR+
+ TRIGGER      | Keep 1 | 1    | TRIGGER "Keep 1" BEFORE INSERT OR DELETE OR UPDATE OF "Name", id ON trg.keep REFERENCING NEW AS "n" OLD AS "SELECT" FOR EACH ROW WHEN ((("n".id > 0) OR        +
               |        |      | 
- TRIGGER      | Keep 1 | 2    |         CASE                                                                                                                                           +
+ TRIGGER      | Keep 1 | 2    |         CASE                                                                                                                                                   +
               |        |      | 
- TRIGGER      | Keep 1 | 3    |             WHEN ("SELECT".id = 1) THEN true                                                                                                           +
+ TRIGGER      | Keep 1 | 3    |             WHEN ("SELECT".id = 1) THEN true                                                                                                                   +
               |        |      | 
- TRIGGER      | Keep 1 | 4    |             ELSE false                                                                                                                                 +
+ TRIGGER      | Keep 1 | 4    |             ELSE false                                                                                                                                         +
               |        |      | 
- TRIGGER      | Keep 1 | 5    |         END))                                                                                                                                          +
+ TRIGGER      | Keep 1 | 5    |         END))                                                                                                                                                  +
               |        |      | 
- TRIGGER      | Keep 1 | 6    | <<label>>                                                                                                                                              +
+ TRIGGER      | Keep 1 | 6    | <<label>>                                                                                                                                                      +
               |        |      | 
- TRIGGER      | Keep 1 | 7    | DECLARE                                                                                                                                                +
+ TRIGGER      | Keep 1 | 7    | DECLARE                                                                                                                                                        +
               |        |      | 
- TRIGGER      | Keep 1 | 8    |   -- a comment; with 'quotes' and END;                                                                                                                 +
+ TRIGGER      | Keep 1 | 8    |   -- a comment; with 'quotes' and END;                                                                                                                         +
               |        |      | 
- TRIGGER      | Keep 1 | 9    |   v keep.id%TYPE;                                                                                                                                      +
+ TRIGGER      | Keep 1 | 9    |   v keep.id%TYPE;                                                                                                                                              +
               |        |      | 
- TRIGGER      | Keep 1 | 10   | BEGIN                                                                                                                                                  +
+ TRIGGER      | Keep 1 | 10   | BEGIN                                                                                                                                                          +
               |        |      | 
- TRIGGER      | Keep 1 | 11   |   IF NOT DELETING THEN                                                                                                                                 +
+ TRIGGER      | Keep 1 | 11   |   IF NOT DELETING THEN                                                                                                                                         +
               |        |      | 
- TRIGGER      | Keep 1 | 12   |     :N."Name" := q'[it's; $$ \ /* "]' || :N.id                                                                                                         +
+ TRIGGER      | Keep 1 | 12   |     :N."Name" := q'[it's; $$ \ /* "]' || :N.id                                                                                                                 +
               |        |      | 
- TRIGGER      | Keep 1 | 13   |       ;                                                                                                                                                +
+ TRIGGER      | Keep 1 | 13   |       ;                                                                                                                                                        +
               |        |      | 
- TRIGGER      | Keep 1 | 14   |   END IF;                                                                                                                                              +
+ TRIGGER      | Keep 1 | 14   |   END IF;                                                                                                                                                      +
               |        |      | 
  TRIGGER      | Keep 1 | 15   | END;
- TRIGGER      | TRI G  | 1    | TRIGGER "TRI G" BEFORE INSERT ON "APP S"."PAR T" FOR EACH ROW WHEN ((new."b col" IS NULL))                                                             +
+ TRIGGER      | TRI G  | 1    | TRIGGER "TRI G" BEFORE INSERT ON "APP S"."PAR T" FOR EACH ROW WHEN ((new."b col" IS NULL))                                                                     +
               |        |      | 
- TRIGGER      | TRI G  | 2    | BEGIN                                                                                                                                                  +
+ TRIGGER      | TRI G  | 2    | BEGIN                                                                                                                                                          +
               |        |      | 
- TRIGGER      | TRI G  | 3    |         :new."b col" := "PKG P"."GET F"(2);                                                                                                            +
+ TRIGGER      | TRI G  | 3    |         :new."b col" := "PKG P"."GET F"(2);                                                                                                                    +
               |        |      | 
  TRIGGER      | TRI G  | 4    | END;
- TYPE         | OBJ T  | 1    | TYPE "OBJ T" AS OBJECT (                                                                                                                               +
+ TYPE         | OBJ T  | 1    | TYPE "OBJ T" AS OBJECT (                                                                                                                                       +
               |        |      | 
- TYPE         | OBJ T  | 2    |   "X COL" integer,                                                                                                                                     +
+ TYPE         | OBJ T  | 2    |   "X COL" integer,                                                                                                                                             +
               |        |      | 
- TYPE         | OBJ T  | 3    |   y integer,                                                                                                                                           +
+ TYPE         | OBJ T  | 3    |   y integer,                                                                                                                                                   +
               |        |      | 
  TYPE         | OBJ T  | 4    |   MEMBER FUNCTION "SUM F" RETURN int)
  TYPE         | TAB T  | 1    | TYPE "TAB T" AS TABLE OF varchar2(10)
- TYPE BODY    | OBJ T  | 1    | TYPE BODY "OBJ T" IS                                                                                                                                   +
-              |        |      | 
- TYPE BODY    | OBJ T  | 2    | MEMBER FUNCTION "SUM F" RETURN int IS BEGIN RETURN SELF."X COL" + SELF.y; END; END;
-(38 rows)
+ TYPE BODY    | OBJ T  | 1    | TYPE BODY "OBJ T" IS MEMBER FUNCTION "SUM F" RETURN int IS BEGIN RETURN SELF."X COL" + SELF.y; END; END;
+(33 rows)
 
 SELECT view_name, text FROM user_views WHERE view_name LIKE '% %' ORDER BY view_name;
  view_name |                text                 

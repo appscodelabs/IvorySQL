@@ -189,6 +189,7 @@ static bool get_create_object_cmd(EditableObjectType obj_type, Oid oid,
 								  PQExpBuffer buf);
 static int	strip_lineno_from_objdesc(char *obj);
 static int	count_lines_in_buf(PQExpBuffer buf);
+static bool is_oracle_definition(const char *definition);
 static void print_with_linenumbers(FILE *output, char *lines, bool is_func);
 static void minimal_error_message(PGresult *res);
 
@@ -1527,7 +1528,8 @@ exec_command_ef_ev(PsqlScanState scan_state, bool active_branch,
 				/* error already reported */
 				status = PSQL_CMD_ERROR;
 			}
-			else if (is_func && lineno > 0)
+			else if (is_func && lineno > 0 &&
+					 !is_oracle_definition(query_buf->data))
 			{
 				/*
 				 * lineno "1" should correspond to the first line of the
@@ -6567,6 +6569,21 @@ count_lines_in_buf(PQExpBuffer buf)
 }
 
 /*
+ * Is this a function definition as pg_get_functiondef() writes it for PL/iSQL in
+ * Oracle mode?  There, the header counts, too: line "1" is the first one.
+ */
+static bool
+is_oracle_definition(const char *definition)
+{
+	const char *eol = strchr(definition, '\n');
+
+	return db_mode == DB_ORACLE &&
+		(eol == NULL ||
+		 (strncmp(eol + 1, " RETURNS ", 9) != 0 &&
+		  strncmp(eol + 1, " LANGUAGE ", 10) != 0));
+}
+
+/*
  * Write text at *lines to output with line numbers.
  *
  * For functions, lineno "1" should correspond to the first line of the
@@ -6580,7 +6597,7 @@ count_lines_in_buf(PQExpBuffer buf)
 static void
 print_with_linenumbers(FILE *output, char *lines, bool is_func)
 {
-	bool		in_header = is_func;
+	bool		in_header = is_func && !is_oracle_definition(lines);
 	int			lineno = 0;
 
 	while (*lines != '\0')

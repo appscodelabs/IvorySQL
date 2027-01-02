@@ -994,6 +994,7 @@ LINE 2:     AS 'SELECT $2;';
                        ^
 CREATE FUNCTION test1 (int) RETURNS int LANGUAGE SQL
     AS 'a', 'b';
+
 CREATE FUNCTION test1 (int) RETURNS int LANGUAGE SQL
     AS '';
 /

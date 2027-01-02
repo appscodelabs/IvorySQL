@@ -83,7 +83,7 @@ CALL DBMS_SESSION.SET_IDENTIFIER(RPAD('j', 65, 'j'));
 ERROR:  ORA-28264: client identifier is too long
 DETAIL:  It can have up to 64 bytes.
 CONTEXT:  SQL statement "SELECT sys.ora_set_session_info('CLIENT_IDENTIFIER', client_id)"
-PL/iSQL function sys.dbms_session.set_identifier line 44 at PERFORM
+PL/iSQL function sys.dbms_session.set_identifier line 45 at PERFORM
 SELECT LENGTHB(module) AS module, LENGTHB(action) AS action, LENGTHB(client_info) AS client_info,
 	LENGTHB(client_identifier) AS client_identifier, LENGTH(client_info) AS characters FROM session_info;
  module | action | client_info | client_identifier | characters 

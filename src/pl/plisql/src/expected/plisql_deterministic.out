@@ -133,7 +133,7 @@ NOTICE:  ORA-20001: three
 select d_ins(3);
 ERROR:  INSERT is not allowed in a non-volatile function
 CONTEXT:  SQL statement "insert into dlog values('i'||n)"
-PL/iSQL function d_ins(number) line 2 at SQL statement
+PL/iSQL function d_ins(number) line 3 at SQL statement
 --
 -- The result is not kept in plans
 --
@@ -256,7 +256,7 @@ select * from dlog;
 select d_ins(8);
 ERROR:  INSERT is not allowed in a non-volatile function
 CONTEXT:  SQL statement "insert into dlog values('i'||n)"
-PL/iSQL function d_ins(number) line 2 at SQL statement
+PL/iSQL function d_ins(number) line 3 at SQL statement
 select d_log(9);
  d_log 
 -------
@@ -266,7 +266,7 @@ select d_log(9);
 insert into t select d_ins(8), 'x';
 ERROR:  INSERT is not allowed in a non-volatile function
 CONTEXT:  SQL statement "insert into dlog values('i'||n)"
-PL/iSQL function d_ins(number) line 2 at SQL statement
+PL/iSQL function d_ins(number) line 3 at SQL statement
 --
 -- Indexes, constraints and partitions; PL/pgSQL can call it, too
 --

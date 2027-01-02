@@ -401,7 +401,7 @@ CALL ts_pkg.own();
 NOTICE:  {1,2}
 ERROR:  a value of collection type q cannot be used as type p
 DETAIL:  Collection types are different even if their elements have the same type.
-CONTEXT:  PL/iSQL function public.ts_pkg.own line 4 at assignment
+CONTEXT:  PL/iSQL function public.ts_pkg.own line 5 at assignment
 DECLARE x ts_pkg.p := ts_pkg.p(1, 2); y ts_pkg.q := ts_pkg.g; x2 ts_pkg.v%TYPE;
 BEGIN
   ts_pkg.v := x; x2 := x; x := ts_pkg.v; ts_pkg.o(x); ts_pkg.v := ts_pkg.p();

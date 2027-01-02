@@ -44,7 +44,7 @@ begin
 end;
 /
 ERROR:  subprogram or cursor 'test_p', is declared in a package specification and must be defined in the package body
-CONTEXT:  compilation of PL/iSQL package "test_pkg" near line 5
+CONTEXT:  compilation of PL/iSQL package "test_pkg" near line 6
 --raise error for A subprogram body  xxx
 create or replace package body test_pkg is
   function test_d(id integer) return integer;
@@ -62,9 +62,10 @@ begin
 end;
 /
 ERROR:  A subprogram body must be defined for the forward declaration of test_d
-LINE 1: function test_d(id integer) return integer;
+LINE 2: function test_d(id integer) return integer;
                  ^
-QUERY:  function test_d(id integer) return integer;
+QUERY:  
+function test_d(id integer) return integer;
   function test_f(id integer) return integer is
   begin
     return 23;
@@ -94,9 +95,10 @@ begin
 end;
 /
 ERROR:  A subprogram body must be defined for the forward declaration of Test_d
-LINE 1: function "Test_d"(id integer) return integer;
+LINE 2: function "Test_d"(id integer) return integer;
                  ^
-QUERY:  function "Test_d"(id integer) return integer;
+QUERY:  
+function "Test_d"(id integer) return integer;
   function test_f(id integer) return integer is
   begin
     return 23;
@@ -127,9 +129,10 @@ begin
 end;
 /
 ERROR:  A subprogram body must be defined for the forward declaration of test_f1
-LINE 3:     function test_f1(id integer) return integer;
+LINE 4:     function test_f1(id integer) return integer;
                      ^
-QUERY:  function test_f(id integer) return integer is
+QUERY:  
+function test_f(id integer) return integer is
     var1 integer;
     function test_f1(id integer) return integer;
   begin
@@ -370,9 +373,10 @@ drop package pkg;
 --test failed
 SELECT test_package(23) FROM dual;
 ERROR:  "pkg.gvar.id" is not a known variable
-LINE 6:   pkg.gvar.id := var1.id + 1;
+LINE 7:   pkg.gvar.id := var1.id + 1;
           ^
-QUERY:  var1 mds%rowtype;
+QUERY:  
+var1 mds%rowtype;
  var2 integer;
 begin
   var1 := pkg.gvar;
@@ -381,7 +385,7 @@ begin
   raise info 'var1=%', var1;
   return var2;
 end
-CONTEXT:  compilation of PL/iSQL function "test_package" near line 5
+CONTEXT:  compilation of PL/iSQL function "test_package" near line 6
 create or replace package public.pkg as
 gvar mds%rowtype;
 function test(id integer) return integer;
@@ -524,7 +528,9 @@ alter package pkg_no1 owner to test_user;
                                                             List of packages
  Schema |  Name   |   Owner   | Security | Editionable | Use Collation |                  Specification                  | Package Body 
 --------+---------+-----------+----------+-------------+---------------+-------------------------------------------------+--------------
- public | pkg_no1 | test_user | invoker  | Editionable | default       | var1 integer;                                  +| 
+ public | pkg_no1 | test_user | invoker  | Editionable | default       |                                                +| 
+        |         |           |          |             |               |                                                +| 
+        |         |           |          |             |               | var1 integer;                                  +| 
         |         |           |          |             |               |   function test_mds(id integer) return integer;+| 
         |         |           |          |             |               | end pkg_no1                                     | 
 (1 row)
@@ -540,7 +546,9 @@ end pkg_no1;
                                                             List of packages
  Schema |  Name   |   Owner   | Security | Editionable | Use Collation |                  Specification                  | Package Body 
 --------+---------+-----------+----------+-------------+---------------+-------------------------------------------------+--------------
- public | pkg_no1 | test_user | definer  | Editionable | default       | var1 integer;                                  +| 
+ public | pkg_no1 | test_user | definer  | Editionable | default       |                                                +| 
+        |         |           |          |             |               |                                                +| 
+        |         |           |          |             |               | var1 integer;                                  +| 
         |         |           |          |             |               |   function test_mds(id integer) return integer;+| 
         |         |           |          |             |               | end pkg_no1                                     | 
 (1 row)
@@ -723,6 +731,7 @@ declare
  begin
    pkg.test_var1.name := 'a test_var1';
    pkg.test_var2.id := 23;
+
    open pkg.c1;
    fetch pkg.c1 into r;
    raise info 'r=%', r;
@@ -762,12 +771,14 @@ declare
  begin
    pkg.test_var1.name := 'a test_var1';
    pkg.test_var2.id := 23;
+
    open pkg.c1;
    LOOP
 	fetch pkg.c1 into r;
 	exit when NOT FOUND;
 	raise info 'r=%', r;
    end loop;
+
    close pkg.c1;
    var1 := pkg.test(23);
 end;
@@ -789,9 +800,10 @@ create or replace package pkg as
 end;
 /
 ERROR:  syntax error for package specificaion have a body at or near ";"
-LINE 7:  end;
+LINE 8:  end;
             ^
-QUERY:  var1 integer;
+QUERY:  
+var1 integer;
  function test_id(id integer) return integer is
  var1 integer;
  begin
@@ -805,7 +817,7 @@ create or replace package pkg is
 end;
 /
 ERROR:  Cursor Variables cannot be declared as part of a package
-CONTEXT:  compilation of PL/iSQL package "pkg" near line 2
+CONTEXT:  compilation of PL/iSQL package "pkg" near line 3
 --test sucess
 create or replace package pkg is
  function test(id integer) return integer;
@@ -824,7 +836,7 @@ create or replace package body pkg is
 end;
 /
 ERROR:  Cursor Variables cannot be declared as part of a package
-CONTEXT:  compilation of PL/iSQL package "pkg" near line 9
+CONTEXT:  compilation of PL/iSQL package "pkg" near line 10
 --test sucess
 create or replace package body pkg is
   var2 integer;
@@ -1139,9 +1151,10 @@ begin
 end;
 /
 ERROR:  "var2" is not a known variable
-LINE 2:   var2 := 23;
+LINE 3:   var2 := 23;
           ^
-QUERY:  begin
+QUERY:  
+begin
   var2 := 23;
   raise info '%','init block';
 end
@@ -2230,8 +2243,8 @@ drop package pkg;
 --call function and report error
 select test_rely(23) FROM dual;
 ERROR:  ORA-00942: table or view "pkg" does not exist
-CONTEXT:  compilation of PL/iSQL package "pkg1" near line 2
-compilation of PL/iSQL function "pkg1" near line 1
+CONTEXT:  compilation of PL/iSQL package "pkg1" near line 3
+compilation of PL/iSQL function "pkg1" near line 2
 drop package pkg1;
 drop function test_rely(integer);
 --test body reference package variable and pkg.xx
@@ -2300,9 +2313,10 @@ create or replace package pkg_no1 as
 end pkg;
 /
 ERROR:  end label "pkg" differs from block's label "pkg_no1"
-LINE 5: end pkg
+LINE 6: end pkg
             ^
-QUERY:  gvar mds%rowtype;
+QUERY:  
+gvar mds%rowtype;
  function test(id integer) return integer;
  function test(id varchar) return varchar;
  function test(id integer,name varchar) return integer;
@@ -2340,9 +2354,10 @@ create or replace package body pkg_no1 as
  end pkg;
  /
 ERROR:  end label "pkg" differs from block's label "pkg_no1"
-LINE 21:  end pkg
+LINE 22:  end pkg
               ^
-QUERY:  function test(id integer) return integer is
+QUERY:  
+function test(id integer) return integer is
  var1 integer;
  begin
  var1 := id;
@@ -2805,7 +2820,7 @@ begin
 end;
 /
 ERROR:  package global var define after function define
-CONTEXT:  compilation of PL/iSQL package "pkg" near line 7
+CONTEXT:  compilation of PL/iSQL package "pkg" near line 8
 --test ok
 create or replace package body pkg is
   var2 integer;
@@ -2866,7 +2881,7 @@ begin
 end;
 /
 ERROR:  package global var define after function define
-CONTEXT:  compilation of PL/iSQL package "pkg" near line 18
+CONTEXT:  compilation of PL/iSQL package "pkg" near line 19
 --test ok
 create or replace package pkg is
 var1 integer;
@@ -2892,7 +2907,7 @@ create or replace package body pkg is
 end;
 /
 ERROR:  package global var define after function define
-CONTEXT:  compilation of PL/iSQL package "pkg" near line 6
+CONTEXT:  compilation of PL/iSQL package "pkg" near line 7
 --test ok
 create or replace package body pkg is
  procedure test() is
@@ -3037,9 +3052,10 @@ create or replace package body pkg is
 end;
 /
 ERROR:  "pkg.test.i" is not a known variable
-LINE 4:      pkg.test.i := 1;
+LINE 5:      pkg.test.i := 1;
              ^
-QUERY:  function test(id integer) return integer is
+QUERY:  
+function test(id integer) return integer is
      i integer := 1;
   begin
      pkg.test.i := 1;
@@ -3064,9 +3080,10 @@ create or replace package body pkg is
 end;
 /
 ERROR:  "pkg.test.i" is not a known variable
-LINE 5:       pkg.test.i := 1;
+LINE 6:       pkg.test.i := 1;
               ^
-QUERY:  var2 pkg.var1%type;
+QUERY:  
+var2 pkg.var1%type;
    function test(id integer) return integer is
       i integer := 1;
    begin
@@ -3130,7 +3147,7 @@ var3 pkg.var4%type;
 end;
 /
 ERROR:  "var4" doesn't exist in package "pkg"
-CONTEXT:  compilation of PL/iSQL package "pkg" near line 4
+CONTEXT:  compilation of PL/iSQL package "pkg" near line 5
 --test func.id as expression
 --test ok
 create or replace package pkg is
@@ -3750,6 +3767,7 @@ CREATE OR REPLACE PACKAGE BODY DBMS_METADATA3 IS
 		ddl := DBMS_METADATA3.GET_VIEW_DDL3(OBJTYPE);
 		RETURN ddl;
 	END;
+
 	FUNCTION GET_VIEW_DDL3(OBJTYPE VARCHAR2(63)) RETURN TEXT
 	AS
 	DECLARE
@@ -3782,12 +3800,14 @@ CREATE OR REPLACE PACKAGE BODY DBMS_METADATA3 IS
 		ddl := DBMS_METADATA3.GET_FUNC_DDL3(OBJTYPE);
 		RETURN ddl;
 	END;
+
 	FUNCTION GET_VIEW_DDL3(OBJTYPE VARCHAR2(63)) RETURN TEXT
 	AS
 	DECLARE
 	BEGIN
 		RETURN 'abc';
 	END;
+
 	FUNCTION GET_FUNC_DDL3(OBJTYPE VARCHAR2(63)) RETURN TEXT
 	AS
 	DECLARE
@@ -4056,26 +4076,32 @@ create or replace package body public.DBMS_ALERT  IS
 	BEGIN
 		call rp_defered_signal();
 	END;
+
 	PROCEDURE REGISTER(name IN text) is
 	BEGIN
 		call rp_register(name);
 	END;
+
 	PROCEDURE REMOVE(name IN text) is
 	BEGIN
 		call rp_remove(name);
 	END;
+
 	PROCEDURE REMOVEALL() IS
 	BEGIN
 		call rp_removeall();
 	END;
+
 	PROCEDURE SET_DEFAULTS(sensitivity IN float8) IS
 	BEGIN
 		call rp_set_defaults(sensitivity);
 	END;
+
 	PROCEDURE SIGNAL(_event IN text, _message IN text) IS
 	BEGIN
 		call rp_signal(_event, _message);
 	END;
+
 	PROCEDURE WAITANY(name OUT text, message OUT text, status OUT integer, timeout IN float8) IS
 	  v record;
 	BEGIN
@@ -4084,6 +4110,7 @@ create or replace package body public.DBMS_ALERT  IS
 		message = v.message;
 		status = v.status;
 	END;
+
 	PROCEDURE WAITONE(name IN text, message OUT text, status OUT integer, timeout IN float8) IS
 	  v record;
 	BEGIN
@@ -4091,6 +4118,7 @@ create or replace package body public.DBMS_ALERT  IS
 		message = v.message;
 		status = v.status;
 	END;
+
 BEGIN
 	BEGIN
 		DROP TABLE __rp_ora_alerts;
@@ -4154,6 +4182,7 @@ DECLARE
 BEGIN
     var1.id := 1;
     var1.name := 'Bob#' || var1.id;
+
     raise info '%', var1.id || '. ' || var1.name;
     raise info '%', pkg.rec_test(var1) || '. ' || pkg.pvar.name;
 END;
@@ -4184,6 +4213,7 @@ DECLARE
 BEGIN
     var1.id := 1;
     var1.name := 'Bob#' || var1.id;
+
     raise info '%', pkg.rec_test(var1) || '. ' || pkg.pvar.name;
 END;
 /
@@ -4211,6 +4241,7 @@ DECLARE
 BEGIN
     var1.id := 1;
     var1.name := 'Bob#' || var1.id;
+
     raise info '%', var1.id || '. ' || var1.name;
 	var2 := pkg.rec_test(var1)  || pkg.pvar.name;
     raise info '%', var2;
@@ -4344,6 +4375,7 @@ END;
 CREATE OR REPLACE PACKAGE BODY test_pkg IS
   var3 mds%rowtype;
   var5 integer := 23;
+
   FUNCTION test_fds(id integer) RETURN integer IS
   BEGIN
     var1.id := id +1;
@@ -4351,6 +4383,7 @@ CREATE OR REPLACE PACKAGE BODY test_pkg IS
     raise info 'invoke test_fds(integer)';
     RETURN 1;
   END;
+
   FUNCTION test_fds(id mds%rowtype) RETURN integer IS
   BEGIN
     var1.id := id.id;
@@ -4358,14 +4391,17 @@ CREATE OR REPLACE PACKAGE BODY test_pkg IS
     raise info 'invoke test_fds(mds)';
     RETURN 2;
   END;
+
   PROCEDURE test_proc(id integer) IS
   BEGIN
     raise info 'invoke test_proc';
   END;
+
   PROCEDURE test_private(id integer) IS
   BEGIN
     var2 := id;
   END;
+
 BEGIN
   call test_private(var5);
   raise info 'init package';
@@ -4469,7 +4505,7 @@ begin
 end;
 /
 ERROR:  "equip_categ_meterx" doesn't exist in package "test_pkg"
-CONTEXT:  compilation of PL/iSQL package "test_pkg" near line 3
+CONTEXT:  compilation of PL/iSQL package "test_pkg" near line 4
 compilation of PL/iSQL function "test_pkg" near line 2
 --again error
 begin
@@ -4477,7 +4513,7 @@ begin
 end;
 /
 ERROR:  "equip_categ_meterx" doesn't exist in package "test_pkg"
-CONTEXT:  compilation of PL/iSQL package "test_pkg" near line 3
+CONTEXT:  compilation of PL/iSQL package "test_pkg" near line 4
 compilation of PL/iSQL function "test_pkg" near line 2
 drop package test_pkg;
 --function
@@ -4624,9 +4660,10 @@ create or replace package body test_pkg is
 end;
 /
 ERROR:  syntax error at end of input
-LINE 5:    insert into testxx;
+LINE 6:    insert into testxx;
                              ^
-QUERY:  function test_f(id integer) return integer is
+QUERY:  
+function test_f(id integer) return integer is
    var1 integer;
  begin
    var1 := substr('xiexie', test_reference.test_f(23));
@@ -4680,9 +4717,10 @@ CREATE OR REPLACE PACKAGE BODY pkg_ca_purp_card_jl IS
 END pkg_ca_purp_card_j2;
 /
 ERROR:  end label "pkg_ca_purp_card_j2" differs from block's label "pkg_ca_purp_card_jl"
-LINE 1: END pkg_ca_purp_card_j2
+LINE 2: END pkg_ca_purp_card_j2
             ^
-QUERY:  END pkg_ca_purp_card_j2
+QUERY:  
+END pkg_ca_purp_card_j2
 --empty package body
 CREATE OR REPLACE PACKAGE BODY pkg_ca_purp_card_jl IS
 END pkg_ca_purp_card_jl;
@@ -4707,6 +4745,7 @@ CREATE OR REPLACE PACKAGE BODY "PKG_MP_CONSTANTS" IS
  #author:??
  #createdate:2009-06-16
 ********************************************************************/
+
 END "PKG_MP_CONSTANTS";
 /
 CREATE OR REPLACE PACKAGE BODY "PKG_MP_CONSTANTS" IS
@@ -4768,10 +4807,12 @@ END pkg_priv_novisibility;
 /
 CREATE OR REPLACE PACKAGE BODY pkg_priv_novisibility AS
     priv_var integer := 1;
+
     FUNCTION priv_fn RETURN integer IS
     BEGIN
         RETURN priv_var;
     END;
+
     FUNCTION pub_fn RETURN integer IS
     BEGIN
         RETURN priv_fn();
@@ -5289,17 +5330,20 @@ CREATE OR REPLACE package body test_pkg is
 		raise info '%', number2;
 		raise info '%','proc2';
 	END;
+
 	PROCEDURE proc4(number4 out NUMBER) IS
 	BEGIN
 		raise info '%','proc4';
 		call proc3(number4);
 		raise info 'proc3 out %', number4;
 	END;
+
 	PROCEDURE proc1(number1 out NUMBER) IS
 	BEGIN
 		raise info '%','proc1';
 		number1 := 0;
 	END;
+
 	PROCEDURE proc3(number3 out NUMBER) IS
 	BEGIN
 		raise info '%', 'proc3';
@@ -6439,6 +6483,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_commit_test IS
     COMMIT;
     INSERT INTO test_nested_commit VALUES (2);
   END;
+
   PROCEDURE main IS
   BEGIN
     INSERT INTO test_nested_commit VALUES (0);

@@ -1,0 +1,479 @@
+--
+-- The numbers of lines in error messages, FORMAT_ERROR_BACKTRACE and USER_SOURCE
+--
+CREATE TABLE sl_t (a NUMBER);
+INSERT INTO sl_t VALUES (1);
+-- a function, procedure or package begins with the line that has this word
+CREATE PROCEDURE sl_p1 IS
+  v NUMBER;
+BEGIN
+  v := 1 / 0;
+END;
+/
+CREATE OR REPLACE
+  /* a
+     comment */
+PROCEDURE
+
+  sl_p2
+  (p NUMBER DEFAULT 0, q VARCHAR2 DEFAULT 'x')
+-- another one
+AS
+
+  -- and one of the body
+  v NUMBER;
+BEGIN
+
+  v := 1 / p;
+END;
+/
+CREATE FUNCTION sl_f1 RETURN NUMBER IS BEGIN RETURN 1 / 0; END;
+/
+CREATE FUNCTION sl_f2
+RETURN NUMBER
+DETERMINISTIC
+AUTHID CURRENT_USER
+IS
+BEGIN
+  RETURN 1 / 0;
+END;
+/
+CREATE PROCEDURE sl_p3 IS
+  PROCEDURE inner_p IS
+  BEGIN
+    RAISE no_data_found;
+  END;
+BEGIN
+
+  inner_p;
+END;
+/
+CREATE PACKAGE
+  sl_k
+IS
+  PROCEDURE p;
+END;
+/
+CREATE OR REPLACE PACKAGE BODY
+
+  sl_k IS
+  PROCEDURE p IS
+  BEGIN
+    sl_p2;
+  END;
+END;
+/
+CREATE PACKAGE sl_i IS PROCEDURE p; END;
+/
+CREATE PACKAGE BODY sl_i IS
+  v NUMBER;
+  PROCEDURE p IS BEGIN NULL; END;
+BEGIN
+  v := 1 / 0;
+END;
+/
+CREATE TYPE sl_o AS OBJECT (a NUMBER, MEMBER FUNCTION f RETURN NUMBER);
+/
+CREATE TYPE BODY sl_o AS
+  MEMBER FUNCTION f RETURN NUMBER IS
+  BEGIN
+    RETURN 1 / 0;
+  END;
+END;
+/
+-- a trigger begins with its body
+CREATE TRIGGER sl_t1
+  BEFORE INSERT ON sl_t
+  FOR EACH ROW
+DECLARE
+  v NUMBER;
+BEGIN
+  v := 1 / 0;
+END;
+/
+CREATE TRIGGER sl_t2 BEFORE UPDATE ON sl_t
+  FOR EACH ROW
+  -- a comment
+BEGIN
+  NULL;
+
+  RAISE no_data_found;
+END;
+/
+CREATE TRIGGER sl_t3 FOR DELETE ON sl_t
+COMPOUND TRIGGER
+  n NUMBER := 0;
+  BEFORE EACH ROW IS
+  BEGIN
+    n := 1 / n;
+  END BEFORE EACH ROW;
+END;
+/
+-- the line of each error, and what is there
+CREATE PROCEDURE sl_show(tag VARCHAR2) IS
+  b VARCHAR2(4000) := DBMS_UTILITY.FORMAT_ERROR_BACKTRACE;
+  first VARCHAR2(200) := SUBSTR(b, 1, INSTR(b, CHR(10)) - 1);
+  n VARCHAR2(100) := REGEXP_SUBSTR(b, '"public\.(\w+)', 1, 1, NULL, 1);
+  l NUMBER := TO_NUMBER(REGEXP_SUBSTR(b, 'line (\d+)', 1, 1, NULL, 1));
+  s VARCHAR2(4000);
+BEGIN
+  SELECT MAX(text) INTO s FROM user_source
+  WHERE UPPER(name) = UPPER(n) AND line = l AND type NOT IN ('PACKAGE', 'TYPE', 'TRIGGER');
+  RAISE NOTICE '%: %: %', tag, first, TRIM(RTRIM(s, CHR(10)));
+END;
+/
+DECLARE
+  n NUMBER;
+  o sl_o := sl_o(1);
+BEGIN
+  BEGIN sl_p1; EXCEPTION WHEN OTHERS THEN sl_show('sl_p1'); END;
+  BEGIN sl_p2; EXCEPTION WHEN OTHERS THEN sl_show('sl_p2'); END;
+  BEGIN n := sl_f1; EXCEPTION WHEN OTHERS THEN sl_show('sl_f1'); END;
+  BEGIN n := sl_f2; EXCEPTION WHEN OTHERS THEN sl_show('sl_f2'); END;
+  BEGIN sl_p3; EXCEPTION WHEN OTHERS THEN sl_show('sl_p3'); END;
+  BEGIN sl_k.p; EXCEPTION WHEN OTHERS THEN sl_show('sl_k.p'); RAISE NOTICE '%', DBMS_UTILITY.FORMAT_ERROR_BACKTRACE; END;
+  BEGIN sl_i.p; EXCEPTION WHEN OTHERS THEN sl_show('sl_i'); END;
+  BEGIN n := o.f(); EXCEPTION WHEN OTHERS THEN sl_show('sl_o.f'); END;
+  BEGIN INSERT INTO sl_t VALUES (1); EXCEPTION WHEN OTHERS THEN sl_show('sl_t1'); END;
+  BEGIN UPDATE sl_t SET a = 2; EXCEPTION WHEN OTHERS THEN sl_show('sl_t2'); END;
+  BEGIN DELETE FROM sl_t; EXCEPTION WHEN OTHERS THEN sl_show('sl_t3'); END;
+  -- all lines of an anonymous block count
+  BEGIN
+    EXECUTE IMMEDIATE '
+
+      BEGIN
+        RAISE no_data_found;
+      END;';
+  EXCEPTION WHEN OTHERS THEN sl_show('block');
+  END;
+END;
+/
+NOTICE:  sl_p1: ORA-06512: at "public.sl_p1", line 4: v := 1 / 0;
+NOTICE:  sl_p2: ORA-06512: at "public.sl_p2", line 12: v := 1 / p;
+NOTICE:  sl_f1: ORA-06512: at "public.sl_f1", line 1: FUNCTION public.sl_f1() RETURN number AUTHID DEFINER IS BEGIN RETURN 1 / 0; END;
+NOTICE:  sl_f2: ORA-06512: at "public.sl_f2", line 7: RETURN 1 / 0;
+NOTICE:  sl_p3: ORA-06512: at "public.inner_p", line 4: <NULL>
+NOTICE:  sl_k.p: ORA-06512: at "public.sl_p2", line 12: v := 1 / p;
+NOTICE:  ORA-06512: at "public.sl_p2", line 12
+ORA-06512: at "public.sl_k.p", line 6
+ORA-06512: at line 10
+
+NOTICE:  sl_i: ORA-06512: at "public.sl_i", line 5: v := 1 / 0;
+NOTICE:  sl_o.f: ORA-06512: at "public.sl_o.f", line 4: RETURN 1 / 0;
+NOTICE:  sl_t1: ORA-06512: at "public.sl_t1$trigger", line 4: <NULL>
+NOTICE:  sl_t2: ORA-06512: at "public.sl_t2$trigger", line 4: <NULL>
+NOTICE:  sl_t3: ORA-06512: at "public.sl_t3$trigger", line 5: <NULL>
+NOTICE:  block: ORA-06512: at line 4: <NULL>
+-- the errors of the compiler
+CREATE OR REPLACE PROCEDURE
+  sl_bad
+IS
+  v NUMBER;
+BEGIN
+
+  v := 1 +;
+END;
+/
+WARNING:  compilation error
+HINT:  syntax error at end of input
+CREATE TRIGGER sl_bad BEFORE INSERT ON sl_t
+  FOR EACH ROW
+DECLARE
+
+  v NUMBER;
+BEGIN
+
+  v := w;
+END;
+/
+DECLARE
+
+  v NUMBER;
+
+BEGIN
+  nothing := 1;
+END;
+/
+ERROR:  "nothing" is not a known variable
+LINE 6:   nothing := 1;
+          ^
+QUERY:  DECLARE
+
+  v NUMBER;
+
+BEGIN
+  nothing := 1;
+END
+DECLARE
+  v NUMBER;
+BEGIN
+
+  SELECT 1 INTO v FROM sl_nothing;
+END;
+/
+ERROR:  ORA-00942: table or view "sl_nothing" does not exist
+LINE 1: SELECT 1        FROM sl_nothing
+                             ^
+QUERY:  SELECT 1        FROM sl_nothing
+CONTEXT:  PL/iSQL function inline_code_block line 5 at SQL statement
+-- what is stored
+SELECT type, line, RTRIM(text, CHR(10)) AS text FROM user_source
+WHERE UPPER(name) LIKE 'SL\_%' ESCAPE '\' AND UPPER(name) <> 'SL_SHOW' ORDER BY name, type, line;
+     type     | line |                                        text                                        
+--------------+------+------------------------------------------------------------------------------------
+ PROCEDURE    | 1    | PROCEDURE public.sl_bad()
+ PROCEDURE    | 2    |  AUTHID DEFINER
+ PROCEDURE    | 3    | IS
+ PROCEDURE    | 4    | v NUMBER;
+ PROCEDURE    | 5    | BEGIN
+ PROCEDURE    | 6    | 
+ PROCEDURE    | 7    |   v := 1 +;
+ PROCEDURE    | 8    | END;
+ TRIGGER      | 1    | TRIGGER sl_bad BEFORE INSERT ON public.sl_t FOR EACH ROW
+ TRIGGER      | 2    | DECLARE
+ TRIGGER      | 3    | 
+ TRIGGER      | 4    |   v NUMBER;
+ TRIGGER      | 5    | BEGIN
+ TRIGGER      | 6    | 
+ TRIGGER      | 7    |   v := w;
+ TRIGGER      | 8    | END;
+ FUNCTION     | 1    | FUNCTION public.sl_f1() RETURN number AUTHID DEFINER IS BEGIN RETURN 1 / 0; END;
+ FUNCTION     | 1    | FUNCTION public.sl_f2()
+ FUNCTION     | 2    |  RETURN number
+ FUNCTION     | 3    |  DETERMINISTIC AUTHID CURRENT_USER
+ FUNCTION     | 4    | IS
+ FUNCTION     | 5    | 
+ FUNCTION     | 6    | BEGIN
+ FUNCTION     | 7    |   RETURN 1 / 0;
+ FUNCTION     | 8    | END;
+ PACKAGE      | 1    | PACKAGE SL_I IS PROCEDURE p; END;
+ PACKAGE BODY | 1    | PACKAGE BODY SL_I IS
+ PACKAGE BODY | 2    | v NUMBER;
+ PACKAGE BODY | 3    |   PROCEDURE p IS BEGIN NULL; END;
+ PACKAGE BODY | 4    | BEGIN
+ PACKAGE BODY | 5    |   v := 1 / 0;
+ PACKAGE BODY | 6    | END;
+ PACKAGE      | 1    | PACKAGE SL_K IS
+ PACKAGE      | 2    | 
+ PACKAGE      | 3    | 
+ PACKAGE      | 4    | PROCEDURE p;
+ PACKAGE      | 5    | END;
+ PACKAGE BODY | 1    | PACKAGE BODY SL_K IS
+ PACKAGE BODY | 2    | 
+ PACKAGE BODY | 3    | 
+ PACKAGE BODY | 4    | PROCEDURE p IS
+ PACKAGE BODY | 5    |   BEGIN
+ PACKAGE BODY | 6    |     sl_p2;
+ PACKAGE BODY | 7    |   END;
+ PACKAGE BODY | 8    | END;
+ TYPE         | 1    | TYPE SL_O AS OBJECT (
+ TYPE         | 2    |   a number,
+ TYPE         | 3    |   MEMBER FUNCTION f RETURN NUMBER)
+ TYPE BODY    | 1    | TYPE BODY SL_O IS
+ TYPE BODY    | 2    | MEMBER FUNCTION f RETURN NUMBER IS
+ TYPE BODY    | 3    |   BEGIN
+ TYPE BODY    | 4    |     RETURN 1 / 0;
+ TYPE BODY    | 5    |   END;
+ TYPE BODY    | 6    | END;
+ PROCEDURE    | 1    | PROCEDURE public.sl_p1() AUTHID DEFINER IS
+ PROCEDURE    | 2    | v NUMBER;
+ PROCEDURE    | 3    | BEGIN
+ PROCEDURE    | 4    |   v := 1 / 0;
+ PROCEDURE    | 5    | END;
+ PROCEDURE    | 1    | PROCEDURE public.sl_p2(IN p number DEFAULT 0, IN q varchar2 DEFAULT 'x'::varchar2)
+ PROCEDURE    | 2    |  AUTHID DEFINER
+ PROCEDURE    | 3    | IS
+ PROCEDURE    | 4    | 
+ PROCEDURE    | 5    | 
+ PROCEDURE    | 6    | 
+ PROCEDURE    | 7    | 
+ PROCEDURE    | 8    | -- and one of the body
+ PROCEDURE    | 9    |   v NUMBER;
+ PROCEDURE    | 10   | BEGIN
+ PROCEDURE    | 11   | 
+ PROCEDURE    | 12   |   v := 1 / p;
+ PROCEDURE    | 13   | END;
+ PROCEDURE    | 1    | PROCEDURE public.sl_p3() AUTHID DEFINER IS
+ PROCEDURE    | 2    | PROCEDURE inner_p IS
+ PROCEDURE    | 3    |   BEGIN
+ PROCEDURE    | 4    |     RAISE no_data_found;
+ PROCEDURE    | 5    |   END;
+ PROCEDURE    | 6    | BEGIN
+ PROCEDURE    | 7    | 
+ PROCEDURE    | 8    |   inner_p;
+ PROCEDURE    | 9    | END;
+ TRIGGER      | 1    | TRIGGER sl_t1 BEFORE INSERT ON public.sl_t FOR EACH ROW
+ TRIGGER      | 2    | DECLARE
+ TRIGGER      | 3    |   v NUMBER;
+ TRIGGER      | 4    | BEGIN
+ TRIGGER      | 5    |   v := 1 / 0;
+ TRIGGER      | 6    | END;
+ TRIGGER      | 1    | TRIGGER sl_t2 BEFORE UPDATE ON public.sl_t FOR EACH ROW
+ TRIGGER      | 2    | BEGIN
+ TRIGGER      | 3    |   NULL;
+ TRIGGER      | 4    | 
+ TRIGGER      | 5    |   RAISE no_data_found;
+ TRIGGER      | 6    | END;
+ TRIGGER      | 1    | TRIGGER sl_t3 FOR DELETE ON public.sl_t
+ TRIGGER      | 2    | COMPOUND TRIGGER
+ TRIGGER      | 3    |   n NUMBER := 0;
+ TRIGGER      | 4    |   BEFORE EACH ROW IS
+ TRIGGER      | 5    |   BEGIN
+ TRIGGER      | 6    |     n := 1 / n;
+ TRIGGER      | 7    |   END BEFORE EACH ROW;
+ TRIGGER      | 8    | END;
+(101 rows)
+
+SELECT pg_get_functiondef('sl_p1'::regproc) FROM dual;
+                      pg_get_functiondef                      
+--------------------------------------------------------------
+ CREATE OR REPLACE PROCEDURE public.sl_p1() AUTHID DEFINER IS+
+ v NUMBER;                                                   +
+ BEGIN                                                       +
+   v := 1 / 0;                                               +
+ END;
+(1 row)
+
+SELECT pg_get_functiondef('sl_p2'::regproc) FROM dual;
+                                          pg_get_functiondef                                          
+------------------------------------------------------------------------------------------------------
+ CREATE OR REPLACE PROCEDURE public.sl_p2(IN p number DEFAULT 0, IN q varchar2 DEFAULT 'x'::varchar2)+
+  AUTHID DEFINER                                                                                     +
+ IS                                                                                                  +
+                                                                                                     +
+                                                                                                     +
+                                                                                                     +
+                                                                                                     +
+ -- and one of the body                                                                              +
+   v NUMBER;                                                                                         +
+ BEGIN                                                                                               +
+                                                                                                     +
+   v := 1 / p;                                                                                       +
+ END;
+(1 row)
+
+SELECT pg_get_functiondef('sl_f1'::regproc) FROM dual;
+                                         pg_get_functiondef                                         
+----------------------------------------------------------------------------------------------------
+ CREATE OR REPLACE FUNCTION public.sl_f1() RETURN number AUTHID DEFINER IS BEGIN RETURN 1 / 0; END;
+(1 row)
+
+SELECT pg_get_functiondef('sl_f2'::regproc) FROM dual;
+            pg_get_functiondef             
+-------------------------------------------
+ CREATE OR REPLACE FUNCTION public.sl_f2()+
+  RETURN number                           +
+  DETERMINISTIC AUTHID CURRENT_USER       +
+ IS                                       +
+                                          +
+ BEGIN                                    +
+   RETURN 1 / 0;                          +
+ END;
+(1 row)
+
+\sf+ sl_f2
+1       CREATE OR REPLACE FUNCTION public.sl_f2()
+2        RETURN number
+3        DETERMINISTIC AUTHID CURRENT_USER
+4       IS
+5       
+6       BEGIN
+7         RETURN 1 / 0;
+8       END;
+\sf+ sl_f1
+1       CREATE OR REPLACE FUNCTION public.sl_f1() RETURN number AUTHID DEFINER IS BEGIN RETURN 1 / 0; END;
+SET ivorysql.compatible_mode = pg;
+CREATE FUNCTION sl_pg(a int) RETURNS int LANGUAGE plpgsql AS $$
+BEGIN
+
+  RETURN 1;
+END $$;
+/
+\sf+ sl_pg
+        CREATE OR REPLACE FUNCTION public.sl_pg(a integer)
+         RETURNS integer
+         LANGUAGE plpgsql
+1       AS $function$
+2       BEGIN
+3       
+4         RETURN 1;
+5       END $function$
+DROP FUNCTION sl_pg;
+SET ivorysql.compatible_mode = oracle;
+-- the definition makes the same again
+CREATE TABLE sl_src AS SELECT proname, prosrc FROM pg_proc WHERE proname LIKE 'sl\_%' ESCAPE '\' AND proname NOT LIKE '%$trigger';
+BEGIN
+  FOR r IN (SELECT oid, proname FROM pg_proc WHERE proname IN ('sl_p1', 'sl_p2', 'sl_p3', 'sl_f1', 'sl_f2')) LOOP
+    EXECUTE IMMEDIATE pg_get_functiondef(r.oid);
+  END LOOP;
+END;
+/
+SELECT p.proname, p.prosrc = s.prosrc AS same FROM pg_proc p JOIN sl_src s ON s.proname = p.proname
+WHERE p.proname IN ('sl_p1', 'sl_p2', 'sl_p3', 'sl_f1', 'sl_f2') ORDER BY 1;
+ proname | same 
+---------+------
+ sl_f1   | t
+ sl_f2   | t
+ sl_p1   | t
+ sl_p2   | t
+ sl_p3   | t
+(5 rows)
+
+-- with settings of its own, and in quotes, where the line of the quote counts
+ALTER FUNCTION sl_f2 SET work_mem = '1MB';
+ALTER PROCEDURE sl_p1 SET work_mem = '1MB';
+SELECT pg_get_functiondef('sl_p1'::regproc) FROM dual;
+                                 pg_get_functiondef                                 
+------------------------------------------------------------------------------------
+ CREATE OR REPLACE PROCEDURE public.sl_p1() AUTHID DEFINER SET work_mem TO '1MB' IS+
+ v NUMBER;                                                                         +
+ BEGIN                                                                             +
+   v := 1 / 0;                                                                     +
+ END;
+(1 row)
+
+SELECT pg_get_functiondef('sl_f2'::regproc) FROM dual;
+            pg_get_functiondef             
+-------------------------------------------
+ CREATE OR REPLACE FUNCTION public.sl_f2()+
+  RETURN number                           +
+  DETERMINISTIC AUTHID CURRENT_USER       +
+  SET work_mem TO '1MB'                   +
+ IS                                       +
+ BEGIN                                    +
+   RETURN 1 / 0;                          +
+ END;
+(1 row)
+
+CREATE FUNCTION sl_q() RETURNS numeric
+LANGUAGE plisql
+AS $$
+BEGIN
+  RETURN 1 / 0;
+END $$;
+/
+SELECT sl_q() FROM dual;
+ERROR:  division by zero
+CONTEXT:  PL/iSQL function sl_q() line 3 at RETURN
+SELECT pg_get_functiondef('sl_q'::regproc) FROM dual;
+                            pg_get_functiondef                            
+--------------------------------------------------------------------------
+ CREATE OR REPLACE FUNCTION public.sl_q() RETURN number AUTHID DEFINER IS+
+ BEGIN                                                                   +
+   RETURN 1 / 0;                                                         +
+ END ;
+(1 row)
+
+DROP TABLE sl_src;
+DROP TABLE sl_t;
+DROP PROCEDURE sl_p1;
+DROP PROCEDURE sl_p2;
+DROP PROCEDURE sl_p3;
+DROP PROCEDURE sl_show;
+DROP PROCEDURE sl_bad;
+DROP FUNCTION sl_f1;
+DROP FUNCTION sl_f2;
+DROP FUNCTION sl_q;
+DROP PACKAGE sl_k;
+DROP PACKAGE sl_i;
+DROP TYPE sl_o;

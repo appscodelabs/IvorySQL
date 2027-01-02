@@ -80,56 +80,44 @@ SELECT rtrim(text) FROM all_source WHERE name = 'ROWTYPE_SOURCE_FUN' ORDER BY li
 rtrim
 FUNCTION public.rowtype_source_fun(col public.rowtype_source_table%ROWTYPE)
 
- RETURN public.rowtype_source_table%ROWTYPE
-
- AUTHID DEFINER
-
-IS 
+ RETURN public.rowtype_source_table%ROWTYPE AUTHID DEFINER IS
 
 BEGIN
 
   RETURN col;
 
 END;
-(7 rows)
+(5 rows)
 SELECT line, rtrim(text) FROM dba_source WHERE name = 'ROWTYPE_SOURCE_FUN' ORDER BY line;
 line|rtrim
 1|FUNCTION public.rowtype_source_fun(col public.rowtype_source_table%ROWTYPE)
 
-2| RETURN public.rowtype_source_table%ROWTYPE
+2| RETURN public.rowtype_source_table%ROWTYPE AUTHID DEFINER IS
 
-3| AUTHID DEFINER
+3|BEGIN
 
-4|IS 
+4|  RETURN col;
 
-5|BEGIN
-
-6|  RETURN col;
-
-7|END;
-(7 rows)
+5|END;
+(5 rows)
 SELECT rtrim(text) FROM user_source WHERE name = 'ROWTYPE_SOURCE_FUN' ORDER BY line;
 rtrim
 FUNCTION public.rowtype_source_fun(col public.rowtype_source_table%ROWTYPE)
 
- RETURN public.rowtype_source_table%ROWTYPE
-
- AUTHID DEFINER
-
-IS 
+ RETURN public.rowtype_source_table%ROWTYPE AUTHID DEFINER IS
 
 BEGIN
 
   RETURN col;
 
 END;
-(7 rows)
+(5 rows)
 SELECT line, rtrim(text) FROM dba_source WHERE name = 'ROWTYPE_SOURCE_QUALIFIED'
   AND line IN (1, 2) ORDER BY line;
 line|rtrim
 1|FUNCTION public.rowtype_source_qualified(col public.rowtype_source_table%ROWTYPE)
 
-2| RETURN public.rowtype_source_table%ROWTYPE
+2| RETURN public.rowtype_source_table%ROWTYPE AUTHID DEFINER IS
 
 (2 rows)
 \pset format aligned
@@ -171,18 +159,14 @@ SELECT NAME, LINE, TEXT FROM ALL_SOURCE WHERE NAME = 'func_quotes_lower' ORDER B
 -------------------+------+------------------------------------------------
  func_quotes_lower | 1    | FUNCTION public."func_quotes_lower"(id number)+
                    |      | 
- func_quotes_lower | 2    |  RETURN varchar2                              +
+ func_quotes_lower | 2    |  RETURN varchar2 AUTHID DEFINER IS            +
                    |      | 
- func_quotes_lower | 3    |  AUTHID DEFINER                               +
+ func_quotes_lower | 3    | BEGIN                                         +
                    |      | 
- func_quotes_lower | 4    | IS                                            +
+ func_quotes_lower | 4    |         RETURN 'func_quotes_lower'::VARCHAR2; +
                    |      | 
- func_quotes_lower | 5    | BEGIN                                         +
-                   |      | 
- func_quotes_lower | 6    |         RETURN 'func_quotes_lower'::VARCHAR2; +
-                   |      | 
- func_quotes_lower | 7    | END;
-(7 rows)
+ func_quotes_lower | 5    | END;
+(5 rows)
 
 -- data_type and pls_type in all_arguments
 CREATE OR REPLACE FUNCTION FUNC_22_ARG_TYPES

@@ -315,6 +315,7 @@ CREATE OR REPLACE TYPE BODY person_object_type AS
     BEGIN
         RETURN first_name || ' ' || last_name;
     END full_name;
+
     MEMBER FUNCTION age_in(p_year integer) RETURN integer IS
     BEGIN
         RETURN p_year - self.birth_year;
@@ -467,18 +468,22 @@ CREATE TYPE BODY feature_object_type AS
         self.label := p_label;
         RETURN;
     END feature_object_type;
+
     MEMBER FUNCTION describe RETURN varchar2 IS
     BEGIN
         RETURN label || ':' || self.value;
     END describe;
+
     MEMBER PROCEDURE bump(delta integer) IS
     BEGIN
         self.value := self.value + delta;
     END bump;
+
     STATIC FUNCTION decorate(p_text varchar2) RETURN varchar2 IS
     BEGIN
         RETURN '[' || p_text || ']';
     END decorate;
+
     STATIC PROCEDURE increment_value(p_value IN OUT integer) IS
     BEGIN
         p_value := p_value + 1;
@@ -554,6 +559,7 @@ BEGIN
     IF value <> 30 THEN
         RAISE EXCEPTION 'unexpected arity fallback result';
     END IF;
+
     value := fallback_kind_probe(40);
     IF value <> 40 THEN
         RAISE EXCEPTION 'unexpected kind fallback result';
@@ -648,6 +654,7 @@ CREATE TYPE BODY factory_object_type AS
         self.label := 'default';
         RETURN;
     END factory_object_type;
+
     STATIC FUNCTION new_instance(p_value integer, p_label varchar2)
         RETURN factory_object_type IS
         result factory_object_type;
@@ -695,6 +702,7 @@ CREATE TYPE BODY overloaded_constructor_type AS
         self.label := 'empty';
         RETURN;
     END overloaded_constructor_type;
+
     CONSTRUCTOR FUNCTION overloaded_constructor_type(
         p_value integer, p_label varchar2)
         RETURN SELF AS RESULT IS
@@ -703,11 +711,13 @@ CREATE TYPE BODY overloaded_constructor_type AS
         self.label := p_label;
         RETURN;
     END overloaded_constructor_type;
+
     STATIC FUNCTION make_default(p_value integer)
         RETURN overloaded_constructor_type IS
     BEGIN
         RETURN overloaded_constructor_type(p_value);
     END make_default;
+
     STATIC FUNCTION make_named(p_value integer, p_label varchar2)
         RETURN overloaded_constructor_type IS
     BEGIN
@@ -782,9 +792,10 @@ CREATE TYPE BODY invalid_constructor_return_type AS
 END;
 /
 ERROR:  RETURN statement in an object constructor cannot have an expression
-LINE 5:         RETURN self;
+LINE 6:         RETURN self;
                        ^
-QUERY:  CONSTRUCTOR FUNCTION invalid_constructor_return_type(p_value integer)
+QUERY:  
+CONSTRUCTOR FUNCTION invalid_constructor_return_type(p_value integer)
         RETURN SELF AS RESULT IS
     BEGIN
         self.value := p_value;
@@ -809,6 +820,7 @@ CREATE TYPE BODY explicit_self_type AS
     BEGIN
         self.value := p_value;
     END set_value;
+
     MEMBER FUNCTION get_value(self IN explicit_self_type) RETURN integer IS
     BEGIN
         RETURN self.value;

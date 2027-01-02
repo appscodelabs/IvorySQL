@@ -241,7 +241,7 @@ ERROR:  ORA-00942: table or view "nonexistent_table" does not exist
 LINE 1: INSERT INTO nonexistent_table VALUES (999)
                     ^
 QUERY:  INSERT INTO nonexistent_table VALUES (999)
-CONTEXT:  PL/iSQL function test_function_error() line 6 at SQL statement
+CONTEXT:  PL/iSQL function test_function_error() line 7 at SQL statement
 -- \set ON_ERROR_STOP on
 --
 -- Test 16: Function with pass-by-reference return type
@@ -520,10 +520,11 @@ CREATE PACKAGE BODY test_bad AS
 END;
 /
 ERROR:  PRAGMA AUTONOMOUS_TRANSACTION cannot be specified here
-LINE 1: PRAGMA AUTONOMOUS_TRANSACTION;
+LINE 2: PRAGMA AUTONOMOUS_TRANSACTION;
         ^
 DETAIL:  It is allowed in functions, procedures, triggers and anonymous blocks.
-QUERY:  PRAGMA AUTONOMOUS_TRANSACTION;
+QUERY:  
+PRAGMA AUTONOMOUS_TRANSACTION;
   PROCEDURE p AS BEGIN NULL; END;
 END
 DROP PACKAGE test_bad;
@@ -995,12 +996,12 @@ END;
 /
 CALL auto_loop('commit, client');
 ERROR:  division by zero
-CONTEXT:  PL/iSQL function auto_loop(varchar2) line 18 at assignment
+CONTEXT:  PL/iSQL function auto_loop(varchar2) line 19 at assignment
 SELECT auto_loop_f('commit, query') FROM dual;
 ERROR:  division by zero
-CONTEXT:  PL/iSQL function auto_loop(varchar2) line 18 at assignment
+CONTEXT:  PL/iSQL function auto_loop(varchar2) line 19 at assignment
 SQL statement "CALL auto_loop(what)"
-PL/iSQL function auto_loop_f(varchar2) line 2 at CALL
+PL/iSQL function auto_loop_f(varchar2) line 3 at CALL
 DECLARE
   PROCEDURE try(what VARCHAR2) IS
   BEGIN
@@ -1124,7 +1125,7 @@ CALL settings(true);
 NOTICE:  set local
 ERROR:  division by zero
 CONTEXT:  SQL statement "SELECT 1 / 0"
-PL/iSQL function settings(pg_catalog.bool) line 5 at PERFORM
+PL/iSQL function settings(pg_catalog.bool) line 6 at PERFORM
 SELECT current_setting('my.a'), current_setting('my.b');
  current_setting | current_setting 
 -----------------+-----------------
@@ -1208,7 +1209,7 @@ SAVEPOINT s;
 CALL others(2);
 ERROR:  insert or update on table "tf" violates foreign key constraint "tf_p_fkey"
 DETAIL:  Key (p)=(2) is not present in table "tp".
-CONTEXT:  PL/iSQL function others(number) line 5 at COMMIT
+CONTEXT:  PL/iSQL function others(number) line 6 at COMMIT
 ROLLBACK TO s;
 \set VERBOSITY terse
 CALL others(3);
@@ -1574,7 +1575,7 @@ SELECT current_user = session_user AS same;
 CALL change_role('SET ROLE regress_auto_user', true);
 ERROR:  division by zero
 CONTEXT:  SQL statement "SELECT 1 / 0"
-PL/iSQL function change_role(varchar2,pg_catalog.bool) line 4 at PERFORM
+PL/iSQL function change_role(varchar2,pg_catalog.bool) line 5 at PERFORM
 SELECT current_user = session_user AS same;
  same 
 ------

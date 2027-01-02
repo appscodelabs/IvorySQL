@@ -16,7 +16,7 @@ EXCEPTION
 END;
 /
 CALL test_basic_error();
-INFO:  Backtrace: ORA-06512: at "PUBLIC.TEST_BASIC_ERROR", line 3
+INFO:  Backtrace: ORA-06512: at "PUBLIC.TEST_BASIC_ERROR", line 4
 
 DROP PROCEDURE test_basic_error;
 -- Test 2: FORMAT_ERROR_BACKTRACE - Nested procedure calls
@@ -41,9 +41,9 @@ EXCEPTION
 END;
 /
 CALL test_level1();
-INFO:  Backtrace: ORA-06512: at "PUBLIC.TEST_LEVEL3", line 2
-ORA-06512: at "PUBLIC.TEST_LEVEL2", line 2
-ORA-06512: at "PUBLIC.TEST_LEVEL1", line 3
+INFO:  Backtrace: ORA-06512: at "PUBLIC.TEST_LEVEL3", line 3
+ORA-06512: at "PUBLIC.TEST_LEVEL2", line 3
+ORA-06512: at "PUBLIC.TEST_LEVEL1", line 4
 
 DROP PROCEDURE test_level1;
 DROP PROCEDURE test_level2;
@@ -80,11 +80,11 @@ EXCEPTION
 END;
 /
 CALL test_deep1();
-INFO:  Deep backtrace: ORA-06512: at "PUBLIC.TEST_DEEP5", line 2
-ORA-06512: at "PUBLIC.TEST_DEEP4", line 2
-ORA-06512: at "PUBLIC.TEST_DEEP3", line 2
-ORA-06512: at "PUBLIC.TEST_DEEP2", line 2
-ORA-06512: at "PUBLIC.TEST_DEEP1", line 3
+INFO:  Deep backtrace: ORA-06512: at "PUBLIC.TEST_DEEP5", line 3
+ORA-06512: at "PUBLIC.TEST_DEEP4", line 3
+ORA-06512: at "PUBLIC.TEST_DEEP3", line 3
+ORA-06512: at "PUBLIC.TEST_DEEP2", line 3
+ORA-06512: at "PUBLIC.TEST_DEEP1", line 4
 
 DROP PROCEDURE test_deep1;
 DROP PROCEDURE test_deep2;
@@ -110,8 +110,8 @@ EXCEPTION
 END;
 /
 CALL test_func_caller();
-INFO:  Function backtrace: ORA-06512: at "PUBLIC.TEST_FUNC_ERROR", line 2
-ORA-06512: at "PUBLIC.TEST_FUNC_CALLER", line 4
+INFO:  Function backtrace: ORA-06512: at "PUBLIC.TEST_FUNC_ERROR", line 3
+ORA-06512: at "PUBLIC.TEST_FUNC_CALLER", line 5
 
 DROP PROCEDURE test_func_caller;
 DROP FUNCTION test_func_error;
@@ -169,9 +169,9 @@ END;
 /
 CALL test_multi_outer();
 INFO:  Caught at middle level
-INFO:  Outer backtrace: ORA-06512: at "PUBLIC.TEST_MULTI_INNER", line 2
-ORA-06512: at "PUBLIC.TEST_MULTI_MIDDLE", line 3
-ORA-06512: at "PUBLIC.TEST_MULTI_OUTER", line 3
+INFO:  Outer backtrace: ORA-06512: at "PUBLIC.TEST_MULTI_INNER", line 3
+ORA-06512: at "PUBLIC.TEST_MULTI_MIDDLE", line 4
+ORA-06512: at "PUBLIC.TEST_MULTI_OUTER", line 4
 
 DROP PROCEDURE test_multi_outer;
 DROP PROCEDURE test_multi_middle;
@@ -187,6 +187,7 @@ CREATE OR REPLACE PACKAGE BODY test_pkg IS
   BEGIN
     RAISE EXCEPTION 'Error in package procedure';
   END pkg_error;
+
   PROCEDURE pkg_caller IS
     v_backtrace VARCHAR2(4000);
   BEGIN
@@ -199,8 +200,8 @@ CREATE OR REPLACE PACKAGE BODY test_pkg IS
 END test_pkg;
 /
 CALL test_pkg.pkg_caller();
-INFO:  Package backtrace: ORA-06512: at "PUBLIC.TEST_PKG.PKG_ERROR", line 3
-ORA-06512: at "PUBLIC.TEST_PKG.PKG_CALLER", line 8
+INFO:  Package backtrace: ORA-06512: at "PUBLIC.TEST_PKG.PKG_ERROR", line 4
+ORA-06512: at "PUBLIC.TEST_PKG.PKG_CALLER", line 10
 
 DROP PACKAGE test_pkg;
 -- Test 9: FORMAT_ERROR_BACKTRACE - Schema-qualified calls
@@ -221,8 +222,8 @@ EXCEPTION
 END;
 /
 CALL test_schema.schema_caller();
-INFO:  Schema-qualified backtrace: ORA-06512: at "TEST_SCHEMA.SCHEMA_ERROR", line 2
-ORA-06512: at "TEST_SCHEMA.SCHEMA_CALLER", line 3
+INFO:  Schema-qualified backtrace: ORA-06512: at "TEST_SCHEMA.SCHEMA_ERROR", line 3
+ORA-06512: at "TEST_SCHEMA.SCHEMA_CALLER", line 4
 
 DROP SCHEMA test_schema CASCADE;
 NOTICE:  drop cascades to 2 other objects
@@ -259,10 +260,10 @@ EXCEPTION
 END;
 /
 CALL test_nested_outer();
-INFO:  Outer backtrace before: ORA-06512: at "PUBLIC.TEST_NESTED_OUTER", line 4
+INFO:  Outer backtrace before: ORA-06512: at "PUBLIC.TEST_NESTED_OUTER", line 5
 
 INFO:  Inner handler caught error
-INFO:  Outer backtrace after: ORA-06512: at "PUBLIC.TEST_NESTED_OUTER", line 4
+INFO:  Outer backtrace after: ORA-06512: at "PUBLIC.TEST_NESTED_OUTER", line 5
 
 INFO:  SUCCESS: Outer backtrace preserved
 DROP PROCEDURE test_nested_outer;
@@ -393,21 +394,25 @@ EXCEPTION
     v_backtrace := DBMS_UTILITY.FORMAT_ERROR_BACKTRACE;
     v_error_stack := DBMS_UTILITY.FORMAT_ERROR_STACK;
     v_call_stack := DBMS_UTILITY.FORMAT_CALL_STACK;
+
     -- Verify FORMAT_ERROR_BACKTRACE
     IF v_backtrace IS NULL OR v_backtrace NOT LIKE '%ORA-06512%' THEN
       v_all_ok := FALSE;
       RAISE INFO 'FORMAT_ERROR_BACKTRACE: FAILED';
     END IF;
+
     -- Verify FORMAT_ERROR_STACK
     IF v_error_stack IS NULL OR v_error_stack NOT LIKE '%ORA-%' THEN
       v_all_ok := FALSE;
       RAISE INFO 'FORMAT_ERROR_STACK: FAILED';
     END IF;
+
     -- Verify FORMAT_CALL_STACK
     IF v_call_stack IS NULL OR v_call_stack NOT LIKE '%----- PL/SQL Call Stack -----%' THEN
       v_all_ok := FALSE;
       RAISE INFO 'FORMAT_CALL_STACK: FAILED';
     END IF;
+
     IF v_all_ok THEN
       RAISE INFO 'All three DBMS_UTILITY functions: OK';
     END IF;
@@ -486,7 +491,7 @@ END;
 /
 CALL handler_raises();
 ERROR:  second
-CONTEXT:  PL/iSQL function handler_raises() line 5 at RAISE
+CONTEXT:  PL/iSQL function handler_raises() line 6 at RAISE
 SELECT DBMS_UTILITY.FORMAT_ERROR_STACK() IS NULL AS no_error FROM dual;
  no_error 
 ----------

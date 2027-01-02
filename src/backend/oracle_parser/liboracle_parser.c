@@ -179,6 +179,9 @@ oracle_raw_parser(const char *str, RawParseMode mode, bool ora_names)
 	yyextra.insert_target_state = ORA_INSERT_TARGET_NONE;
 	yyextra.prev_token = 0;
 	yyextra.prev_location = 0;
+	yyextra.unit_follows = false;
+	yyextra.unit_location = -1;
+	yyextra.statement_location = 0;
 	yyextra.prev_password = false;
 	yyextra.has_connect_by = -1;
 
@@ -878,11 +881,19 @@ partition_follows_alter_action(int prev_token, int next_token)
 /*
  * Get the source text from beginpos up to endpos for the body of a unit, as
  * the user has written it.  It is processed again when it is compiled.
+ *
+ * In Oracle, line 1 of a function or package is the one with that word.  So that
+ * error messages have the same numbers, the body begins with as many empty lines
+ * as are missing.  For a trigger, line 1 is that of its body, and for an anonymous
+ * block the first one of the statement.
  */
 static char *
 unit_source(ora_base_yy_extra_type *yyextra, int beginpos, int endpos)
 {
 	const char *text = yyextra->core_yy_extra.sourcetext;
+	int			begin;
+	int			nlines = 0;
+	char	   *result;
 
 	if (text == NULL)
 		text = yyextra->core_yy_extra.scanbuf;
@@ -894,7 +905,19 @@ unit_source(ora_base_yy_extra_type *yyextra, int beginpos, int endpos)
 				foreach_delete_current(yyextra->unknown_conditions, location);
 	}
 
-	return pnstrdup(text + beginpos, endpos - beginpos);
+	begin = yyextra->body_style == OraBody_ANONYMOUS_BLOCK ?
+		yyextra->statement_location : yyextra->unit_location;
+	if (begin >= 0)
+	{
+		for (int pos = begin; pos < beginpos; pos++)
+			nlines += (text[pos] == '\n');
+	}
+
+	result = palloc(nlines + endpos - beginpos + 1);
+	memset(result, '\n', nlines);
+	memcpy(result + nlines, text + beginpos, endpos - beginpos);
+	result[nlines + endpos - beginpos] = '\0';
+	return result;
 }
 
 /*
@@ -1074,6 +1097,24 @@ ora_base_yylex(YYSTYPE *lvalp, YYLTYPE *llocp, ora_core_yyscan_t yyscanner)
 		yyextra->core_yy_extra.special_token = ORA_TOKEN_PASSWORD;
 	else if (token == QUOTA)
 		yyextra->core_yy_extra.special_token = ORA_TOKEN_SIZE;
+
+	if (token == CREATE)
+	{
+		yyextra->unit_follows = true;
+		yyextra->unit_location = -1;
+	}
+	else if (yyextra->unit_follows &&
+			 (token == FUNCTION || token == PROCEDURE || token == PACKAGE ||
+			  token == PACKAGE_BODY || token == TYPE_BODY))
+	{
+		yyextra->unit_follows = false;
+		yyextra->unit_location = *llocp;
+	}
+	else if (token == ';')
+	{
+		yyextra->unit_follows = false;
+		yyextra->statement_location = *llocp + 1;
+	}
 
 	yyextra->prev_token = token;
 	yyextra->prev_location = *llocp;

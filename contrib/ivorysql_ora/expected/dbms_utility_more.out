@@ -35,11 +35,11 @@ SELECT DBMS_UTILITY.GET_HASH_VALUE('a', 0, 1) AS only, DBMS_UTILITY.GET_HASH_VAL
 SELECT DBMS_UTILITY.GET_HASH_VALUE('a', 0, 0) FROM dual;
 ERROR:  invalid argument of DBMS_UTILITY.GET_HASH_VALUE
 DETAIL:  The size must be from 1 to 2147483647.
-CONTEXT:  PL/iSQL function sys.dbms_utility.get_hash_value line 28 at RETURN
+CONTEXT:  PL/iSQL function sys.dbms_utility.get_hash_value line 29 at RETURN
 SELECT DBMS_UTILITY.GET_HASH_VALUE('a', 5000000000, 10) FROM dual;
 ERROR:  invalid argument of DBMS_UTILITY.GET_HASH_VALUE
 DETAIL:  The size must be from 1 to 2147483647.
-CONTEXT:  PL/iSQL function sys.dbms_utility.get_hash_value line 28 at RETURN
+CONTEXT:  PL/iSQL function sys.dbms_utility.get_hash_value line 29 at RETURN
 -- lists
 DECLARE
   PROCEDURE show(l varchar2) IS
@@ -115,16 +115,16 @@ END;
 CALL DBMS_UTILITY.EXEC_DDL_STATEMENT('DROP TABLE regress_util_t');
 ERROR:  must be owner of table regress_util_t
 CONTEXT:  SQL statement "DROP TABLE regress_util_t"
-PL/iSQL function sys.dbms_utility.exec_ddl_statement line 65 at EXECUTE
+PL/iSQL function sys.dbms_utility.exec_ddl_statement line 66 at EXECUTE
 CALL DBMS_UTILITY.EXEC_DDL_STATEMENT('INSERT INTO regress_util_t VALUES (1)');
 ERROR:  DBMS_UTILITY.EXEC_DDL_STATEMENT only supports DDL statements
-CONTEXT:  PL/iSQL function sys.dbms_utility.exec_ddl_statement line 62 at RAISE
+CONTEXT:  PL/iSQL function sys.dbms_utility.exec_ddl_statement line 63 at RAISE
 CALL DBMS_UTILITY.EXEC_DDL_STATEMENT('ALTER SESSION SET NLS_SORT = BINARY');
 ERROR:  DBMS_UTILITY.EXEC_DDL_STATEMENT only supports DDL statements
-CONTEXT:  PL/iSQL function sys.dbms_utility.exec_ddl_statement line 62 at RAISE
+CONTEXT:  PL/iSQL function sys.dbms_utility.exec_ddl_statement line 63 at RAISE
 CALL DBMS_UTILITY.EXEC_DDL_STATEMENT(NULL);
 ERROR:  query string argument of EXECUTE is null
-CONTEXT:  PL/iSQL function sys.dbms_utility.exec_ddl_statement line 65 at EXECUTE
+CONTEXT:  PL/iSQL function sys.dbms_utility.exec_ddl_statement line 66 at EXECUTE
 DECLARE
   v varchar2(100);
   c varchar2(100);

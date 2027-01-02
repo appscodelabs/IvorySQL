@@ -138,14 +138,14 @@ SELECT line FROM pe_log ORDER BY line;
 -- all other errors
 SELECT * FROM TABLE(pe_rows('other'));
 ERROR:  User-Defined Exception
-CONTEXT:  PL/iSQL function pe_rows(varchar2) line 24 at RAISE
+CONTEXT:  PL/iSQL function pe_rows(varchar2) line 25 at RAISE
 SELECT * FROM TABLE(pe_rows('zero'));
 ERROR:  division by zero
-CONTEXT:  PL/iSQL function pe_rows(varchar2) line 25 at assignment
+CONTEXT:  PL/iSQL function pe_rows(varchar2) line 26 at assignment
 SELECT * FROM TABLE(pe_rows('many'));
 ERROR:  query returned more than one row
 HINT:  Make sure the query returns a single row, or use LIMIT 1.
-CONTEXT:  PL/iSQL function pe_rows(varchar2) line 26 at SQL statement
+CONTEXT:  PL/iSQL function pe_rows(varchar2) line 27 at SQL statement
 -- as an expression, for several rows, and with fewer rows than there are
 SELECT pe_rows('into') AS r FROM dual;
    r   
@@ -272,7 +272,7 @@ NOTICE:  argument of a function
 NOTICE:  argument of a procedure
 NOTICE:  count 4
 ERROR:  query returned no rows
-CONTEXT:  PL/iSQL function pe_rows(varchar2) line 12 at SQL statement
+CONTEXT:  PL/iSQL function pe_rows(varchar2) line 13 at SQL statement
 PL/iSQL function inline_code_block line 12 at assignment
 -- the same with an autonomous transaction
 CREATE FUNCTION pe_auto RETURN pe_num PIPELINED IS
@@ -296,8 +296,8 @@ SELECT * FROM TABLE(pe_auto());
 DECLARE v pe_num; BEGIN v := pe_auto(); END;
 /
 ERROR:  query returned no rows
-CONTEXT:  PL/iSQL function pe_rows(varchar2) line 12 at SQL statement
-PL/iSQL function pe_auto() line 7 at assignment
+CONTEXT:  PL/iSQL function pe_rows(varchar2) line 13 at SQL statement
+PL/iSQL function pe_auto() line 8 at assignment
 PL/iSQL function inline_code_block line 1 at assignment
 -- it can end its transaction between the rows, also if NO_DATA_FOUND follows
 CREATE TABLE pe_writelog (id NUMBER, t VARCHAR2(20));
@@ -374,7 +374,7 @@ SELECT * FROM TABLE(pe_writes('no data, open'));
 
 SELECT * FROM TABLE(pe_writes('error'));
 ERROR:  division by zero
-CONTEXT:  PL/iSQL function pe_writes(varchar2) line 31 at assignment
+CONTEXT:  PL/iSQL function pe_writes(varchar2) line 32 at assignment
 SELECT * FROM TABLE(pe_writes('open'));
 ERROR:  active autonomous transaction detected and rolled back
 HINT:  End the autonomous routine with COMMIT or ROLLBACK.
@@ -434,7 +434,7 @@ BEGIN RETURN NEXT 1; pe_find(7); END $$;
 /
 SELECT * FROM pe_set();
 ERROR:  query returned no rows
-CONTEXT:  PL/iSQL function pe_find(number) line 3 at SQL statement
+CONTEXT:  PL/iSQL function pe_find(number) line 4 at SQL statement
 SQL statement "CALL pe_find(7)"
 PL/iSQL function pe_set() line 2 at CALL
 -- to find the place
@@ -442,9 +442,9 @@ SET client_min_messages = debug1;
 SELECT * FROM TABLE(pe_rows('procedure'));
 DEBUG:  unhandled NO_DATA_FOUND ends pipelined function "pe_rows(varchar2)"
 DETAIL:  query returned no rows
-PL/iSQL function pe_find(number) line 3 at SQL statement
+PL/iSQL function pe_find(number) line 4 at SQL statement
 SQL statement "CALL pe_find(7)"
-PL/iSQL function pe_rows(varchar2) line 14 at CALL
+PL/iSQL function pe_rows(varchar2) line 15 at CALL
  column_value 
 --------------
  1

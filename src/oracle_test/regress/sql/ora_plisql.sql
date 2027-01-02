@@ -1506,7 +1506,7 @@ BEGIN
 END;
 /
 CALL proc_leading_comment(NULL);
-SELECT strpos(prosrc, '/* before the first declaration */') = 1 AS keeps_comment,
+SELECT strpos(ltrim(prosrc, chr(10)), '/* before the first declaration */') = 1 AS keeps_comment,
        strpos(pg_get_functiondef(oid), '/* before the first declaration */') > 0 AS shows_comment
 FROM pg_proc WHERE oid = 'proc_leading_comment'::regproc;
 
@@ -1518,7 +1518,7 @@ BEGIN
 END;
 /
 CALL proc_leading_comment(NULL);
-SELECT strpos(prosrc, '/* before BEGIN */') = 1 AS keeps_block_comment,
+SELECT strpos(ltrim(prosrc, chr(10)), '/* before BEGIN */') = 1 AS keeps_block_comment,
        strpos(prosrc, '-- another leading comment') > 0 AS keeps_line_comment
 FROM pg_proc WHERE oid = 'proc_leading_comment'::regproc;
 DROP PROCEDURE proc_leading_comment;

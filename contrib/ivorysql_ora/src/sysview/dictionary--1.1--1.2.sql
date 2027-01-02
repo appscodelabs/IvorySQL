@@ -1560,7 +1560,8 @@ AS $$
 			|| COALESCE(',' || pg_catalog.chr(10) || '  ' || pg_catalog.regexp_replace(
 				pg_catalog.substring(s.source, '^\s*(\S.*);\s*end\s*$'), ';[ \t]*\n\s*', E',\n  ', 'g'), ' ')
 			|| ')'
-		ELSE ' IS' || pg_catalog.chr(10)
+		/* the empty lines at the beginning are those of the heading */
+		ELSE ' IS' || CASE WHEN pg_catalog.left(s.source, 1) = pg_catalog.chr(10) THEN '' ELSE ' ' END
 			|| CASE WHEN pg_catalog.right(pg_catalog.rtrim(s.source, E' \t\r\n'), 1) = ';'
 				THEN s.source ELSE pg_catalog.rtrim(s.source, E' \t\r\n') || ';' END
 		END

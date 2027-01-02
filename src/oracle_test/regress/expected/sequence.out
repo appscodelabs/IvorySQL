@@ -1411,7 +1411,7 @@ SELECT n FROM seq_private_view;
 ERROR:  permission denied for sequence seq_private
 SELECT seq_private_invoker FROM dual;
 ERROR:  permission denied for sequence seq_private
-CONTEXT:  PL/iSQL function seq_private_invoker() line 2 at RETURN
+CONTEXT:  PL/iSQL function seq_private_invoker() line 3 at RETURN
 INSERT INTO seq_private_default (v) VALUES (1);
 ERROR:  permission denied for sequence seq_private
 -- with the rights of the owner

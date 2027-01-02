@@ -1971,6 +1971,7 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     lob_ref_show('autonomous, nobody has the lock', l1, l2, SQLERRM);
   END;
+
   start_case;
   SELECT c INTO l1 FROM lob_ref_t WHERE id = 1 FOR UPDATE;
   BEGIN
@@ -1979,6 +1980,7 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     lob_ref_show('autonomous, the caller has the lock', l1, l2, SQLERRM);
   END;
+
   start_case;
   EXECUTE IMMEDIATE a || 'SELECT c INTO :1 FROM lob_ref_t WHERE id = 1 FOR UPDATE;
     lob_ref_w(:1, ''x''); COMMIT; END;' USING IN OUT l1;
@@ -1990,6 +1992,7 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     lob_ref_show('afterwards without a lock', l1, l2, SQLERRM);
   END;
+
   start_case;
   l1 := 'temporary';
   EXECUTE IMMEDIATE a || 'lob_ref_w(:1, ''x''); COMMIT; END;' USING IN OUT l1;

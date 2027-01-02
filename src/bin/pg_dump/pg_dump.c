@@ -15516,18 +15516,23 @@ dumpPackageBody(Archive *fout, const PkgBodyInfo *bodyinfo)
 	bodysrc = PQgetvalue(res, 0, 0);
 
 	appendPQExpBuffer(q, is_type ?
-					  "CREATE TYPE BODY %s AS\n" :
+					  "CREATE TYPE BODY %s AS" :
 					  "CREATE PACKAGE BODY %s  AS\n",
 					  fmtQualifiedDumpable(bodyinfo));
 	if (is_type)
 	{
-		/* the syntax has no quotes, so white space at the ends would add up */
+		/* the syntax has no quotes, so white space at the end would add up */
 		char	   *end = bodysrc + strlen(bodysrc);
 
 		while (end > bodysrc && isspace((unsigned char) end[-1]))
 			*--end = '\0';
-		while (isspace((unsigned char) *bodysrc))
-			bodysrc++;
+
+		/*
+		 * The empty lines at the beginning stand for those of the header, so that
+		 * the lines have the same numbers again.
+		 */
+		if (*bodysrc != '\n')
+			appendPQExpBufferChar(q, ' ');
 		appendPQExpBufferStr(q, bodysrc);
 	}
 	else if (dopt->disable_dollar_quoting)

@@ -1783,6 +1783,16 @@ ora_psql_scan_in_quote(PsqlScanState state)
 }
 
 /*
+ * Return true if the lexer is in PL/iSQL code.  This is used to keep empty lines
+ * there: the numbers of lines in error messages are those of the source then.
+ */
+bool
+ora_psql_scan_in_code(PsqlScanState state)
+{
+	return state->cancel_semicolon_terminator;
+}
+
+/*
  * Push the given string onto the stack of stuff to scan.
  *
  * NOTE SIDE EFFECT: the new buffer is made the active flex input buffer.

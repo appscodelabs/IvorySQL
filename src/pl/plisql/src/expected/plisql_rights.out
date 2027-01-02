@@ -81,7 +81,7 @@ ERROR:  permission denied for table secret
 SELECT * FROM TABLE(one_row_then_error());
 ERROR:  ORA-20001: failed
 CONTEXT:  SQL statement "CALL RAISE_APPLICATION_ERROR(-20001, 'failed')"
-PL/iSQL function one_row_then_error() line 3 at CALL
+PL/iSQL function one_row_then_error() line 4 at CALL
 SELECT current_user FROM dual;
    current_user    
 -------------------
@@ -170,7 +170,7 @@ NOTICE:  after ROLLBACK TO: regress_plr_other
 NOTICE:  after an error: regress_plr_other
 ERROR:  permission denied for table log
 CONTEXT:  SQL statement "INSERT INTO log VALUES (current_user, 4)"
-PL/iSQL function call_both() line 11 at SQL statement
+PL/iSQL function call_both() line 12 at SQL statement
 SELECT current_user FROM dual;
    current_user    
 -------------------

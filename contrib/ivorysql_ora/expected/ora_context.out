@@ -114,17 +114,17 @@ CALL DBMS_SESSION.SET_CONTEXT('regress_ctx_hr', 'who', 'bob');
 ERROR:  permission denied for context regress_ctx_hr
 DETAIL:  Only "regress_ctx.hr_pkg" can change its attributes.
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_session_set_context(namespace, attribute, value)"
-PL/iSQL function sys.dbms_session.set_context line 9 at PERFORM
+PL/iSQL function sys.dbms_session.set_context line 10 at PERFORM
 CALL DBMS_SESSION.CLEAR_CONTEXT('regress_ctx_hr');
 ERROR:  permission denied for context regress_ctx_hr
 DETAIL:  Only "regress_ctx.hr_pkg" can change its attributes.
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_session_clear_context(namespace, attribute)"
-PL/iSQL function sys.dbms_session.clear_context line 21 at PERFORM
+PL/iSQL function sys.dbms_session.clear_context line 22 at PERFORM
 CALL DBMS_SESSION.CLEAR_ALL_CONTEXT('regress_ctx_hr');
 ERROR:  permission denied for context regress_ctx_hr
 DETAIL:  Only "regress_ctx.hr_pkg" can change its attributes.
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_session_clear_all_context(namespace)"
-PL/iSQL function sys.dbms_session.clear_all_context line 26 at PERFORM
+PL/iSQL function sys.dbms_session.clear_all_context line 27 at PERFORM
 SELECT sys.ora_dbms_session_set_context('regress_ctx_hr', 'who', 'bob');
 ERROR:  permission denied for context regress_ctx_hr
 DETAIL:  Only "regress_ctx.hr_pkg" can change its attributes.
@@ -135,7 +135,7 @@ END;
 ERROR:  permission denied for context regress_ctx_hr
 DETAIL:  Only "regress_ctx.hr_pkg" can change its attributes.
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_session_set_context(namespace, attribute, value)"
-PL/iSQL function sys.dbms_session.set_context line 9 at PERFORM
+PL/iSQL function sys.dbms_session.set_context line 10 at PERFORM
 SQL statement "CALL DBMS_SESSION.SET_CONTEXT('regress_ctx_hr', 'who', 'bob')"
 PL/iSQL function inline_code_block line 2 at CALL
 -- a package with the same name somewhere else doesn't count, and neither does
@@ -205,14 +205,14 @@ CALL DBMS_SESSION.SET_CONTEXT('regress_ctx_hr', 'who', 'bob');
 ERROR:  permission denied for context regress_ctx_hr
 DETAIL:  Only "regress_ctx.hr_pkg" can change its attributes.
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_session_set_context(namespace, attribute, value)"
-PL/iSQL function sys.dbms_session.set_context line 9 at PERFORM
+PL/iSQL function sys.dbms_session.set_context line 10 at PERFORM
 CALL regress_ctx.helper('z');
 ERROR:  permission denied for context regress_ctx_hr
 DETAIL:  Only "regress_ctx.hr_pkg" can change its attributes.
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_session_set_context(namespace, attribute, value)"
-PL/iSQL function sys.dbms_session.set_context line 9 at PERFORM
+PL/iSQL function sys.dbms_session.set_context line 10 at PERFORM
 SQL statement "CALL DBMS_SESSION.SET_CONTEXT('regress_ctx_hr', 'helper', who)"
-PL/iSQL function regress_ctx.helper(varchar2) line 2 at CALL
+PL/iSQL function regress_ctx.helper(varchar2) line 3 at CALL
 CALL regress_ctx.set_it('procedure');
 SELECT SYS_CONTEXT('regress_ctx_proc', 'v') FROM dual;
  sys_context 
@@ -233,7 +233,7 @@ ERROR:  permission denied for context regress_ctx_none
 DETAIL:  There is no such context.
 HINT:  Use CREATE CONTEXT to say which package may set its attributes.
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_session_set_context(namespace, attribute, value)"
-PL/iSQL function sys.dbms_session.set_context line 9 at PERFORM
+PL/iSQL function sys.dbms_session.set_context line 10 at PERFORM
 CALL DBMS_SESSION.SET_CONTEXT('clientcontext', 'a', 'b');
 CALL DBMS_SESSION.SET_CONTEXT('clientcontext', 'c', 'd');
 SELECT SYS_CONTEXT('CLIENTCONTEXT', 'A') FROM dual;
@@ -245,12 +245,12 @@ SELECT SYS_CONTEXT('CLIENTCONTEXT', 'A') FROM dual;
 CALL DBMS_SESSION.SET_CONTEXT('clientcontext', 'a', 'b', 'somebody');
 ERROR:  USERNAME and CLIENT_ID of DBMS_SESSION.SET_CONTEXT are not supported
 DETAIL:  They are for contexts that are accessed globally.
-CONTEXT:  PL/iSQL function sys.dbms_session.set_context line 5 at RAISE
+CONTEXT:  PL/iSQL function sys.dbms_session.set_context line 6 at RAISE
 CALL DBMS_SESSION.CLEAR_CONTEXT('clientcontext', 'a');
 ERROR:  CLIENT_IDENTIFIER of DBMS_SESSION.CLEAR_CONTEXT is not supported
 DETAIL:  It is for contexts that are accessed globally.
 HINT:  The attribute is the third argument.
-CONTEXT:  PL/iSQL function sys.dbms_session.clear_context line 16 at RAISE
+CONTEXT:  PL/iSQL function sys.dbms_session.clear_context line 17 at RAISE
 CALL DBMS_SESSION.CLEAR_CONTEXT('clientcontext', attribute => 'a');
 CALL DBMS_SESSION.CLEAR_CONTEXT('clientcontext', NULL, 'x');
 DECLARE
@@ -355,7 +355,7 @@ SELECT current_user;
 
 CALL DBMS_SESSION.SET_ROLE('none; DROP TABLE regress_ctx.emp');
 ERROR:  invalid argument of DBMS_SESSION.SET_ROLE
-CONTEXT:  PL/iSQL function sys.dbms_session.set_role line 56 at RAISE
+CONTEXT:  PL/iSQL function sys.dbms_session.set_role line 57 at RAISE
 RESET ROLE;
 -- other procedures
 CALL DBMS_SESSION.SET_NLS('nls_date_format', '''DD.MM.YYYY''');
@@ -375,15 +375,15 @@ SHOW nls_date_format;
 CALL DBMS_SESSION.SET_NLS('nls_date_format', 'DD.MM.YYYY');
 ERROR:  invalid argument of DBMS_SESSION.SET_NLS
 HINT:  A string needs quotes that are part of the value, such as '''DD.MM.YYYY'''.
-CONTEXT:  PL/iSQL function sys.dbms_session.set_nls line 68 at RAISE
+CONTEXT:  PL/iSQL function sys.dbms_session.set_nls line 69 at RAISE
 CALL DBMS_SESSION.SET_NLS('nls_date_format = ''x'' work_mem', '1');
 ERROR:  invalid argument of DBMS_SESSION.SET_NLS
 HINT:  A string needs quotes that are part of the value, such as '''DD.MM.YYYY'''.
-CONTEXT:  PL/iSQL function sys.dbms_session.set_nls line 68 at RAISE
+CONTEXT:  PL/iSQL function sys.dbms_session.set_nls line 69 at RAISE
 CALL DBMS_SESSION.SET_NLS('work_mem', '100');
 ERROR:  invalid argument of DBMS_SESSION.SET_NLS
 HINT:  A string needs quotes that are part of the value, such as '''DD.MM.YYYY'''.
-CONTEXT:  PL/iSQL function sys.dbms_session.set_nls line 68 at RAISE
+CONTEXT:  PL/iSQL function sys.dbms_session.set_nls line 69 at RAISE
 BEGIN
   RAISE NOTICE '% % %', LENGTH(DBMS_SESSION.UNIQUE_SESSION_ID),
     DBMS_SESSION.IS_SESSION_ALIVE(DBMS_SESSION.UNIQUE_SESSION_ID), DBMS_SESSION.IS_SESSION_ALIVE('00');

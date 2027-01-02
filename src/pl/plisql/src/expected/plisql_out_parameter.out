@@ -1033,6 +1033,7 @@ begin
      ee,       -- uninitialized variable
      ff        -- initialized variable
    );
+
   raise notice 'after procedure p:';
   raise notice 'IN aa = %', aa;
   raise notice 'IN bb = %', bb;
@@ -1086,6 +1087,7 @@ begin
      ee,       -- uninitialized variable
      ff        -- initialized variable
    );
+
   raise notice 'after procedure p:';
   raise notice 'IN aa = %', aa;
   raise notice 'IN bb = %', bb;

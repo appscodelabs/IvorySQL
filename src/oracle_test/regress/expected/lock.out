@@ -244,6 +244,7 @@ CREATE FUNCTION test_atomic_ops()
     RETURNS bool
     AS :'regresslib'
     LANGUAGE C;
+
 SELECT test_atomic_ops();
  test_atomic_ops 
 -----------------

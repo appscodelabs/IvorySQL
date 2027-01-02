@@ -867,6 +867,7 @@ raise notice 'old value of v9 is %', :v9;
 raise notice 'old value of v10 is %', :v10;
 raise notice 'old value of v11 is %', :v11;
 raise notice 'old value of v12 is %', :v12;
+
 lval1 := :v1;
 lval2 := :v2;
 lval3 := :v3;
@@ -879,6 +880,7 @@ lval9 := :v9;
 lval10 := :v10;
 lval11 := :v11;
 lval12 := :v12;
+
 :v1 := 3.141592657;
 :v2 := 3.141592657;
 :v3 := 3.141592657;
@@ -891,6 +893,7 @@ lval12 := :v12;
 :v10 := 'new value = ' || :v10;
 :v11 := 'new value = ' || :v11;
 :v12 := 'new value = ' || :v12;
+
 raise notice 'new value of v1 is %', :v1;
 raise notice 'new value of v2 is %', :v2;
 raise notice 'new value of v3 is %', :v3;
@@ -903,6 +906,7 @@ raise notice 'new value of v9 is %', :v9;
 raise notice 'new value of v10 is %', :v10;
 raise notice 'new value of v11 is %', :v11;
 raise notice 'new value of v12 is %', :v12;
+
 raise notice 'the value of local variable is %', lval1;
 raise notice 'the value of local variable is %', lval2;
 raise notice 'the value of local variable is %', lval3;

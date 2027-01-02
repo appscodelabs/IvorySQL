@@ -233,12 +233,12 @@ ERROR:  value too long for type varchar2(3 byte)
 CONTEXT:  PL/iSQL function rep2(varchar2) line 2 at collection element assignment
 SELECT rep3() FROM dual;
 ERROR:  VARRAY limit exceeded: declared 2, EXTEND would reach 3
-CONTEXT:  PL/iSQL function p line 2 at collection method
+CONTEXT:  PL/iSQL function p line 3 at collection method
 SQL statement "CALL p(x)"
-PL/iSQL function rep3() line 3 at CALL
+PL/iSQL function rep3() line 4 at CALL
 SELECT rep.f('abcd') FROM dual;
 ERROR:  value too long for type varchar2(3 byte)
-CONTEXT:  PL/iSQL function sc.rep.f line 2 during statement block local variable initialization
+CONTEXT:  PL/iSQL function sc.rep.f line 3 during statement block local variable initialization
 -- Other types don't matter
 CREATE TYPE rx AS TABLE OF NUMBER;
 /

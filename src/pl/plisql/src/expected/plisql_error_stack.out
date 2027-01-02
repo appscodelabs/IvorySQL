@@ -63,83 +63,83 @@ END;
 /
 NOTICE:  --- direct 1: -1476 <ORA-01476: division by zero>
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
+ORA-06512: at "public.estack_p", line 12
 
 NOTICE:  --- direct 2: 100 <ORA-01403: no data found>
 ORA-01403: no data found
-ORA-06512: at "public.estack_p", line 12
+ORA-06512: at "public.estack_p", line 13
 
 NOTICE:  --- direct 3: -20001 <ORA-20001: app>
 ORA-20001: app
-ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_p", line 14
 
 NOTICE:  --- direct 4: -20001 <ORA-20001: app keep>
 ORA-20001: app keep
-ORA-06512: at "public.estack_p", line 14
+ORA-06512: at "public.estack_p", line 15
 
 NOTICE:  --- direct 5: -20005 <ORA-20005: >
 ORA-20005: 
-ORA-06512: at "public.estack_p", line 15
+ORA-06512: at "public.estack_p", line 16
 
 NOTICE:  --- direct 6: 1 <User-Defined Exception>
 ORA-06510: PL/SQL: unhandled user-defined exception
-ORA-06512: at "public.estack_p", line 16
+ORA-06512: at "public.estack_p", line 17
 
 NOTICE:  --- direct 7: -1 <ORA-00001: unique constraint (.) violated>
 ORA-00001: unique constraint (.) violated
-ORA-06512: at "public.estack_p", line 17
+ORA-06512: at "public.estack_p", line 18
 
 NOTICE:  --- direct 8: -20001 <ORA-20001: ORA-01403: fake>
 ORA-20001: ORA-01403: fake
-ORA-06512: at "public.estack_p", line 18
+ORA-06512: at "public.estack_p", line 19
 
 NOTICE:  --- direct 9: 100 <ORA-01403: query returned no rows>
 ORA-01403: query returned no rows
-ORA-06512: at "public.estack_p", line 19
+ORA-06512: at "public.estack_p", line 20
 
 NOTICE:  --- direct 10: -1 <ORA-00001: duplicate key value violates unique constraint "estack_u">
 ORA-00001: duplicate key value violates unique constraint "estack_u"
-ORA-06512: at "public.estack_p", line 20
+ORA-06512: at "public.estack_p", line 21
 
 NOTICE:  --- direct 11: -6502 <ORA-06502: value too long for type varchar2(2 byte)>
 ORA-06502: value too long for type varchar2(2 byte)
-ORA-06512: at "public.estack_p", line 21
+ORA-06512: at "public.estack_p", line 22
 
 NOTICE:  --- direct 12: -6502 <ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "abc">
 ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "abc"
-ORA-06512: at "public.estack_p", line 22
+ORA-06512: at "public.estack_p", line 23
 
 NOTICE:  --- direct 13: -1400 <ORA-01400: null value in column "b" of relation "estack_t" violates not-null constraint>
 ORA-01400: null value in column "b" of relation "estack_t" violates not-null constraint
-ORA-06512: at "public.estack_p", line 23
+ORA-06512: at "public.estack_p", line 24
 
 NOTICE:  --- direct 14: -12899 <ORA-12899: value too large for column "public"."estack_t"."b" (actual: 4, maximum: 3)>
 ORA-12899: value too large for column "public"."estack_t"."b" (actual: 4, maximum: 3)
-ORA-06512: at "public.estack_p", line 24
+ORA-06512: at "public.estack_p", line 25
 
 NOTICE:  --- direct 15: -942 <ORA-00942: table or view "estack_nothing" does not exist>
 ORA-00942: table or view "estack_nothing" does not exist
-ORA-06512: at "public.estack_p", line 25
+ORA-06512: at "public.estack_p", line 26
 
 NOTICE:  --- direct 16: -1001 <ORA-01001: cursor variable "c" is null>
 ORA-01001: cursor variable "c" is null
-ORA-06512: at "public.estack_p", line 26
+ORA-06512: at "public.estack_p", line 27
 
 NOTICE:  --- direct 17: -1422 <ORA-01422: exact fetch returns more than requested number of rows>
 ORA-01422: exact fetch returns more than requested number of rows
-ORA-06512: at "public.estack_p", line 27
+ORA-06512: at "public.estack_p", line 28
 
 NOTICE:  --- direct 18: -20001 <ORA-20001: >
 ORA-20001: 
-ORA-06512: at "public.estack_p", line 28
+ORA-06512: at "public.estack_p", line 29
 
 NOTICE:  --- direct 19: 16801924 <syntax error at or near "selec">
 syntax error at or near "selec"
-ORA-06512: at "public.estack_p", line 29
+ORA-06512: at "public.estack_p", line 30
 
 NOTICE:  --- direct 20: 1 <ORA-01403: of a user>
 ORA-01403: of a user
-ORA-06512: at "public.estack_p", line 30
+ORA-06512: at "public.estack_p", line 31
 
 -- it has up to 512 bytes, and no half characters
 BEGIN
@@ -222,169 +222,169 @@ END;
 /
 NOTICE:  --- inner block 1: -1476 <ORA-01476: division by zero>
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
+ORA-06512: at "public.estack_p", line 12
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
+ORA-06512: at "public.estack_p", line 12
 
 NOTICE:  --- after inner block 1: -1476 <ORA-01476: division by zero>
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
+ORA-06512: at "public.estack_p", line 12
 
 NOTICE:  --- inner block 2: 100 <ORA-01403: no data found>
 ORA-01403: no data found
-ORA-06512: at "public.estack_p", line 12
+ORA-06512: at "public.estack_p", line 13
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
+ORA-06512: at "public.estack_p", line 12
 
 NOTICE:  --- after inner block 2: -1476 <ORA-01476: division by zero>
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
+ORA-06512: at "public.estack_p", line 12
 
 NOTICE:  --- inner block 3: -20001 <ORA-20001: app>
 ORA-20001: app
-ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_p", line 14
 
 NOTICE:  --- after inner block 3: -1476 <ORA-01476: division by zero>
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
+ORA-06512: at "public.estack_p", line 12
 
 NOTICE:  --- inner block 4: -20001 <ORA-20001: app keep>
 ORA-20001: app keep
-ORA-06512: at "public.estack_p", line 14
+ORA-06512: at "public.estack_p", line 15
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
+ORA-06512: at "public.estack_p", line 12
 
 NOTICE:  --- after inner block 4: -1476 <ORA-01476: division by zero>
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
+ORA-06512: at "public.estack_p", line 12
 
 NOTICE:  --- inner block 5: -20005 <ORA-20005: >
 ORA-20005: 
-ORA-06512: at "public.estack_p", line 15
+ORA-06512: at "public.estack_p", line 16
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
+ORA-06512: at "public.estack_p", line 12
 
 NOTICE:  --- after inner block 5: -1476 <ORA-01476: division by zero>
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
+ORA-06512: at "public.estack_p", line 12
 
 NOTICE:  --- out of handler 1: -1476 <ORA-01476: division by zero>
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
-ORA-06512: at "public.estack_q", line 4
+ORA-06512: at "public.estack_p", line 12
+ORA-06512: at "public.estack_q", line 5
 ORA-01403: no data found
-ORA-06512: at "public.estack_p", line 12
-ORA-06512: at "public.estack_q", line 2
+ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_q", line 3
 
-NOTICE:  ORA-06512: at "public.estack_p", line 11
-ORA-06512: at "public.estack_q", line 4
+NOTICE:  ORA-06512: at "public.estack_p", line 12
+ORA-06512: at "public.estack_q", line 5
 ORA-06512: at line 16
-ORA-06512: at "public.estack_p", line 12
-ORA-06512: at "public.estack_q", line 2
+ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_q", line 3
 
 NOTICE:  --- out of handler 2: 100 <ORA-01403: no data found>
 ORA-01403: no data found
-ORA-06512: at "public.estack_p", line 12
-ORA-06512: at "public.estack_q", line 4
+ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_q", line 5
 ORA-01403: no data found
-ORA-06512: at "public.estack_p", line 12
-ORA-06512: at "public.estack_q", line 2
+ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_q", line 3
 
-NOTICE:  ORA-06512: at "public.estack_p", line 12
-ORA-06512: at "public.estack_q", line 4
+NOTICE:  ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_q", line 5
 ORA-06512: at line 16
-ORA-06512: at "public.estack_p", line 12
-ORA-06512: at "public.estack_q", line 2
+ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_q", line 3
 
 NOTICE:  --- out of handler 3: -20001 <ORA-20001: app>
 ORA-20001: app
-ORA-06512: at "public.estack_p", line 13
-ORA-06512: at "public.estack_q", line 4
+ORA-06512: at "public.estack_p", line 14
+ORA-06512: at "public.estack_q", line 5
 
-NOTICE:  ORA-06512: at "public.estack_p", line 13
-ORA-06512: at "public.estack_q", line 4
+NOTICE:  ORA-06512: at "public.estack_p", line 14
+ORA-06512: at "public.estack_q", line 5
 ORA-06512: at line 16
 
 NOTICE:  --- out of handler 4: -20001 <ORA-20001: app keep>
 ORA-20001: app keep
-ORA-06512: at "public.estack_p", line 14
-ORA-06512: at "public.estack_q", line 4
+ORA-06512: at "public.estack_p", line 15
+ORA-06512: at "public.estack_q", line 5
 ORA-01403: no data found
-ORA-06512: at "public.estack_p", line 12
-ORA-06512: at "public.estack_q", line 2
+ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_q", line 3
 
-NOTICE:  ORA-06512: at "public.estack_p", line 14
-ORA-06512: at "public.estack_q", line 4
+NOTICE:  ORA-06512: at "public.estack_p", line 15
+ORA-06512: at "public.estack_q", line 5
 ORA-06512: at line 16
-ORA-06512: at "public.estack_p", line 12
-ORA-06512: at "public.estack_q", line 2
+ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_q", line 3
 
 NOTICE:  --- out of handler 5: -20005 <ORA-20005: >
 ORA-20005: 
-ORA-06512: at "public.estack_p", line 15
-ORA-06512: at "public.estack_q", line 4
+ORA-06512: at "public.estack_p", line 16
+ORA-06512: at "public.estack_q", line 5
 ORA-01403: no data found
-ORA-06512: at "public.estack_p", line 12
-ORA-06512: at "public.estack_q", line 2
+ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_q", line 3
 
-NOTICE:  ORA-06512: at "public.estack_p", line 15
-ORA-06512: at "public.estack_q", line 4
+NOTICE:  ORA-06512: at "public.estack_p", line 16
+ORA-06512: at "public.estack_q", line 5
 ORA-06512: at line 16
-ORA-06512: at "public.estack_p", line 12
-ORA-06512: at "public.estack_q", line 2
+ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_q", line 3
 
 NOTICE:  --- keep without a former error: -20001 <ORA-20001: app keep>
 ORA-20001: app keep
-ORA-06512: at "public.estack_p", line 14
+ORA-06512: at "public.estack_p", line 15
 
 NOTICE:  --- three: -20005 <ORA-20005: >
 ORA-20005: 
-ORA-06512: at "public.estack_p", line 15
+ORA-06512: at "public.estack_p", line 16
 ORA-06512: at line 28
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
-ORA-06512: at "public.estack_q", line 4
+ORA-06512: at "public.estack_p", line 12
+ORA-06512: at "public.estack_q", line 5
 ORA-06512: at line 28
 ORA-01403: no data found
-ORA-06512: at "public.estack_p", line 12
-ORA-06512: at "public.estack_q", line 2
+ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_q", line 3
 
 NOTICE:  --- three, keep: -20001 <ORA-20001: app keep>
 ORA-20001: app keep
-ORA-06512: at "public.estack_p", line 14
+ORA-06512: at "public.estack_p", line 15
 ORA-06512: at line 33
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
-ORA-06512: at "public.estack_q", line 4
+ORA-06512: at "public.estack_p", line 12
+ORA-06512: at "public.estack_q", line 5
 ORA-06512: at line 33
 ORA-01403: no data found
-ORA-06512: at "public.estack_p", line 12
-ORA-06512: at "public.estack_q", line 2
+ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_q", line 3
 
 NOTICE:  --- three, no keep: -20001 <ORA-20001: app>
 ORA-20001: app
-ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_p", line 14
 ORA-06512: at line 38
 
 NOTICE:  --- raised again: -1476 <ORA-01476: division by zero>
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
-ORA-06512: at "public.estack_q", line 4
+ORA-06512: at "public.estack_p", line 12
+ORA-06512: at "public.estack_q", line 5
 ORA-06512: at line 43
 ORA-01403: no data found
-ORA-06512: at "public.estack_p", line 12
-ORA-06512: at "public.estack_q", line 2
+ORA-06512: at "public.estack_p", line 13
+ORA-06512: at "public.estack_q", line 3
 
 NOTICE:  --- after a handler: -1476 <ORA-01476: division by zero>
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
+ORA-06512: at "public.estack_p", line 12
 
 -- An error that left a handler, and that the client got, is forgotten.
 CALL estack_q(2, 1);
 ERROR:  division by zero
-CONTEXT:  PL/iSQL function estack_p(number) line 11 at assignment
+CONTEXT:  PL/iSQL function estack_p(number) line 12 at assignment
 SQL statement "CALL estack_p(b)"
-PL/iSQL function estack_q(number,number) line 4 at CALL
+PL/iSQL function estack_q(number,number) line 5 at CALL
 BEGIN
   estack_p(1);
 EXCEPTION WHEN OTHERS THEN
@@ -393,7 +393,7 @@ END;
 /
 NOTICE:  --- after an error of the client: -1476 <ORA-01476: division by zero>
 ORA-01476: division by zero
-ORA-06512: at "public.estack_p", line 11
+ORA-06512: at "public.estack_p", line 12
 
 -- The client gets the same message as before, except for an exception of the
 -- package STANDARD that is raised by its name.

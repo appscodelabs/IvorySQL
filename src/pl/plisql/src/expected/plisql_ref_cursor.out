@@ -247,14 +247,14 @@ NOTICE:  (1,ann,10)
 NOTICE:  (5,five)
 ERROR:  query does not match the return type of cursor variable "c"
 DETAIL:  The query returns too few columns.
-CONTEXT:  PL/iSQL function public.cv_pk.bad line 9 at OPEN
+CONTEXT:  PL/iSQL function public.cv_pk.bad line 10 at OPEN
 SQL statement "CALL cv_pk.bad(b)"
 PL/iSQL function inline_code_block line 15 at CALL
 DECLARE c cv_pk.strong_rec; BEGIN cv_param_bad(c); END;
 /
 ERROR:  query does not match the return type of cursor variable "c"
 DETAIL:  The query returns too few columns.
-CONTEXT:  PL/iSQL function cv_param_bad(public.cv_pk.strong_rec) line 1 at OPEN
+CONTEXT:  PL/iSQL function cv_param_bad(public.cv_pk.strong_rec) line 2 at OPEN
 SQL statement "CALL cv_param_bad(c)"
 PL/iSQL function inline_code_block line 1 at CALL
 DECLARE c cv_pk.priv; BEGIN NULL; END;
@@ -283,7 +283,7 @@ ALTER TABLE cv_emp ADD note varchar2(5);
 SELECT cv_changed() FROM dual;
 ERROR:  query does not match the return type of cursor variable "c"
 DETAIL:  The query returns too few columns.
-CONTEXT:  PL/iSQL function cv_changed() line 4 at OPEN
+CONTEXT:  PL/iSQL function cv_changed() line 5 at OPEN
 ALTER TABLE cv_emp DROP COLUMN note;
 SELECT cv_changed() FROM dual;
  cv_changed 
@@ -477,7 +477,7 @@ DECLARE c cv_app.inv.t; BEGIN c := cv_app.inv.f; END;
 /
 ERROR:  permission denied for table cv_secret
 CONTEXT:  SQL statement "SELECT t FROM cv_app.cv_secret"
-PL/iSQL function cv_app.inv.f line 2 at OPEN
+PL/iSQL function cv_app.inv.f line 3 at OPEN
 PL/iSQL function inline_code_block line 1 at assignment
 RESET SESSION AUTHORIZATION;
 SET client_min_messages = warning;

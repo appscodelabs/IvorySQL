@@ -254,22 +254,16 @@ END;
 REVOKE EXECUTE ON FUNCTION hidden() FROM PUBLIC;
 CREATE TABLE hidden_table (hidden_column number DEFAULT 4712);
 SELECT line, text FROM all_source WHERE owner = 'REGRESS_RGT_APP' AND name = 'HIDDEN' ORDER BY line;
- line |               text                
-------+-----------------------------------
- 1    | FUNCTION regress_rgt_app.hidden()+
+ line |                               text                                
+------+-------------------------------------------------------------------
+ 1    | FUNCTION regress_rgt_app.hidden() RETURN number AUTHID DEFINER IS+
       | 
- 2    |  RETURN number                   +
+ 2    | BEGIN                                                            +
       | 
- 3    |  AUTHID DEFINER                  +
+ 3    |   RETURN 4711;                                                   +
       | 
- 4    | IS                               +
-      | 
- 5    | BEGIN                            +
-      | 
- 6    |   RETURN 4711;                   +
-      | 
- 7    | END;
-(7 rows)
+ 4    | END;
+(4 rows)
 
 SET SESSION AUTHORIZATION regress_rgt_eve;
 CREATE FUNCTION spy(a varchar2) RETURNS boolean LANGUAGE plpgsql COST 0.0001 AS $$

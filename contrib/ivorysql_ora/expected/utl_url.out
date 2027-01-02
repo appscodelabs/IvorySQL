@@ -207,11 +207,11 @@ SELECT utl_url.escape('é') AS default_charset,
 -- An unrecognized character set is rejected
 SELECT utl_url.escape('a b', FALSE, 'NO_SUCH_CHARSET');
 ERROR:  UTL_URL: unrecognized URL character set "NO_SUCH_CHARSET"
-CONTEXT:  PL/iSQL function sys.utl_url.escape line 5 at RETURN
+CONTEXT:  PL/iSQL function sys.utl_url.escape line 7 at RETURN
 -- A character with no representation in the target character set is rejected
 SELECT utl_url.escape('中文', FALSE, 'LATIN1');
 ERROR:  character with byte sequence 0xe4 0xb8 0xad in encoding "UTF8" has no equivalent in encoding "LATIN1"
-CONTEXT:  PL/iSQL function sys.utl_url.escape line 5 at RETURN
+CONTEXT:  PL/iSQL function sys.utl_url.escape line 7 at RETURN
 -- ============================================================
 -- Tests for UTL_URL.UNESCAPE
 -- ============================================================
@@ -317,11 +317,11 @@ SELECT utl_url.unescape('%E9', 'LATIN1') AS latin1_decode;
 -- Declared deviation, pinned here so the difference stays visible.
 SELECT utl_url.unescape('%E9');
 ERROR:  invalid byte sequence for encoding "UTF8": 0xe9
-CONTEXT:  PL/iSQL function sys.utl_url.unescape line 11 at RETURN
+CONTEXT:  PL/iSQL function sys.utl_url.unescape line 13 at RETURN
 -- An unrecognized character set is rejected (Oracle reports ORA-01482)
 SELECT utl_url.unescape('a%20b', 'NO_SUCH_CHARSET');
 ERROR:  UTL_URL: unrecognized URL character set "NO_SUCH_CHARSET"
-CONTEXT:  PL/iSQL function sys.utl_url.unescape line 11 at RETURN
+CONTEXT:  PL/iSQL function sys.utl_url.unescape line 13 at RETURN
 -- ============================================================
 -- Round-trip identity: UNESCAPE(ESCAPE(x)) = x
 -- ============================================================
@@ -371,30 +371,30 @@ SELECT utl_url.unescape(utl_url.escape(';/?:@&=+$%,# <>"', TRUE)) = ';/?:@&=+$%,
 SELECT utl_url.unescape('bad%');
 ERROR:  UTL_URL.UNESCAPE: truncated escape code sequence in URL
 DETAIL:  A "%" at position 4 is not followed by two hexadecimal digits.
-CONTEXT:  PL/iSQL function sys.utl_url.unescape line 11 at RETURN
+CONTEXT:  PL/iSQL function sys.utl_url.unescape line 13 at RETURN
 -- '%' followed by non-hexadecimal characters
 SELECT utl_url.unescape('%ZZ');
 ERROR:  UTL_URL.UNESCAPE: badly formed escape code sequence in URL
 DETAIL:  The escape code sequence at position 1 is not "%" followed by two hexadecimal digits.
-CONTEXT:  PL/iSQL function sys.utl_url.unescape line 11 at RETURN
+CONTEXT:  PL/iSQL function sys.utl_url.unescape line 13 at RETURN
 -- '%' followed by only one hexadecimal digit
 SELECT utl_url.unescape('a%2');
 ERROR:  UTL_URL.UNESCAPE: truncated escape code sequence in URL
 DETAIL:  A "%" at position 2 is not followed by two hexadecimal digits.
-CONTEXT:  PL/iSQL function sys.utl_url.unescape line 11 at RETURN
+CONTEXT:  PL/iSQL function sys.utl_url.unescape line 13 at RETURN
 -- A literal '%' in the middle of an otherwise valid URL
 SELECT utl_url.unescape('100%20%pure');
 ERROR:  UTL_URL.UNESCAPE: badly formed escape code sequence in URL
 DETAIL:  The escape code sequence at position 7 is not "%" followed by two hexadecimal digits.
-CONTEXT:  PL/iSQL function sys.utl_url.unescape line 11 at RETURN
+CONTEXT:  PL/iSQL function sys.utl_url.unescape line 13 at RETURN
 -- %00 cannot be represented in a text value
 SELECT utl_url.unescape('a%00b');
 ERROR:  UTL_URL.UNESCAPE: escaped NUL character (%00) is not supported
-CONTEXT:  PL/iSQL function sys.utl_url.unescape line 11 at RETURN
+CONTEXT:  PL/iSQL function sys.utl_url.unescape line 13 at RETURN
 -- A %XX group that does not form a valid character in the source charset
 SELECT utl_url.unescape('%E4%B8', 'UTF8');
 ERROR:  invalid byte sequence for encoding "UTF8": 0xe4 0xb8
-CONTEXT:  PL/iSQL function sys.utl_url.unescape line 11 at RETURN
+CONTEXT:  PL/iSQL function sys.utl_url.unescape line 13 at RETURN
 -- ============================================================
 -- PL/iSQL package interface
 -- ============================================================
@@ -445,5 +445,5 @@ END;
 /
 ERROR:  UTL_URL.UNESCAPE: truncated escape code sequence in URL
 DETAIL:  A "%" at position 4 is not followed by two hexadecimal digits.
-CONTEXT:  PL/iSQL function sys.utl_url.unescape line 11 at RETURN
+CONTEXT:  PL/iSQL function sys.utl_url.unescape line 13 at RETURN
 PL/iSQL function inline_code_block line 4 at assignment

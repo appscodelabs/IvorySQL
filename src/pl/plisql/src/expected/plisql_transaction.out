@@ -812,7 +812,7 @@ SET ROLE regress_transaction_mode_switcher;
 CALL transaction_definer_mode_switch();
 ERROR:  PL/iSQL code cannot change "ivorysql.compatible_mode" to "pg"
 HINT:  Use SET outside of PL/iSQL, or call a function in another language that has a SET clause.
-CONTEXT:  PL/iSQL function transaction_definer_mode_switch() line 6 at EXECUTE
+CONTEXT:  PL/iSQL function transaction_definer_mode_switch() line 7 at EXECUTE
 SHOW ivorysql.compatible_mode;
  ivorysql.compatible_mode 
 --------------------------

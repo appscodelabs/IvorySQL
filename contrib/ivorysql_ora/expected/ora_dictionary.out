@@ -422,14 +422,11 @@ HR|TODAY|NULL|NULL|0|1|DATE|OUT|N
 (8 rows)
 SELECT name, type, line, rtrim(text, chr(10)) AS text FROM user_source ORDER BY type, name, line;
 name|type|line|text
-RAISE_SAL|FUNCTION|1|FUNCTION regress_dict_scott.raise_sal(p_sal number, OUT p_note varchar2, p_pct number DEFAULT 10)
-RAISE_SAL|FUNCTION|2| RETURN number
-RAISE_SAL|FUNCTION|3| AUTHID DEFINER
-RAISE_SAL|FUNCTION|4|IS 
-RAISE_SAL|FUNCTION|5|BEGIN
-RAISE_SAL|FUNCTION|6|  p_note := 'x';
-RAISE_SAL|FUNCTION|7|  RETURN p_sal * p_pct;
-RAISE_SAL|FUNCTION|8|END;
+RAISE_SAL|FUNCTION|1|FUNCTION regress_dict_scott.raise_sal(p_sal number, OUT p_note varchar2, p_pct number DEFAULT 10) RETURN number AUTHID DEFINER IS
+RAISE_SAL|FUNCTION|2|BEGIN
+RAISE_SAL|FUNCTION|3|  p_note := 'x';
+RAISE_SAL|FUNCTION|4|  RETURN p_sal * p_pct;
+RAISE_SAL|FUNCTION|5|END;
 HR|PACKAGE|1|PACKAGE HR IS
 HR|PACKAGE|2|PROCEDURE hire(p_name varchar2);
 HR|PACKAGE|3|  PROCEDURE hire(p_no number);
@@ -440,12 +437,10 @@ HR|PACKAGE BODY|2|PROCEDURE hire(p_name varchar2) IS BEGIN NULL; END;
 HR|PACKAGE BODY|3|  PROCEDURE hire(p_no number) IS BEGIN NULL; END;
 HR|PACKAGE BODY|4|  FUNCTION today RETURN date IS BEGIN RETURN sysdate; END;
 HR|PACKAGE BODY|5|END;
-FIRE|PROCEDURE|1|PROCEDURE regress_dict_scott.fire(IN p_ename emp.ename%TYPE)
-FIRE|PROCEDURE|2| AUTHID CURRENT_USER
-FIRE|PROCEDURE|3|IS 
-FIRE|PROCEDURE|4|BEGIN
-FIRE|PROCEDURE|5|  NULL;
-FIRE|PROCEDURE|6|END;
+FIRE|PROCEDURE|1|PROCEDURE regress_dict_scott.fire(IN p_ename emp.ename%TYPE) AUTHID CURRENT_USER IS
+FIRE|PROCEDURE|2|BEGIN
+FIRE|PROCEDURE|3|  NULL;
+FIRE|PROCEDURE|4|END;
 EMP_TRG|TRIGGER|1|TRIGGER emp_trg BEFORE INSERT OR UPDATE OF sal ON regress_dict_scott.emp REFERENCING NEW AS n FOR EACH ROW WHEN ((n.sal > (10)::number))
 EMP_TRG|TRIGGER|2|BEGIN
 EMP_TRG|TRIGGER|3|  :n.job := 'RICH';
@@ -459,7 +454,7 @@ PHONES|TYPE|1|TYPE phones AS VARRAY(3) OF varchar2(20)
 ADDRESS|TYPE BODY|1|TYPE BODY ADDRESS IS
 ADDRESS|TYPE BODY|2|MEMBER FUNCTION label RETURN varchar2 IS BEGIN RETURN street; END;
 ADDRESS|TYPE BODY|3|END;
-(37 rows)
+(32 rows)
 SELECT type_name, typecode, attributes, methods, final, instantiable FROM user_types ORDER BY 1;
 type_name|typecode|attributes|methods|final|instantiable
 ADDRESS|OBJECT|2|1|YES|YES

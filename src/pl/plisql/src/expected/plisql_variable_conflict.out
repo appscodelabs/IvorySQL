@@ -207,7 +207,7 @@ LINE 1: SELECT count(*)        FROM t WHERE v = v
                                             ^
 DETAIL:  It could refer to either a PL/iSQL variable or a table column.
 QUERY:  SELECT count(*)        FROM t WHERE v = v
-CONTEXT:  PL/iSQL function plisql_vconf.p.cnt line 2 at SQL statement
+CONTEXT:  PL/iSQL function plisql_vconf.p.cnt line 3 at SQL statement
 RESET plisql.variable_conflict;
 CREATE OR REPLACE PACKAGE BODY p IS
   #variable_conflict error
@@ -221,7 +221,7 @@ LINE 1: SELECT count(*)        FROM t WHERE v = v
                                             ^
 DETAIL:  It could refer to either a PL/iSQL variable or a table column.
 QUERY:  SELECT count(*)        FROM t WHERE v = v
-CONTEXT:  PL/iSQL function plisql_vconf.p.cnt line 3 at SQL statement
+CONTEXT:  PL/iSQL function plisql_vconf.p.cnt line 4 at SQL statement
 CREATE OR REPLACE PACKAGE BODY p IS
   FUNCTION cnt(v varchar2) RETURN varchar2 IS a int;
   BEGIN SELECT count(*) INTO a FROM t WHERE v = v; RETURN a; END;
@@ -245,9 +245,9 @@ LINE 1: SELECT count(*)        FROM t WHERE id = id
                                             ^
 DETAIL:  It could refer to either a PL/iSQL variable or a table column.
 QUERY:  SELECT count(*)        FROM t WHERE id = id
-CONTEXT:  PL/iSQL function nested line 3 at SQL statement
+CONTEXT:  PL/iSQL function nested line 4 at SQL statement
 SQL statement "CALL nested()"
-PL/iSQL function g() line 4 at CALL
+PL/iSQL function g() line 5 at CALL
 CREATE OR REPLACE FUNCTION g RETURN int IS
   #variable_conflict use_variable
   id int := 1; c int;
@@ -269,7 +269,7 @@ LINE 1: SELECT count(*)        FROM t WHERE id = id
                                             ^
 DETAIL:  It could refer to either a PL/iSQL variable or a table column.
 QUERY:  SELECT count(*)        FROM t WHERE id = id
-CONTEXT:  PL/iSQL function h() line 2 at SQL statement
+CONTEXT:  PL/iSQL function h() line 3 at SQL statement
 -- Only the privileges of what is meant are needed.
 CREATE USER vconf_joe;
 GRANT USAGE ON SCHEMA plisql_vconf TO vconf_joe;

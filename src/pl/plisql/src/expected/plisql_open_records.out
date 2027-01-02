@@ -54,6 +54,7 @@ BEGIN
   a(2).ids(1) := 0;
   a(1).n := 7;
   RAISE NOTICE 'a(1) % %, a(2) % %', a(1).n, p.show(a(1).ids), a(2).n, p.show(a(2).ids);
+
   r.k.ids := p.big(1000);
   r.k.ids(1) := 51;
   s := r;
@@ -62,6 +63,7 @@ BEGIN
   r.k.c := 9;
   a(3).k.ids(2) := 0;
   RAISE NOTICE 'r % %, s % %, a(3) %', r.k.c, p.show(r.k.ids), s.k.c, p.show(s.k.ids), p.show(a(3).k.ids);
+
   o.r := r;
   o.a := a;
   o.r.k.ids(1) := 71;

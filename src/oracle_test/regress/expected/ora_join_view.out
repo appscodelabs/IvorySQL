@@ -540,7 +540,7 @@ LINE 1: UPDATE (SELECT a.x, b.y FROM jv_a a, jv_b b WHERE a.fk = b.k...
 DETAIL:  A row of "a" could appear more than once in the join, or not be there in an outer join.
 HINT:  The other tables need a unique index on the columns of the join condition.
 QUERY:  UPDATE (SELECT a.x, b.y FROM jv_a a, jv_b b WHERE a.fk = b.k) SET x = y + n
-CONTEXT:  PL/iSQL function jv_p(number) line 2 at SQL statement
+CONTEXT:  PL/iSQL function jv_p(number) line 3 at SQL statement
 UPDATE jv_v SET x = y WHERE id = 1;
 ERROR:  ORA-01779: cannot modify a column which maps to a non key-preserved table
 DETAIL:  A row of "a" could appear more than once in the join, or not be there in an outer join.
@@ -554,7 +554,7 @@ LINE 1: UPDATE (SELECT a.x, b.y FROM jv_a a, jv_b b WHERE a.fk = b.k...
 DETAIL:  A row of "a" could appear more than once in the join, or not be there in an outer join.
 HINT:  The other tables need a unique index on the columns of the join condition.
 QUERY:  UPDATE (SELECT a.x, b.y FROM jv_a a, jv_b b WHERE a.fk = b.k) SET x = y + n
-CONTEXT:  PL/iSQL function jv_p(number) line 2 at SQL statement
+CONTEXT:  PL/iSQL function jv_p(number) line 3 at SQL statement
 DELETE FROM jv_b WHERE y = 11;
 CREATE UNIQUE INDEX jv_b_k ON jv_b (k);
 CALL jv_p(1);

@@ -1173,6 +1173,7 @@ begin
     raise info '%', id;
     return id;
 end; $$ language plisql;
+
 --print 23
 do $$
 declare
@@ -1209,6 +1210,7 @@ begin
     raise info '%', id;
     return id;
 end; $$ language plisql;
+
 --print 23
 do $$
 declare
@@ -3994,6 +3996,7 @@ CREATE OR REPLACE PACKAGE BODY test_pkg_1005 IS
     BEGIN
         NULL;  -- private_proc does nothing visible
     END private_proc;
+
     FUNCTION get_value RETURN NUMBER IS
     BEGIN
         RETURN 42;
@@ -4014,6 +4017,7 @@ CREATE OR REPLACE PACKAGE BODY test_pkg_1005 IS
     BEGIN
         RAISE INFO 'v_local=%', v_local;
     END private_proc;
+
     FUNCTION get_value RETURN NUMBER IS
     BEGIN
         private_proc(100);  -- now call private_proc
@@ -4033,6 +4037,7 @@ DROP PACKAGE test_pkg_1005;
 -- Test 3: Standalone function with nested procedure (not in package)
 CREATE OR REPLACE FUNCTION test_func_1005(p_input NUMBER) RETURN NUMBER AS
     v_result NUMBER := 0;
+
     PROCEDURE helper(p_val NUMBER) IS
         v_local NUMBER := p_val;  -- local var initialized from parameter
     BEGIN
@@ -4075,16 +4080,19 @@ DROP FUNCTION test_func_1005_nocall;
 -- Note: func1 is intentionally not called due to issue #1124
 CREATE OR REPLACE FUNCTION test_func_1005_multi(p_input NUMBER) RETURN NUMBER AS
     v_sum NUMBER := 0;
+
     PROCEDURE proc1(p_val NUMBER) IS
         v_local1 NUMBER := p_val;
     BEGIN
         v_sum := v_sum + v_local1;
     END proc1;
+
     PROCEDURE proc2(p_val NUMBER) IS
         v_local2 NUMBER := p_val * 2;
     BEGIN
         v_sum := v_sum + v_local2;
     END proc2;
+
     FUNCTION func1(p_val NUMBER) RETURN NUMBER IS
         v_local3 NUMBER := p_val * 3;
     BEGIN

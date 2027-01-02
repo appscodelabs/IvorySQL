@@ -574,7 +574,7 @@ CALL gt_auto_p(2);
 ERROR:  ORA-14450: attempt to access a transactional temp table already in use
 DETAIL:  The transaction that called this autonomous transaction has truncated the global temporary table.
 CONTEXT:  SQL statement "SELECT count(*)        FROM gt_ap"
-PL/iSQL function gt_auto_p(integer,pg_catalog.bool) line 4 at SQL statement
+PL/iSQL function gt_auto_p(integer,pg_catalog.bool) line 5 at SQL statement
 ROLLBACK;
 SELECT id FROM gt_ap ORDER BY id;
  id 

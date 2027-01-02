@@ -21,13 +21,16 @@ BEGIN
   FOR i IN 1 .. ids.count LOOP
     RAISE NOTICE '% % %', ids(i), names(i), sals(i);
   END LOOP;
+
   -- no row: empty collections, and no exception
   SELECT id, name, sal BULK COLLECT INTO ids, names, sals FROM bulk_emp WHERE id > 100;
   RAISE NOTICE '% % %, rowcount %, notfound %', ids.count, names IS NULL, sals.count, sql%rowcount, sql%notfound;
+
   -- the query sees the old value of its target
   ids := nt(3, 1, 2);
   SELECT u * 10 BULK COLLECT INTO ids FROM unnest(ids) u ORDER BY u;
   RAISE NOTICE '%', ids;
+
   SELECT id BULK COLLECT INTO v FROM bulk_emp WHERE id < 4 ORDER BY id;
   RAISE NOTICE '% %', v.count, v(3);
   BEGIN
@@ -41,6 +44,7 @@ BEGIN
   EXCEPTION
     WHEN value_error THEN RAISE NOTICE '% %, still %', sqlcode, sqlerrm, ids.count;
   END;
+
   -- other forms of queries
   WITH w AS (SELECT id FROM bulk_emp WHERE id < 3)
     SELECT id BULK COLLECT INTO ids FROM w ORDER BY id;
@@ -142,6 +146,7 @@ BEGIN
   FETCH c BULK COLLECT INTO ids, names LIMIT lim;
   RAISE NOTICE '% rows, notfound %, rowcount %', ids.count, c%notfound, c%rowcount;
   CLOSE c;
+
   -- the last FETCH returns exactly LIMIT rows
   OPEN c(4);
   LOOP
@@ -150,10 +155,12 @@ BEGIN
     EXIT WHEN ids.count = 0;
   END LOOP;
   CLOSE c;
+
   OPEN rc FOR SELECT id, name FROM bulk_emp WHERE id > lim + 5;
   FETCH rc BULK COLLECT INTO ids, names;
   RAISE NOTICE '% rows, %, notfound %', ids.count, names, rc%notfound;
   CLOSE rc;
+
   OPEN c(5);
   BEGIN FETCH c BULK COLLECT INTO ids, names LIMIT NULL; EXCEPTION WHEN value_error THEN RAISE NOTICE '%', sqlerrm; END;
   BEGIN FETCH c BULK COLLECT INTO ids, names LIMIT 0; EXCEPTION WHEN value_error THEN RAISE NOTICE '%', sqlerrm; END;
@@ -215,6 +222,7 @@ BEGIN
   RAISE NOTICE '%', ids;
   UPDATE bulk_emp SET sal = 0 WHERE id = 1000 RETURNING id BULK COLLECT INTO ids;
   RAISE NOTICE '% %', ids.count, sql%rowcount;
+
   EXECUTE IMMEDIATE 'UPDATE bulk_emp SET sal = sal * :1 WHERE id < :2 RETURNING id, sal INTO :3, :4'
     USING 2, 3 RETURNING BULK COLLECT INTO ids, names;
   RAISE NOTICE '% %', ids, names;
@@ -236,7 +244,7 @@ NOTICE:  {1,2} {202,402}
 NOTICE:  101
 NOTICE:  101
 ERROR:  query returned more than one row
-CONTEXT:  PL/iSQL function inline_code_block line 29 at EXECUTE
+CONTEXT:  PL/iSQL function inline_code_block line 30 at EXECUTE
 -- package variables, OUT parameters, function results
 CREATE PACKAGE bulk_pkg AS
   TYPE nt IS TABLE OF number;

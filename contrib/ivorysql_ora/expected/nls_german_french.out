@@ -290,6 +290,7 @@ CREATE FUNCTION regress_nls_sql(a number) RETURNS text LANGUAGE sql IMMUTABLE AS
 CREATE FUNCTION regress_nls_set(a number) RETURNS SETOF text LANGUAGE sql STABLE AS $$SELECT a || '?'$$;
 SELECT regress_nls_sql(1.5) AS a, regress_nls_sql(n) AS b, c FROM regress_nls, regress_nls_set(2.5) c WHERE id = 1;
 EXPLAIN (VERBOSE, COSTS OFF) SELECT TO_CHAR(n, '9D9'), CAST(n AS varchar2(20)), n || d FROM regress_nls;
+
 -- partitions
 CREATE TABLE regress_nls_part (n number, v varchar2(10)) PARTITION BY LIST ((TO_CHAR(n)));
 CREATE TABLE regress_nls_part1 PARTITION OF regress_nls_part FOR VALUES IN ('1.5');
@@ -297,6 +298,7 @@ CREATE TABLE regress_nls_part2 PARTITION OF regress_nls_part FOR VALUES IN ('1,5
 INSERT INTO regress_nls_part VALUES (1.5, 'a'), (2.5, 'b');
 SELECT tableoid::regclass, n, v FROM regress_nls_part WHERE TO_CHAR(n) = '1,5';
 SELECT COUNT(*) FROM regress_nls_part WHERE TO_CHAR(n) = '1.5';
+
 -- PL/iSQL, with a change in between
 CREATE FUNCTION regress_nls_f(a number) RETURN varchar2 IS BEGIN RETURN a; END;
 /

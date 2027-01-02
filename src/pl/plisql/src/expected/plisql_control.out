@@ -740,6 +740,7 @@ begin
   exception when invalid_cursor_state then
     raise notice 'rowcount needs an open cursor';
   end;
+
   open c;
   raise notice 'after open: %, %, %, %',
     c%ISOPEN, c%FOUND is null, c%NOTFOUND is null, c%ROWCOUNT;

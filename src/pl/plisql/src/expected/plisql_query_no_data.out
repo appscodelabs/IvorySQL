@@ -85,14 +85,14 @@ SELECT qn_how('none') AS none, qn_how('raise') AS raise, qn_how('own') AS own, q
 SELECT qn_how('many') FROM dual;
 ERROR:  query returned more than one row
 HINT:  Make sure the query returns a single row, or use LIMIT 1.
-CONTEXT:  PL/iSQL function qn_how(varchar2) line 18 at SQL statement
+CONTEXT:  PL/iSQL function qn_how(varchar2) line 19 at SQL statement
 SELECT qn_how('zero') FROM dual;
 ERROR:  division by zero
-CONTEXT:  PL/iSQL function qn_how(varchar2) line 19 at assignment
+CONTEXT:  PL/iSQL function qn_how(varchar2) line 20 at assignment
 SELECT qn_how('application') FROM dual;
 ERROR:  ORA-20001: mine
 CONTEXT:  SQL statement "CALL RAISE_APPLICATION_ERROR(-20001, 'mine')"
-PL/iSQL function qn_how(varchar2) line 20 at CALL
+PL/iSQL function qn_how(varchar2) line 21 at CALL
 SELECT qn_how('no return') FROM dual;
 ERROR:  control reached end of function without RETURN
 CONTEXT:  PL/iSQL function qn_how(varchar2)
@@ -127,7 +127,7 @@ NOTICE:  expression: 100
 NOTICE:  block: 100
 NOTICE:  procedure: 100
 ERROR:  query returned no rows
-CONTEXT:  PL/iSQL function qn_name(number) line 3 at SQL statement
+CONTEXT:  PL/iSQL function qn_name(number) line 4 at SQL statement
 PL/iSQL function inline_code_block line 17 at assignment
 CALL qn_raise();
 ERROR:  no data found
@@ -355,7 +355,7 @@ SELECT id FROM qn_ask ORDER BY id;
 -- in FROM, as client programs call functions, it is an error
 SELECT * FROM qn_name(3);
 ERROR:  query returned no rows
-CONTEXT:  PL/iSQL function qn_name(number) line 3 at SQL statement
+CONTEXT:  PL/iSQL function qn_name(number) line 4 at SQL statement
 SELECT * FROM qn_name(2) AS result;
  result 
 --------
@@ -367,7 +367,7 @@ SET client_min_messages = debug1;
 SELECT qn_name(3) FROM dual;
 DEBUG:  unhandled NO_DATA_FOUND makes the result of function "qn_name(number)" null
 DETAIL:  query returned no rows
-PL/iSQL function qn_name(number) line 3 at SQL statement
+PL/iSQL function qn_name(number) line 4 at SQL statement
  qn_name 
 ---------
  
@@ -385,7 +385,7 @@ SELECT COUNT(*) AS n, COUNT(qn_name(level)) AS found FROM dual CONNECT BY level 
 SAVEPOINT s;
 SELECT qn_how('zero') FROM dual;
 ERROR:  division by zero
-CONTEXT:  PL/iSQL function qn_how(varchar2) line 19 at assignment
+CONTEXT:  PL/iSQL function qn_how(varchar2) line 20 at assignment
 ROLLBACK TO s;
 SELECT qn_name(3) AS n FROM dual;
  n 

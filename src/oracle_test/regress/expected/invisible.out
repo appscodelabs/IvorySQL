@@ -643,9 +643,12 @@ BEGIN
 END
 $$
 LANGUAGE plpgsql;
+
 CALL test_plpgsq_returning(1);
+
 -- Cleanup
 DROP TABLE htest0, htest1 CASCADE;
+
 NOTICE:  SELECT INTO Col b : htest1 one
 NOTICE:  RETURNING INTO Col b : htest1 one
 NOTICE:  drop cascades to 2 other objects

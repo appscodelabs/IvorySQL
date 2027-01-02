@@ -736,10 +736,10 @@ ERROR:  ORA-00942: table or view "syn_d" does not exist
 LINE 1: SELECT a        FROM syn_d
                              ^
 QUERY:  SELECT a        FROM syn_d
-CONTEXT:  PL/iSQL function get_a() line 3 at SQL statement
+CONTEXT:  PL/iSQL function get_a() line 4 at SQL statement
 SELECT get_row() FROM dual;
 ERROR:  relation "syn_d" does not exist
-CONTEXT:  compilation of PL/iSQL function "get_row" near line 1
+CONTEXT:  compilation of PL/iSQL function "get_row" near line 2
 CREATE PUBLIC SYNONYM syn_d FOR syn_app.d1;
 \bind_named syn_stmt2 \g
  a 

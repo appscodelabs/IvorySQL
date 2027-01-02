@@ -88,6 +88,15 @@ typedef struct ora_base_yy_extra_type
 	int			prev_token;		/* last token returned to the grammar */
 	YYLTYPE		prev_location;	/* and where it begins */
 
+	/*
+	 * The word after CREATE that says what the unit is, FUNCTION for example: does
+	 * it come next, and where was the last one?  -1 if there is none, or for a
+	 * trigger.
+	 */
+	bool		unit_follows;
+	YYLTYPE		unit_location;
+	int			statement_location; /* where this statement begins */
+
 	/* was the previous token the password of IDENTIFIED BY? */
 	bool		prev_password;
 	int			has_connect_by; /* CONNECT BY in source? -1 = not checked yet */

@@ -247,7 +247,7 @@ NOTICE:  1 error 1476, got {201,203}
 NOTICE:  in the handler: -24381, 2 errors
 ERROR:  error(s) in array DML
 DETAIL:  1 of 3 iterations failed, the first one was iteration 2: division by zero
-CONTEXT:  PL/iSQL function fa_p(number,number) line 7 at FORALL
+CONTEXT:  PL/iSQL function fa_p(number,number) line 8 at FORALL
 SELECT count(*) FROM fa_t WHERE id > 200;
  count 
 -------

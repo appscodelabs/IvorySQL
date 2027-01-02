@@ -1993,11 +1993,13 @@ HINT:  A subprogram body must be defined for the forward declaration of mds
 DECLARE
   -- Declare proc1 (forward declaration):
   PROCEDURE proc1(number1 NUMBER);
+
   -- Declare and define proc2:
   PROCEDURE proc2(number2 NUMBER) IS
   BEGIN
     proc1(number2);
   END;
+
   -- Define proc 1:
   PROCEDURE proc1(number1 NUMBER) IS
   BEGIN
@@ -2011,28 +2013,33 @@ END;
 DECLARE
 	PROCEDURE proc1(number1 out NUMBER);
 	PROCEDURE proc3(number1 out NUMBER);
+
 	PROCEDURE proc2(number2 NUMBER) IS
 	BEGIN
 		proc1(number2);
 		raise info '%', number2;
 		raise info '%','proc2';
 	END;
+
 	PROCEDURE proc4(number2 NUMBER) IS
 	BEGIN
 		raise info '%','proc4';
 		proc3(number2);
 		raise info 'proc3 out %', number2;
 	END;
+
 	PROCEDURE proc1(number1 out NUMBER) IS
 	BEGIN
 		raise info '%','proc1';
 		number1 := 0;
 	END;
+
 	PROCEDURE proc3(number1 out NUMBER) IS
 	BEGIN
 		raise info '%', 'proc3';
 		number1 := 1;
 	END;
+
 BEGIN
 	proc2(1);
 	proc4(2);

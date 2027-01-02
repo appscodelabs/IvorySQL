@@ -89,6 +89,7 @@ extern void ora_psql_scan_reset(PsqlScanState state);
 extern int	ora_psql_scan_count_copy_from_stdin(PsqlScanState state);
 
 extern bool ora_psql_scan_in_quote(PsqlScanState state);
+extern bool ora_psql_scan_in_code(PsqlScanState state);
 extern bool is_oracle_slash(PsqlScanState state, const char *line, int offset);
 
 

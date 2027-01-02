@@ -120,19 +120,15 @@ SELECT object_name, package_name, argument_name, in_out, defaulted FROM user_arg
 (33 rows)
 
 SELECT text FROM user_source WHERE name = 'AD4' AND line = 1;
-                                                           text                                                           
---------------------------------------------------------------------------------------------------------------------------
- PROCEDURE ad.ad4(IN d number DEFAULT 1, OUT e number, OUT o1 number, OUT o2 number, IN f number DEFAULT 7, OUT g number)+
- 
+                                                                                          text                                                                                           
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ PROCEDURE ad.ad4(IN d number DEFAULT 1, OUT e number, OUT o1 number, OUT o2 number, IN f number DEFAULT 7, OUT g number) AUTHID DEFINER IS BEGIN e := d; o1 := f; o2 := 0; g := 0; END;
 (1 row)
 
 SELECT pg_get_functiondef('ad.ad1'::regproc);
-                                                pg_get_functiondef                                                
-------------------------------------------------------------------------------------------------------------------
- CREATE OR REPLACE PROCEDURE ad.ad1(IN a number, IN d varchar2 DEFAULT 'x, y) DEFAULT 1'::varchar2, OUT e number)+
-  AUTHID DEFINER                                                                                                 +
- IS                                                                                                              +
- BEGIN e := a * 100 + LENGTH(d); END;
+                                                                           pg_get_functiondef                                                                            
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CREATE OR REPLACE PROCEDURE ad.ad1(IN a number, IN d varchar2 DEFAULT 'x, y) DEFAULT 1'::varchar2, OUT e number) AUTHID DEFINER IS BEGIN e := a * 100 + LENGTH(d); END;
 (1 row)
 
 \df ad.ad3
@@ -243,12 +239,14 @@ SET ivorysql.compatible_mode = oracle;
 SELECT proname, pg_get_function_arguments(oid), pg_get_function_arg_default(oid, 1) AS d1, pg_get_function_arg_default(oid, 2) AS d2,
   pg_get_function_arg_default(oid, 3) AS d3, pg_get_function_arg_default(oid, 4) AS d4
   FROM pg_proc WHERE proname LIKE 'ad\_%' AND pronamespace = 'ad'::regnamespace ORDER BY proname COLLATE "C";
+
 -- the query of the documentation for the procedures concerned
 SELECT p.oid::regprocedure FROM pg_proc p
   WHERE p.prokind = 'p'
     AND 'o' = ANY (p.proargmodes[cardinality(p.proargmodes) - p.pronargdefaults + 2 : ])
     AND p.proargdefaults::text LIKE '%{NONDEFVALNODE}%'
   ORDER BY p.proname COLLATE "C";
+
 SET client_min_messages = warning;
 DROP SCHEMA ad CASCADE;
 RESET client_min_messages;

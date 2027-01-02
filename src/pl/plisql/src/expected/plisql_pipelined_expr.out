@@ -240,10 +240,10 @@ SELECT px_str('abcd', 3) AS s FROM dual;
 
 SELECT px_str('abcde', 1) AS s FROM dual;
 ERROR:  value too long for type varchar2(4 byte)
-CONTEXT:  PL/iSQL function px_str(varchar2,number) line 1 at PIPE ROW
+CONTEXT:  PL/iSQL function px_str(varchar2,number) line 2 at PIPE ROW
 SELECT px_str(NULL, 1) AS s FROM dual;
 ERROR:  null value cannot be assigned to an element of collection type "px_few", whose elements are NOT NULL
-CONTEXT:  PL/iSQL function px_str(varchar2,number) line 1 at PIPE ROW
+CONTEXT:  PL/iSQL function px_str(varchar2,number) line 2 at PIPE ROW
 SELECT px_str('a', 4) AS s FROM dual;
 ERROR:  the limit of the VARRAY type is 3 elements, but the value has 4
 CONTEXT:  PL/iSQL function px_str(varchar2,number) while casting return value to function's return type
@@ -273,7 +273,7 @@ SELECT px_end('handled') AS e FROM dual;
 
 SELECT px_end('zero') AS e FROM dual;
 ERROR:  division by zero
-CONTEXT:  PL/iSQL function px_end(varchar2) line 10 at assignment
+CONTEXT:  PL/iSQL function px_end(varchar2) line 11 at assignment
 SELECT px_end('no data') AS e FROM dual;
    e   
 -------
@@ -282,7 +282,7 @@ SELECT px_end('no data') AS e FROM dual;
 
 SELECT px_end('needed') AS e FROM dual;
 ERROR:  no more rows needed
-CONTEXT:  PL/iSQL function px_end(varchar2) line 8 at RAISE
+CONTEXT:  PL/iSQL function px_end(varchar2) line 9 at RAISE
 -- packages
 CREATE PACKAGE px_pkg IS
   TYPE own IS TABLE OF NUMBER;

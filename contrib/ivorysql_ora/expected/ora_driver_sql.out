@@ -624,7 +624,7 @@ SAVEPOINT s;
 CALL drv_undo(1);
 NOTICE:  3
 ERROR:  undo
-CONTEXT:  PL/iSQL function drv_undo(number) line 6 at RAISE
+CONTEXT:  PL/iSQL function drv_undo(number) line 7 at RAISE
 ROLLBACK TO s;
 CALL drv_undo(0);
 NOTICE:  3

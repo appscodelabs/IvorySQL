@@ -32,7 +32,7 @@ END;
 INSERT INTO t (id) SELECT column_value FROM TABLE(two_rows(1));
 ERROR:  ORA-20009: failed after two rows
 CONTEXT:  SQL statement "CALL RAISE_APPLICATION_ERROR(-20009, 'failed after two rows')"
-PL/iSQL function two_rows(number) line 5 at CALL
+PL/iSQL function two_rows(number) line 6 at CALL
 SELECT count(*) FROM t WHERE id > 100;
  count 
 -------
@@ -57,7 +57,7 @@ END;
 /
 SELECT * FROM TABLE(commits());
 ERROR:  ORA-14552: COMMIT is not allowed in a function that is called by an SQL statement
-CONTEXT:  PL/iSQL function commits() line 3 at COMMIT
+CONTEXT:  PL/iSQL function commits() line 4 at COMMIT
 -- each level of a recursion has its own variables and rows
 CREATE FUNCTION countdown(n number) RETURN nums PIPELINED IS
 BEGIN

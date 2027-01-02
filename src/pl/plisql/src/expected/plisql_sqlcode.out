@@ -86,15 +86,15 @@ end;
 NOTICE:  called: -1 [ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"]
 NOTICE:  trigger: 0 [ORA-0000: normal, successful completion]
 NOTICE:  in autonomous after commit: -1 [ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"]
-NOTICE:  x: -1/ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"~ORA-06512: at "public.thrower", line 2~ORA-06512: at "public.mid", line 3~/ORA-06512: at "public.thrower", line 2~ORA-06512: at "public.mid", line 3~ORA-06512: at line 2~
+NOTICE:  x: -1/ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"~ORA-06512: at "public.thrower", line 3~ORA-06512: at "public.mid", line 4~/ORA-06512: at "public.thrower", line 3~ORA-06512: at "public.mid", line 4~ORA-06512: at line 2~
 NOTICE:  package: -1 [ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"]
 NOTICE:  pkg init -1
-NOTICE:  package: -1/ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"~ORA-06512: at "public.thrower", line 2~ORA-06512: at "public.mid", line 3~/ORA-06512: at "public.thrower", line 2~ORA-06512: at "public.mid", line 3~ORA-06512: at line 2~
+NOTICE:  package: -1/ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"~ORA-06512: at "public.thrower", line 3~ORA-06512: at "public.mid", line 4~/ORA-06512: at "public.thrower", line 3~ORA-06512: at "public.mid", line 4~ORA-06512: at line 2~
 NOTICE:  inner start: -1 [ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"]
 NOTICE:  inner handler: 100 [ORA-01403: no data found]
-NOTICE:  inner: 100/ORA-01403: no data found~ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"~ORA-06512: at "public.thrower", line 2~ORA-06512: at "public.mid", line 3~/ORA-06512: at "public.inner_h", line 4~ORA-06512: at "public.thrower", line 2~ORA-06512: at "public.mid", line 3~
+NOTICE:  inner: 100/ORA-01403: no data found~ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"~ORA-06512: at "public.thrower", line 3~ORA-06512: at "public.mid", line 4~/ORA-06512: at "public.inner_h", line 5~ORA-06512: at "public.thrower", line 3~ORA-06512: at "public.mid", line 4~
 NOTICE:  inner after its handler: -1 [ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"]
-NOTICE:  end: -1/ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"~ORA-06512: at "public.thrower", line 2~ORA-06512: at "public.mid", line 3~/ORA-06512: at "public.thrower", line 2~ORA-06512: at "public.mid", line 3~ORA-06512: at line 2~
+NOTICE:  end: -1/ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"~ORA-06512: at "public.thrower", line 3~ORA-06512: at "public.mid", line 4~/ORA-06512: at "public.thrower", line 3~ORA-06512: at "public.mid", line 4~ORA-06512: at line 2~
 NOTICE:  after inner: -1 [ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"]
 NOTICE:  -1 ORA-00001: duplicate key value violates unique constraint "err_keys_pkey"
 select * from err_log;

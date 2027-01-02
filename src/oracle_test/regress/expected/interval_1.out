@@ -1554,6 +1554,7 @@ EXCEPTION WHEN OTHERS THEN
 END
 $$
 LANGUAGE plpgsql;
+
 SELECT d AS date, i AS interval,
        eval(format('date %L + interval %L', d, i)) AS plus,
        eval(format('date %L - interval %L', d, i)) AS minus
@@ -1562,6 +1563,7 @@ FROM (VALUES (date '-infinity'),
              (date 'infinity')) AS t1(d),
      (VALUES (interval '-infinity'),
              (interval 'infinity')) AS t2(i);
+
 SELECT i1 AS interval1, i2 AS interval2,
        eval(format('interval %L + interval %L', i1, i2)) AS plus,
        eval(format('interval %L - interval %L', i1, i2)) AS minus
@@ -1571,10 +1573,12 @@ FROM (VALUES (interval '-infinity'),
      (VALUES (interval '-infinity'),
              (interval '10 days'),
              (interval 'infinity')) AS t2(i2);
+
 SELECT interval '2147483646 months 2147483646 days 9223372036854775806 us' + interval '1 month 1 day 1 us';
 SELECT interval '-2147483647 months -2147483647 days -9223372036854775807 us' + interval '-1 month -1 day -1 us';
 SELECT interval '2147483646 months 2147483646 days 9223372036854775806 us' - interval '-1 month -1 day -1 us';
 SELECT interval '-2147483647 months -2147483647 days -9223372036854775807 us' - interval '1 month 1 day 1 us';
+
 SELECT t AS timestamp, i AS interval,
        eval(format('timestamp %L + interval %L', t, i)) AS plus,
        eval(format('timestamp %L - interval %L', t, i)) AS minus
@@ -1583,6 +1587,7 @@ FROM (VALUES (timestamp '-infinity'),
              (timestamp 'infinity')) AS t1(t),
      (VALUES (interval '-infinity'),
              (interval 'infinity')) AS t2(i);
+
 SELECT t AT TIME ZONE 'GMT' AS timestamptz, i AS interval,
        eval(format('timestamptz %L + interval %L', t, i)) AS plus,
        eval(format('timestamptz %L - interval %L', t, i)) AS minus
@@ -1591,6 +1596,7 @@ FROM (VALUES (timestamptz '-infinity'),
              (timestamptz 'infinity')) AS t1(t),
      (VALUES (interval '-infinity'),
              (interval 'infinity')) AS t2(i);
+
 -- time +/- infinite interval not supported
 SELECT time '11:27:42' + interval 'infinity';
 SELECT time '11:27:42' + interval '-infinity';
@@ -1600,6 +1606,7 @@ SELECT timetz '11:27:42' + interval 'infinity';
 SELECT timetz '11:27:42' + interval '-infinity';
 SELECT timetz '11:27:42' - interval 'infinity';
 SELECT timetz '11:27:42' - interval '-infinity';
+
 SELECT lhst.i lhs,
     rhst.i rhs,
     lhst.i < rhst.i AS lt,
@@ -1610,6 +1617,7 @@ SELECT lhst.i lhs,
     lhst.i <> rhst.i AS ne
     FROM INFINITE_INTERVAL_TBL lhst CROSS JOIN INFINITE_INTERVAL_TBL rhst
     WHERE NOT isfinite(lhst.i);
+
 SELECT i AS interval,
     -i AS um,
     i * 2.0 AS mul,
@@ -1620,6 +1628,7 @@ SELECT i AS interval,
     i / -3.0 AS div_neg
     FROM INFINITE_INTERVAL_TBL
     WHERE NOT isfinite(i);
+
 SELECT -interval '-2147483647 months -2147483647 days -9223372036854775807 us';
 SELECT interval 'infinity' * 'nan';
 SELECT interval '-infinity' * 'nan';
@@ -1630,6 +1639,7 @@ SELECT interval '0 days' * 'infinity'::float;
 SELECT interval '0 days' * '-infinity'::float;
 SELECT interval '5 days' * 'infinity'::float;
 SELECT interval '5 days' * '-infinity'::float;
+
 SELECT interval 'infinity' / 'infinity';
 SELECT interval 'infinity' / '-infinity';
 SELECT interval 'infinity' / 'nan';
@@ -1637,14 +1647,18 @@ SELECT interval '-infinity' / 'infinity';
 SELECT interval '-infinity' / '-infinity';
 SELECT interval '-infinity' / 'nan';
 SELECT interval '-1073741824 months -1073741824 days -4611686018427387904 us' / 0.5;
+
 SELECT date_bin('infinity', timestamp '2001-02-16 20:38:40', timestamp '2001-02-16 20:05:00');
 SELECT date_bin('-infinity', timestamp '2001-02-16 20:38:40', timestamp '2001-02-16 20:05:00');
+
 SELECT i AS interval, date_trunc('hour', i)
     FROM INFINITE_INTERVAL_TBL
     WHERE NOT isfinite(i);
+
 SELECT i AS interval, justify_days(i), justify_hours(i), justify_interval(i)
     FROM INFINITE_INTERVAL_TBL
     WHERE NOT isfinite(i);
+
 SELECT timezone('infinity'::interval, '1995-08-06 12:12:12'::timestamp);
 SELECT timezone('-infinity'::interval, '1995-08-06 12:12:12'::timestamp);
 SELECT timezone('infinity'::interval, '1995-08-06 12:12:12'::timestamptz);
@@ -1653,16 +1667,21 @@ SELECT timezone('infinity'::interval, '12:12:12'::time);
 SELECT timezone('-infinity'::interval, '12:12:12'::time);
 SELECT timezone('infinity'::interval, '12:12:12'::timetz);
 SELECT timezone('-infinity'::interval, '12:12:12'::timetz);
+
 SELECT 'infinity'::interval::time;
 SELECT '-infinity'::interval::time;
+
 SELECT to_char('infinity'::interval, 'YYYY');
 SELECT to_char('-infinity'::interval, 'YYYY');
+
 -- "ago" can only appear once at the end of an interval.
 SELECT INTERVAL '42 days 2 seconds ago ago';
 SELECT INTERVAL '2 minutes ago 5 days';
+
 -- consecutive and dangling units are not allowed.
 SELECT INTERVAL 'hour 5 months';
 SELECT INTERVAL '1 year months days 5 hours';
+
 -- unacceptable reserved words in interval. Only "infinity", "+infinity" and
 -- "-infinity" are allowed.
 SELECT INTERVAL 'now';
@@ -1671,6 +1690,7 @@ SELECT INTERVAL 'tomorrow';
 SELECT INTERVAL 'allballs';
 SELECT INTERVAL 'epoch';
 SELECT INTERVAL 'yesterday';
+
 -- infinity specification should be the only thing
 SELECT INTERVAL 'infinity years';
 SELECT INTERVAL 'infinity ago';
@@ -1678,5 +1698,5 @@ SELECT INTERVAL '+infinity -infinity';
 SELECT PGEXTRACT(epoch from interval '1000000000 days');
 reset ivorysql.enable_emptystring_to_null;
 ERROR:  syntax error at or near ")"
-LINE 20:      (VALUES (interval '-infinity'),
+LINE 21:      (VALUES (interval '-infinity'),
                                            ^

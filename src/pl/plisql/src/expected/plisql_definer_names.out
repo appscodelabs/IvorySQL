@@ -389,9 +389,9 @@ SELECT dn_app.handles(), current_schema FROM dual;
 SELECT dn_other.passes() FROM dual;
 ERROR:  ORA-20001: from dn_app
 CONTEXT:  SQL statement "CALL RAISE_APPLICATION_ERROR(-20001, 'from ' || current_schema)"
-PL/iSQL function dn_app.fails() line 2 at CALL
-PL/iSQL function inner_f line 1 at RETURN
-PL/iSQL function dn_other.passes() line 3 at RETURN
+PL/iSQL function dn_app.fails() line 3 at CALL
+PL/iSQL function inner_f line 2 at RETURN
+PL/iSQL function dn_other.passes() line 4 at RETURN
 SELECT current_schema FROM dual;
  current_schema 
 ----------------

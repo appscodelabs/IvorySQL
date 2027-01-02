@@ -96,10 +96,10 @@ HINT:  Use TABLE() without CAST.
 -- the constraints of the types
 SELECT pp.s('long') AS s FROM dual;
 ERROR:  value too long for type varchar2(3 byte)
-CONTEXT:  PL/iSQL function public.pp.s line 2 at PIPE ROW
+CONTEXT:  PL/iSQL function public.pp.s line 3 at PIPE ROW
 SELECT pp.s(NULL) AS s FROM dual;
 ERROR:  null value cannot be assigned to an element of collection type "strs", whose elements are NOT NULL
-CONTEXT:  PL/iSQL function public.pp.s line 2 at PIPE ROW
+CONTEXT:  PL/iSQL function public.pp.s line 3 at PIPE ROW
 SELECT pp.f(3) AS f FROM dual;
 ERROR:  the limit of the VARRAY type is 2 elements, but the value has 3
 CONTEXT:  PL/iSQL function public.pp.f while casting return value to function's return type
@@ -397,27 +397,30 @@ CREATE PACKAGE pk_parallel AS
 END;
 /
 ERROR:  syntax error at or near "LIST"
-LINE 1: ...OR) RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY LIST (a));
+LINE 2: ...OR) RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY LIST (a));
                                                              ^
-QUERY:  FUNCTION f (c SYS_REFCURSOR) RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY LIST (a));
+QUERY:  
+FUNCTION f (c SYS_REFCURSOR) RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY LIST (a));
 END
 CREATE PACKAGE pk_parallel AS
   FUNCTION f (c SYS_REFCURSOR) RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY VALUE (a, b));
 END;
 /
 ERROR:  syntax error at or near ","
-LINE 1: ...RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY VALUE (a, b));
+LINE 2: ...RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY VALUE (a, b));
                                                                  ^
-QUERY:  FUNCTION f (c SYS_REFCURSOR) RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY VALUE (a, b));
+QUERY:  
+FUNCTION f (c SYS_REFCURSOR) RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY VALUE (a, b));
 END
 CREATE PACKAGE pk_parallel AS
   FUNCTION f (c SYS_REFCURSOR) RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY ANY ORDER c BY (a));
 END;
 /
 ERROR:  syntax error at or near "ORDER"
-LINE 1: ...RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY ANY ORDER c BY...
+LINE 2: ...RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY ANY ORDER c BY...
                                                              ^
-QUERY:  FUNCTION f (c SYS_REFCURSOR) RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY ANY ORDER c BY (a));
+QUERY:  
+FUNCTION f (c SYS_REFCURSOR) RETURN NUMBER PARALLEL_ENABLE (PARTITION c BY ANY ORDER c BY (a));
 END
 DROP PACKAGE IF EXISTS pk_parallel;
 NOTICE:  package pk_parallel does not exist, skipping

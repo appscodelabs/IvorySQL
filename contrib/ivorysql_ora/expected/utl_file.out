@@ -15,7 +15,7 @@ end;
 ERROR:  INVALID_PATH
 DETAIL:  File location is invalid.
 HINT:  locality is not found in sys.utl_file_directory table
-CONTEXT:  PL/iSQL function sys.utl_file.fopen line 56 at assignment
+CONTEXT:  PL/iSQL function sys.utl_file.fopen line 57 at assignment
 PL/iSQL function inline_code_block line 5 at assignment
 -- test fopen, put, putf, put_line, new_line, get_line, is_open, fclose, fclose_all
 declare
@@ -25,6 +25,7 @@ declare
 begin
     f := utl_file.fopen('data_directory', 'regress.txt', 'w');
     raise notice 'f.datatype = %', f.datatype;
+
     -- data writing
     utl_file.put_line(f, 'abc');
     utl_file.put_line(f, '123'::numeric);
@@ -42,7 +43,9 @@ begin
     utl_file.new_line(f);
     utl_file.put_line(f, '1234567890');
     utl_file.fclose(f);
+
     f := utl_file.fopen('data_directory', 'regress.txt', 'r');
+
     -- data reading
     i := 1;
     utl_file.get_line(f, line);
@@ -55,7 +58,9 @@ begin
                 line := null;
         end;
         i:=i+1;
+
     end loop;
+
     while line is not null loop
         raise notice '[%] >>%<<', i, line;
         begin
@@ -66,8 +71,10 @@ begin
         end;
         i:=i+1;
     end loop;
+
     raise notice '>>%<<', line;
     utl_file.fclose(f);
+
     exception
         when others then
             raise notice 'exception: % ', sqlerrm;
@@ -126,10 +133,12 @@ declare
 begin
     f := utl_file.fopen('data_directory', 'regressflush.txt', 'w');
     f1 := utl_file.fopen('data_directory', 'regressflush.txt', 'r');
+
     -- data writing
     for i in 1..5 loop
         utl_file.put_line(f, 'line ' || i::text);
     end loop;
+
     -- data reading before fflush
     raise notice 'data read before fflush';
     begin
@@ -148,7 +157,9 @@ begin
             end;
     end loop;
     raise notice '>>%<<', line;
+
     utl_file.fflush(f);
+
     -- data reading after fflush
     utl_file.fseek(f1, 0, NULL); -- reset offset to 0
     raise notice 'data read after fflush';
@@ -172,7 +183,9 @@ begin
     utl_file.fseek(f1, NULL, -7); -- move back one fixed "line X\n"
     utl_file.get_line(f1, line);
     raise notice '>>%<<', line;
+
     utl_file.fclose_all();
+
     exception
         when others then
             raise notice 'exception: % ', sqlerrm;
@@ -208,6 +221,7 @@ begin
                       fexists, file_length, block_size);
     seek_offset := file_length;
     f := utl_file.fopen('data_directory', 'regressflush.txt', 'r');
+
     begin
         utl_file.fseek(f);
     exception
@@ -215,6 +229,7 @@ begin
             raise notice 'null offsets: %, position: %', sqlerrm,
                          utl_file.fgetpos(f);
     end;
+
     begin
         utl_file.fseek(f, -1, NULL);
     exception
@@ -222,6 +237,7 @@ begin
             raise notice 'negative absolute offset: %, position: %', sqlerrm,
                          utl_file.fgetpos(f);
     end;
+
     begin
         utl_file.fseek(f, seek_offset + 1, NULL);
     exception
@@ -229,6 +245,7 @@ begin
             raise notice 'absolute offset past EOF: %, position: %', sqlerrm,
                          utl_file.fgetpos(f);
     end;
+
     begin
         utl_file.fseek(f, NULL, seek_offset + 1);
     exception
@@ -236,6 +253,7 @@ begin
             raise notice 'relative offset past EOF: %, position: %', sqlerrm,
                          utl_file.fgetpos(f);
     end;
+
     utl_file.fseek(f, 1, NULL);
     begin
         utl_file.fseek(f, NULL, -2);
@@ -244,9 +262,11 @@ begin
             raise notice 'relative offset before start: %, position: %', sqlerrm,
                          utl_file.fgetpos(f);
     end;
+
     utl_file.fseek(f, seek_offset, NULL);
     raise notice 'offset at EOF accepted: %',
                  utl_file.fgetpos(f) = seek_offset;
+
     utl_file.fclose(f);
 end;
 /
@@ -282,6 +302,7 @@ begin
     utl_file.put_line(f, 'first');
     utl_file.put_line(f, 'second');
     utl_file.fclose(f);
+
     f := utl_file.fopen('data_directory', 'regress_eof.txt', 'r');
     utl_file.get_line(f, line);
     raise notice 'eof-file line1=[%]', line;
@@ -305,6 +326,7 @@ declare
 begin
     f := utl_file.fopen('data_directory', 'regress_empty.txt', 'w');
     utl_file.fclose(f);
+
     f := utl_file.fopen('data_directory', 'regress_empty.txt', 'r');
     utl_file.get_line(f, line);
     raise notice 'empty-file line=[%] (not reached)', line;
@@ -319,6 +341,7 @@ declare
     f UTL_FILE.FILE_TYPE;
 begin
     f := utl_file.fopen('data_directory','regress.txt','a',1024);
+
     raise notice 'is_open = %', utl_file.is_open(f);
     commit;
     raise notice 'is_open = %', utl_file.is_open(f);
@@ -342,8 +365,10 @@ begin
     utl_file.put_line_nchar(f, ' € / ¥ / ₿');    
     utl_file.put_line_nchar(f, '۱۲۳۴۵۶۷۸۹۰ — Multilingual: مرحبا, 你好, Привет');    
     utl_file.fclose(f);
+
     f := utl_file.fopen_nchar('data_directory', 'regress-utf.txt', 'r');
     raise notice 'f.datatype = %', f.datatype;
+
     -- data reading; GET_LINE_NCHAR raises NO_DATA_FOUND at end of file
     -- (Oracle behavior), so the loop terminates on the exception
     begin
@@ -355,6 +380,7 @@ begin
         when NO_DATA_FOUND then
             null;
     end;
+
     utl_file.fclose(f);
 end;
 /

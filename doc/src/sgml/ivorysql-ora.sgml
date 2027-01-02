@@ -3657,6 +3657,37 @@ ALTER FUNCTION next_number(NUMBER) SET ivorysql.compatible_mode = oracle;
   </para>
  </sect2>
 
+ <sect2 id="ivorysql-ora-source-lines">
+  <title>Line Numbers of Stored Code</title>
+
+  <para>
+   Messages like <literal>ORA-06512: at "HR.RAISE_SALARY", line 7</literal> and
+   <literal>DBMS_UTILITY.FORMAT_ERROR_BACKTRACE</literal> count lines as
+   <productname>Oracle</productname> does.  For functions, procedures, packages and
+   the bodies of packages and types, line 1 is the one with this word after
+   <command>CREATE</command>.  For triggers it is the line with
+   <literal>DECLARE</literal>, <literal>BEGIN</literal> or <literal>COMPOUND
+   TRIGGER</literal>, and for anonymous blocks the first line of the statement.
+  </para>
+
+  <para>
+   <literal>USER_SOURCE</literal>, <literal>ALL_SOURCE</literal>,
+   <literal>DBA_SOURCE</literal> and <function>pg_get_functiondef</function> have the
+   same numbers, except for triggers, where they also show the lines before the
+   body, as in <productname>Oracle</productname>.  The header isn't stored as it was
+   written.  It is shown in another form, in the same number of lines or fewer, with
+   empty lines after it.  For this, the stored body begins with an empty line for
+   each line of the header.
+  </para>
+
+  <para>
+   If the body is written as a string constant, as in
+   <productname>PostgreSQL</productname>, line 1 is the one in which the string
+   begins.  Code that was created by an earlier version, or restored from its dump,
+   keeps the numbers that it had, which begin with the body.
+  </para>
+ </sect2>
+
  <sect2 id="ivorysql-ora-system-triggers">
   <title>Triggers on Schemas and Databases</title>
 

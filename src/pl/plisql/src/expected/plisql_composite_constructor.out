@@ -25,10 +25,12 @@ CREATE OR REPLACE PACKAGE BODY test_composite_ctor AS
     BEGIN
         RETURN ora_point(a, b);
     END;
+
     FUNCTION point_sum(p ora_point) RETURN INTEGER IS
     BEGIN
         RETURN p.x + p.y;
     END;
+
     -- untyped literal and int->NUMBER widening are coerced the same way
     -- ROW(1, 'Ada')::ora_person already would be
     FUNCTION describe_person RETURN VARCHAR2 IS
@@ -173,6 +175,7 @@ BEGIN
     v_list.EXTEND(2);
     v_list(1) := ora_point(1, 2);
     v_list(2) := ora_point(3, 4);
+
     FOR i IN v_list.FIRST .. v_list.LAST LOOP
         RAISE NOTICE 'x: %, y: %', (v_list(i)).x, (v_list(i)).y;
     END LOOP;

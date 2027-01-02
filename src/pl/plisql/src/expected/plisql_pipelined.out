@@ -175,10 +175,10 @@ SELECT * FROM TABLE(pl_s('12345'));
 
 SELECT * FROM TABLE(pl_s('123456'));
 ERROR:  value too long for type varchar2(5 byte)
-CONTEXT:  PL/iSQL function pl_s(varchar2) line 1 at PIPE ROW
+CONTEXT:  PL/iSQL function pl_s(varchar2) line 2 at PIPE ROW
 SELECT * FROM TABLE(pl_s(NULL));
 ERROR:  null value cannot be assigned to an element of collection type "pl_str", whose elements are NOT NULL
-CONTEXT:  PL/iSQL function pl_s(varchar2) line 1 at PIPE ROW
+CONTEXT:  PL/iSQL function pl_s(varchar2) line 2 at PIPE ROW
 -- errors
 CREATE FUNCTION pl_e1 RETURN NUMBER PIPELINED IS BEGIN RETURN; END;
 /
@@ -351,7 +351,7 @@ SELECT * FROM TABLE(pl_pkg.f('ab'));
 
 SELECT * FROM TABLE(pl_pkg.f('abc'));
 ERROR:  value too long for type varchar2(5 byte)
-CONTEXT:  PL/iSQL function public.pl_pkg.f line 11 at PIPE ROW
+CONTEXT:  PL/iSQL function public.pl_pkg.f line 12 at PIPE ROW
 SELECT * FROM TABLE(pl_pkg.f(DATE '2020-02-03'));
  column_value 
 --------------
@@ -484,13 +484,9 @@ SELECT proname, proretset, pg_get_function_result(oid) AS result FROM pg_proc
 (4 rows)
 
 SELECT pg_get_functiondef('pl_p2'::regproc) AS def FROM dual;
-                    def                    
--------------------------------------------
- CREATE OR REPLACE FUNCTION public.pl_p2()+
-  RETURN public.pl_pkg.names              +
-  AUTHID DEFINER PIPELINED                +
- IS                                       +
- BEGIN PIPE ROW('a'); END;
+                                                            def                                                             
+----------------------------------------------------------------------------------------------------------------------------
+ CREATE OR REPLACE FUNCTION public.pl_p2() RETURN public.pl_pkg.names AUTHID DEFINER PIPELINED IS BEGIN PIPE ROW('a'); END;
 (1 row)
 
 -- constraints of the elements and their fields
@@ -526,7 +522,7 @@ SELECT * FROM TABLE(pl_con.s(5));
 SELECT * FROM TABLE(pl_con.s(6));
 ERROR:  value 6 is out of range for an element of collection type "smalls"
 DETAIL:  The value must be between 1 and 5.
-CONTEXT:  PL/iSQL function public.pl_con.s line 2 at PIPE ROW
+CONTEXT:  PL/iSQL function public.pl_con.s line 3 at PIPE ROW
 SELECT * FROM TABLE(pl_con.v('abc'));
  column_value 
 --------------
@@ -535,7 +531,7 @@ SELECT * FROM TABLE(pl_con.v('abc'));
 
 SELECT * FROM TABLE(pl_con.v(NULL));
 ERROR:  null value cannot be assigned to an element of collection type "some", whose elements are NOT NULL
-CONTEXT:  PL/iSQL function public.pl_con.v line 3 at PIPE ROW
+CONTEXT:  PL/iSQL function public.pl_con.v line 4 at PIPE ROW
 SELECT * FROM TABLE(pl_con.r(1.2, 'abc'));
  id | name 
 ----+------
@@ -545,13 +541,13 @@ SELECT * FROM TABLE(pl_con.r(1.2, 'abc'));
 SELECT * FROM TABLE(pl_con.r(0, 'abc'));
 ERROR:  value 0 is out of range for record field "id"
 DETAIL:  The value must be between 1 and 5.
-CONTEXT:  PL/iSQL function public.pl_con.r line 5 at PIPE ROW
+CONTEXT:  PL/iSQL function public.pl_con.r line 6 at PIPE ROW
 SELECT * FROM TABLE(pl_con.r(1, 'abcd'));
 ERROR:  value too long for type varchar2(3 byte)
-CONTEXT:  PL/iSQL function public.pl_con.r line 5 at PIPE ROW
+CONTEXT:  PL/iSQL function public.pl_con.r line 6 at PIPE ROW
 SELECT * FROM TABLE(pl_con.r(1, NULL));
 ERROR:  null value cannot be assigned to record field "name" declared NOT NULL
-CONTEXT:  PL/iSQL function public.pl_con.r line 5 at PIPE ROW
+CONTEXT:  PL/iSQL function public.pl_con.r line 6 at PIPE ROW
 SELECT * FROM TABLE(pl_con.d) WHERE ROWNUM = 1;
  id | name 
 ----+------
@@ -560,7 +556,7 @@ SELECT * FROM TABLE(pl_con.d) WHERE ROWNUM = 1;
 
 SELECT * FROM TABLE(pl_con.d);
 ERROR:  null value cannot be assigned to record field "name" declared NOT NULL
-CONTEXT:  PL/iSQL function public.pl_con.d line 6 at PIPE ROW
+CONTEXT:  PL/iSQL function public.pl_con.d line 7 at PIPE ROW
 CREATE FUNCTION pl_con_f(n NUMBER) RETURN pl_con.smalls PIPELINED IS
 BEGIN PIPE ROW(n); EXCEPTION WHEN VALUE_ERROR THEN PIPE ROW(1); END;
 /
@@ -607,7 +603,7 @@ END;
 /
 ERROR:  pipelined functions must have a supported collection return type
 DETAIL:  It has to be a nested table or a varray.
-CONTEXT:  compilation of PL/iSQL package "pl_bad" near line 1
+CONTEXT:  compilation of PL/iSQL package "pl_bad" near line 2
 DROP PACKAGE pl_bad;
 -- a change of the package is noticed
 CREATE OR REPLACE PACKAGE pl_pkg IS
@@ -769,7 +765,7 @@ NOTICE:  clean up: -6548 ORA-06548: no more rows needed, open f
 NOTICE:  others: -20001
 ERROR:  ORA-20001: failed
 CONTEXT:  SQL statement "CALL RAISE_APPLICATION_ERROR(-20001, 'failed')"
-PL/iSQL function pl_h(varchar2) line 16 at CALL
+PL/iSQL function pl_h(varchar2) line 17 at CALL
 SELECT * FROM TABLE(pl_h('none'));
 NOTICE:  all rows
 NOTICE:  after the block
@@ -802,7 +798,7 @@ BEGIN PIPE ROW(1); RAISE NO_DATA_NEEDED; END;
 /
 SELECT * FROM TABLE(pl_r());
 ERROR:  no more rows needed
-CONTEXT:  PL/iSQL function pl_r() line 1 at RAISE
+CONTEXT:  PL/iSQL function pl_r() line 2 at RAISE
 SELECT * FROM TABLE(pl_r()) WHERE ROWNUM = 1;
  column_value 
 --------------

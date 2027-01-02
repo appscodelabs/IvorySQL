@@ -58,7 +58,7 @@ SELECT line FROM cm_log ORDER BY id;
 
 INSERT INTO cm_c VALUES (1);
 ERROR:  divisor is equal to zero
-CONTEXT:  PL/iSQL function cm_check(number) line 6 at RAISE
+CONTEXT:  PL/iSQL function cm_check(number) line 7 at RAISE
 SELECT cm_mode('after an error');
       cm_mode       
 --------------------
@@ -69,7 +69,7 @@ BEGIN;
 SAVEPOINT outside;
 INSERT INTO cm_c VALUES (1);
 ERROR:  divisor is equal to zero
-CONTEXT:  PL/iSQL function cm_check(number) line 6 at RAISE
+CONTEXT:  PL/iSQL function cm_check(number) line 7 at RAISE
 ROLLBACK TO outside;
 SELECT cm_mode('after ROLLBACK TO');
         cm_mode        
@@ -290,7 +290,7 @@ CREATE VIEW cm_set_local AS SELECT cm_set('SET LOCAL ivorysql.compatible_mode = 
 SELECT * FROM cm_set_pg;
 ERROR:  PL/iSQL code cannot change "ivorysql.compatible_mode" to "pg"
 HINT:  Use SET outside of PL/iSQL, or call a function in another language that has a SET clause.
-CONTEXT:  PL/iSQL function cm_set(varchar2,pg_catalog.bool) line 11 at EXECUTE
+CONTEXT:  PL/iSQL function cm_set(varchar2,pg_catalog.bool) line 12 at EXECUTE
 SELECT * FROM cm_set_oracle;
       r       
 --------------
@@ -300,7 +300,7 @@ SELECT * FROM cm_set_oracle;
 SELECT * FROM cm_set_pg;
 ERROR:  PL/iSQL code cannot change "ivorysql.compatible_mode" to "pg"
 HINT:  Use SET outside of PL/iSQL, or call a function in another language that has a SET clause.
-CONTEXT:  PL/iSQL function cm_set(varchar2,pg_catalog.bool) line 11 at EXECUTE
+CONTEXT:  PL/iSQL function cm_set(varchar2,pg_catalog.bool) line 12 at EXECUTE
 SELECT * FROM cm_set_pg_handler;
                                    r                                   
 -----------------------------------------------------------------------
@@ -317,7 +317,7 @@ SET ivorysql.compatible_mode = pg;
 SELECT * FROM cm_set_pg;
 ERROR:  PL/iSQL code cannot change "ivorysql.compatible_mode" to "pg"
 HINT:  Use SET outside of PL/iSQL, or call a function in another language that has a SET clause.
-CONTEXT:  PL/iSQL function cm_set(varchar2,pg_catalog.bool) line 11 at EXECUTE
+CONTEXT:  PL/iSQL function cm_set(varchar2,pg_catalog.bool) line 12 at EXECUTE
 SELECT * FROM cm_set_pg_handler;
                                    r                                   
 -----------------------------------------------------------------------
@@ -363,7 +363,7 @@ END;
 CALL cm_set_last();
 ERROR:  PL/iSQL code cannot change "ivorysql.compatible_mode" to "pg"
 HINT:  Use SET outside of PL/iSQL, or call a function in another language that has a SET clause.
-CONTEXT:  PL/iSQL function cm_set_last() line 2 at PERFORM
+CONTEXT:  PL/iSQL function cm_set_last() line 3 at PERFORM
 CREATE FUNCTION cm_set_first RETURN varchar2 IS
   r varchar2(100) := set_config('ivorysql.compatible_mode', 'pg', false);
 BEGIN
@@ -373,7 +373,7 @@ END;
 SELECT cm_set_first() FROM dual;
 ERROR:  PL/iSQL code cannot change "ivorysql.compatible_mode" to "pg"
 HINT:  Use SET outside of PL/iSQL, or call a function in another language that has a SET clause.
-CONTEXT:  PL/iSQL function cm_set_first() line 2 during statement block local variable initialization
+CONTEXT:  PL/iSQL function cm_set_first() line 3 during statement block local variable initialization
 SELECT cm_mode('session') FROM dual;
      cm_mode     
 -----------------

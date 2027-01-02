@@ -356,7 +356,7 @@ END;
 /
 ERROR:  cursor "c" has more than one column with the name "id"
 HINT:  Give the columns different aliases in the SELECT list of the cursor.
-CONTEXT:  compilation of PL/iSQL package "cr_bad" near line 2
+CONTEXT:  compilation of PL/iSQL package "cr_bad" near line 3
 -- a package cursor whose query uses the package
 CREATE PACKAGE cr_pf AS
   TYPE rt IS RECORD (k int, t varchar2(7));
@@ -482,7 +482,7 @@ NOTICE:  (9,nine)
 ERROR:  row type of cursor "c" has changed since it was compiled
 DETAIL:  The code uses c%ROWTYPE.
 HINT:  Try again, the next call will use the new row type.
-CONTEXT:  PL/iSQL function cr_running() line 9 at OPEN
+CONTEXT:  PL/iSQL function cr_running() line 10 at OPEN
 -- the query does not work any more
 CREATE VIEW cr_view AS SELECT id, name FROM cr_emp;
 CREATE FUNCTION cr_fv RETURN varchar2 IS

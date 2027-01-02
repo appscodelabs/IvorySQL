@@ -270,11 +270,11 @@ SELECT count(*) FROM pg_depend d, pg_class c, pg_proc p
 --change the column id type from int to varchar, call the function
 SELECT fun3(3) FROM dual;  --failed
 ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "a"
-CONTEXT:  PL/iSQL function fun3(number) line 1 during statement block local variable initialization
+CONTEXT:  PL/iSQL function fun3(number) line 2 during statement block local variable initialization
 SELECT fun4(4) FROM dual;  --failed
 ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "a"
-CONTEXT:  PL/iSQL function inf1 line 2 during statement block local variable initialization
-PL/iSQL function fun4(number) line 7 at RETURN
+CONTEXT:  PL/iSQL function inf1 line 3 during statement block local variable initialization
+PL/iSQL function fun4(number) line 8 at RETURN
 SELECT fun5(5) FROM dual;  --successfully
 NOTICE:  5
  fun5 
@@ -305,11 +305,11 @@ SELECT prostatus FROM pg_proc WHERE proname like 'fun5'; --v
 
 SELECT fun3(3) FROM dual;  --failed
 ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "a"
-CONTEXT:  PL/iSQL function fun3(number) line 1 during statement block local variable initialization
+CONTEXT:  PL/iSQL function fun3(number) line 2 during statement block local variable initialization
 SELECT fun4(4) FROM dual;  --failed
 ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "a"
-CONTEXT:  PL/iSQL function inf1 line 2 during statement block local variable initialization
-PL/iSQL function fun4(number) line 7 at RETURN
+CONTEXT:  PL/iSQL function inf1 line 3 during statement block local variable initialization
+PL/iSQL function fun4(number) line 8 at RETURN
 SELECT fun5(5) FROM dual;  --successfully
 NOTICE:  5
  fun5 
@@ -582,10 +582,10 @@ ALTER TABLE t1 DROP COLUMN id;
 --after dropping the column id, call the function again
 SELECT fun3(3) FROM dual;  --failed
 ERROR:  column "id" of relation "t1" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun3" near line 1
+CONTEXT:  compilation of PL/iSQL function "fun3" near line 2
 SELECT fun4(4) FROM dual;  --failed
 ERROR:  column "id" of relation "t1" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun4" near line 2
+CONTEXT:  compilation of PL/iSQL function "fun4" near line 3
 SELECT fun5(5) FROM dual;  --failed
 ERROR:  package, relation or view does not exist
 ALTER FUNCTION fun3 COMPILE;
@@ -638,7 +638,7 @@ BEGIN
 END;
 /
 ERROR:  column "id" of relation "t1" does not exist
-CONTEXT:  compilation of PL/iSQL package "pkg1" near line 1
+CONTEXT:  compilation of PL/iSQL package "pkg1" near line 2
 compilation of PL/iSQL function "pkg1" near line 3
 DROP PACKAGE pkg1;
 DROP TABLE t1;
@@ -660,7 +660,7 @@ SELECT fun6(1) FROM dual;
 ALTER TABLE child_table DROP COLUMN c3; 
 SELECT fun6(1) FROM dual; --failed
 ERROR:  column "c3" of relation "child_table" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun6" near line 1
+CONTEXT:  compilation of PL/iSQL function "fun6" near line 2
 ALTER FUNCTION fun6 COMPILE;
 WARNING:  compilation error
 HINT:  column "c3" of relation "child_table" does not exist
@@ -681,7 +681,7 @@ SELECT fun7(1) FROM dual;
 ALTER TABLE father_table DROP COLUMN c2; 
 SELECT fun7(1) FROM dual; --failed
 ERROR:  column "c2" of relation "child_table" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun7" near line 1
+CONTEXT:  compilation of PL/iSQL function "fun7" near line 2
 ALTER FUNCTION fun7 COMPILE;
 WARNING:  compilation error
 HINT:  column "c2" of relation "child_table" does not exist
@@ -819,10 +819,10 @@ ALTER TABLE t1 RENAME COLUMN id to id2;
 --after renaming the column id to id2, call the function again
 SELECT fun3(3) FROM dual;  --failed
 ERROR:  column "id" of relation "t1" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun3" near line 1
+CONTEXT:  compilation of PL/iSQL function "fun3" near line 2
 SELECT fun4(4) FROM dual;  --failed
 ERROR:  column "id" of relation "t1" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun4" near line 2
+CONTEXT:  compilation of PL/iSQL function "fun4" near line 3
 SELECT fun5(5) FROM dual;  --failed
 ERROR:  package, relation or view does not exist
 ALTER FUNCTION fun3 COMPILE;
@@ -875,7 +875,7 @@ BEGIN
 END;
 /
 ERROR:  column "id" of relation "t1" does not exist
-CONTEXT:  compilation of PL/iSQL package "pkg1" near line 1
+CONTEXT:  compilation of PL/iSQL package "pkg1" near line 2
 compilation of PL/iSQL function "pkg1" near line 3
 DROP PACKAGE pkg1;
 DROP TABLE t1;
@@ -904,7 +904,7 @@ SELECT fun6(1) FROM dual;
 ALTER TABLE child_table RENAME COLUMN c3 to c4; 
 SELECT fun6(1) FROM dual;
 ERROR:  column "c3" of relation "child_table" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun6" near line 1
+CONTEXT:  compilation of PL/iSQL function "fun6" near line 2
 CREATE OR REPLACE FUNCTION fun7(v int) return varchar as
   a child_table.c2%TYPE := 'a';
 BEGIN
@@ -920,7 +920,7 @@ SELECT fun7(1) FROM dual;
 ALTER TABLE father_table RENAME COLUMN c2 to c2_new; 
 SELECT fun7(1) FROM dual; --failed
 ERROR:  column "c2" of relation "child_table" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun7" near line 1
+CONTEXT:  compilation of PL/iSQL function "fun7" near line 2
 ALTER FUNCTION fun7 COMPILE;
 WARNING:  compilation error
 HINT:  column "c2" of relation "child_table" does not exist
@@ -1058,10 +1058,10 @@ ALTER TABLE t1 RENAME TO t1_new;
 --after renaming the table t1 to t1_new, call the function again
 SELECT fun3(3) FROM dual;  --failed
 ERROR:  ORA-00942: table or view "t1" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun3" near line 1
+CONTEXT:  compilation of PL/iSQL function "fun3" near line 2
 SELECT fun4(4) FROM dual;  --failed
 ERROR:  ORA-00942: table or view "t1" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun4" near line 2
+CONTEXT:  compilation of PL/iSQL function "fun4" near line 3
 SELECT fun5(5) FROM dual;  --failed
 ERROR:  package, relation or view does not exist
 ALTER FUNCTION fun3 COMPILE;
@@ -1114,7 +1114,7 @@ BEGIN
 END;
 /
 ERROR:  ORA-00942: table or view "t1" does not exist
-CONTEXT:  compilation of PL/iSQL package "pkg1" near line 1
+CONTEXT:  compilation of PL/iSQL package "pkg1" near line 2
 compilation of PL/iSQL function "pkg1" near line 3
 DROP PACKAGE pkg1;
 DROP TABLE t1_new;
@@ -1136,7 +1136,7 @@ SELECT fun6(1) FROM dual;
 ALTER TABLE child_table RENAME TO child_table_new;
 SELECT fun6(1) FROM dual; --failed
 ERROR:  ORA-00942: table or view "child_table" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun6" near line 1
+CONTEXT:  compilation of PL/iSQL function "fun6" near line 2
 ALTER FUNCTION fun6 COMPILE;
 WARNING:  compilation error
 HINT:  ORA-00942: table or view "child_table" does not exist
@@ -1298,10 +1298,10 @@ DROP TABLE t1;
 --after dropping the table t1, call the function again
 SELECT fun3(3) FROM dual;  --failed
 ERROR:  ORA-00942: table or view "t1" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun3" near line 1
+CONTEXT:  compilation of PL/iSQL function "fun3" near line 2
 SELECT fun4(4) FROM dual;  --failed
 ERROR:  ORA-00942: table or view "t1" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun4" near line 2
+CONTEXT:  compilation of PL/iSQL function "fun4" near line 3
 SELECT fun5(5) FROM dual;  --failed
 ERROR:  package, relation or view does not exist
 ALTER FUNCTION fun3 COMPILE;
@@ -1353,7 +1353,7 @@ BEGIN
 END;
 /
 ERROR:  ORA-00942: table or view "t1" does not exist
-CONTEXT:  compilation of PL/iSQL package "pkg1" near line 1
+CONTEXT:  compilation of PL/iSQL package "pkg1" near line 2
 compilation of PL/iSQL function "pkg1" near line 3
 DROP PACKAGE pkg1;
 --inherit table
@@ -1374,7 +1374,7 @@ SELECT fun6(1) FROM dual;
 DROP TABLE child_table;
 SELECT fun6(1) FROM dual; --failed
 ERROR:  ORA-00942: table or view "child_table" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun6" near line 1
+CONTEXT:  compilation of PL/iSQL function "fun6" near line 2
 ALTER FUNCTION fun6 COMPILE;
 WARNING:  compilation error
 HINT:  ORA-00942: table or view "child_table" does not exist
@@ -1397,7 +1397,7 @@ DROP TABLE father_table cascade;
 NOTICE:  drop cascades to table child_table
 SELECT fun7(1) FROM dual; --failed
 ERROR:  ORA-00942: table or view "child_table" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun7" near line 1
+CONTEXT:  compilation of PL/iSQL function "fun7" near line 2
 ALTER FUNCTION fun7 COMPILE;
 WARNING:  compilation error
 HINT:  ORA-00942: table or view "child_table" does not exist
@@ -1545,6 +1545,7 @@ DECLARE
     raise notice 'v.first_name = %, v.last_name = %, v.phone_number = %',
       v.first_name, v.last_name, v.phone_number;
   END;
+
   FUNCTION f1(v int) RETURN employees%ROWTYPE AS
     a employees%ROWTYPE;
   BEGIN
@@ -1617,7 +1618,7 @@ ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type
 LINE 1: a := 'abc'
              ^
 QUERY:  a := 'abc'
-CONTEXT:  PL/iSQL function p1(tmpe%ROWTYPE) line 3 at assignment
+CONTEXT:  PL/iSQL function p1(tmpe%ROWTYPE) line 4 at assignment
 SQL statement "CALL p1(a)"
 PL/iSQL function inline_code_block line 5 at CALL
 ALTER PROCEDURE p1 COMPILE;
@@ -1632,7 +1633,7 @@ ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type
 LINE 1: a := 'abc'
              ^
 QUERY:  a := 'abc'
-CONTEXT:  PL/iSQL function p1(tmpe%ROWTYPE) line 3 at assignment
+CONTEXT:  PL/iSQL function p1(tmpe%ROWTYPE) line 4 at assignment
 SQL statement "CALL p1(a)"
 PL/iSQL function inline_code_block line 5 at CALL
 DECLARE
@@ -1647,7 +1648,7 @@ ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type
 LINE 1: a.phone_number := 'abc'
                           ^
 QUERY:  a.phone_number := 'abc'
-CONTEXT:  PL/iSQL function f1(number) line 3 at assignment
+CONTEXT:  PL/iSQL function f1(number) line 4 at assignment
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
 BEGIN
@@ -1658,7 +1659,7 @@ ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type
 LINE 1: a.phone_number := 'abc'
                           ^
 QUERY:  a.phone_number := 'abc'
-CONTEXT:  PL/iSQL function f1(number) line 3 at assignment
+CONTEXT:  PL/iSQL function f1(number) line 4 at assignment
 SQL statement "CALL p1(f1(1))"
 PL/iSQL function inline_code_block line 3 at CALL
 DECLARE
@@ -1672,7 +1673,7 @@ ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type
 LINE 1: var1.phone_number := 'abc'
                              ^
 QUERY:  var1.phone_number := 'abc'
-CONTEXT:  PL/iSQL function public.pkg1.pfun line 4 at assignment
+CONTEXT:  PL/iSQL function public.pkg1.pfun line 5 at assignment
 PL/iSQL function inline_code_block line 5 at RAISE
 DROP PROCEDURE p1(v tmpe%ROWTYPE);
 DROP FUNCTION f1(v int);
@@ -1737,7 +1738,7 @@ END;
 /
 ERROR:  record "v" has no field "phone_number"
 CONTEXT:  SQL expression "v.phone_number"
-PL/iSQL function p1(tmpe%ROWTYPE) line 2 at RAISE
+PL/iSQL function p1(tmpe%ROWTYPE) line 3 at RAISE
 SQL statement "CALL p1(a)"
 PL/iSQL function inline_code_block line 5 at CALL
 DECLARE
@@ -1750,7 +1751,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  SQL expression "a.phone_number"
-PL/iSQL function f1(number) line 4 at RAISE
+PL/iSQL function f1(number) line 5 at RAISE
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
 BEGIN
@@ -1759,7 +1760,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  SQL expression "a.phone_number"
-PL/iSQL function f1(number) line 4 at RAISE
+PL/iSQL function f1(number) line 5 at RAISE
 SQL statement "CALL p1(f1(1))"
 PL/iSQL function inline_code_block line 3 at CALL
 DECLARE
@@ -1771,7 +1772,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  SQL expression "a.phone_number"
-PL/iSQL function f2(number) line 3 at RETURN
+PL/iSQL function f2(number) line 4 at RETURN
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
   res varchar(20);
@@ -1782,7 +1783,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  PL/iSQL assignment "r := a.phone_number"
-PL/iSQL function f3(number) line 4 at assignment
+PL/iSQL function f3(number) line 5 at assignment
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
   a tmpe%ROWTYPE;
@@ -1793,7 +1794,7 @@ END;
 /
 ERROR:  record "r" has no field "phone_number"
 CONTEXT:  PL/iSQL assignment "r.phone_number :=  'abc'"
-PL/iSQL function public.pkg1.pfun line 4 at assignment
+PL/iSQL function public.pkg1.pfun line 5 at assignment
 PL/iSQL function inline_code_block line 5 at RAISE
 DROP PROCEDURE p1(v tmpe%ROWTYPE);
 DROP FUNCTION f1(v int);
@@ -1860,7 +1861,7 @@ END;
 /
 ERROR:  record "v" has no field "phone_number"
 CONTEXT:  SQL expression "v.phone_number"
-PL/iSQL function p1(tmpe%ROWTYPE) line 2 at RAISE
+PL/iSQL function p1(tmpe%ROWTYPE) line 3 at RAISE
 SQL statement "CALL p1(a)"
 PL/iSQL function inline_code_block line 5 at CALL
 DECLARE
@@ -1873,7 +1874,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  SQL expression "a.phone_number"
-PL/iSQL function f1(number) line 4 at RAISE
+PL/iSQL function f1(number) line 5 at RAISE
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
 BEGIN
@@ -1882,7 +1883,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  SQL expression "a.phone_number"
-PL/iSQL function f1(number) line 4 at RAISE
+PL/iSQL function f1(number) line 5 at RAISE
 SQL statement "CALL p1(f1(1))"
 PL/iSQL function inline_code_block line 3 at CALL
 DECLARE
@@ -1894,7 +1895,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  SQL expression "a.phone_number"
-PL/iSQL function f2(number) line 3 at RETURN
+PL/iSQL function f2(number) line 4 at RETURN
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
   res varchar(20);
@@ -1905,7 +1906,7 @@ END;
 /
 ERROR:  record "a" has no field "phone_number"
 CONTEXT:  PL/iSQL assignment "r := a.phone_number"
-PL/iSQL function f3(number) line 4 at assignment
+PL/iSQL function f3(number) line 5 at assignment
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
   a tmpe%ROWTYPE;
@@ -1916,7 +1917,7 @@ END;
 /
 ERROR:  record "r" has no field "phone_number"
 CONTEXT:  PL/iSQL assignment "r.phone_number :=  'abc'"
-PL/iSQL function public.pkg1.pfun line 4 at assignment
+PL/iSQL function public.pkg1.pfun line 5 at assignment
 PL/iSQL function inline_code_block line 5 at RAISE
 DROP PROCEDURE p1(v tmpe%ROWTYPE);
 DROP FUNCTION f1(v int);
@@ -2015,7 +2016,7 @@ BEGIN
 END;
 /
 ERROR:  relation "tmpe" does not exist
-CONTEXT:  compilation of PL/iSQL function "f2" near line 1
+CONTEXT:  compilation of PL/iSQL function "f2" near line 2
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
   res varchar(20);
@@ -2025,7 +2026,7 @@ BEGIN
 END;
 /
 ERROR:  relation "tmpe" does not exist
-CONTEXT:  compilation of PL/iSQL function "f3" near line 1
+CONTEXT:  compilation of PL/iSQL function "f3" near line 2
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
   a tmpe2%ROWTYPE;
@@ -2035,7 +2036,7 @@ BEGIN
 END;
 /
 ERROR:  relation "tmpe" does not exist
-CONTEXT:  compilation of PL/iSQL package "pkg1" near line 1
+CONTEXT:  compilation of PL/iSQL package "pkg1" near line 2
 compilation of PL/iSQL function "pkg1" near line 5
 DROP PROCEDURE p1(v tmpe2%ROWTYPE);
 DROP FUNCTION f1(v int);
@@ -2130,7 +2131,7 @@ BEGIN
 END;
 /
 ERROR:  relation "tmpe" does not exist
-CONTEXT:  compilation of PL/iSQL function "f2" near line 1
+CONTEXT:  compilation of PL/iSQL function "f2" near line 2
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
   res varchar(20);
@@ -2140,7 +2141,7 @@ BEGIN
 END;
 /
 ERROR:  relation "tmpe" does not exist
-CONTEXT:  compilation of PL/iSQL function "f3" near line 1
+CONTEXT:  compilation of PL/iSQL function "f3" near line 2
 PL/iSQL function inline_code_block line 4 at assignment
 DECLARE
   a tmpe%ROWTYPE;
@@ -2317,13 +2318,14 @@ BEGIN
   dep_rec.destination := 'X'; 
   dep_rec.departure_time := TO_DATE('2023-2-12');
   dep_rec.delay := 1500;
+
   INSERT INTO plch_departure VALUES dep_rec;
 END;
 /
 ERROR:  cannot insert a non-DEFAULT value into column "expected"
 DETAIL:  Column "expected" is a generated column.
 CONTEXT:  SQL statement "INSERT INTO plch_departure VALUES dep_rec"
-PL/iSQL function inline_code_block line 7 at SQL statement
+PL/iSQL function inline_code_block line 8 at SQL statement
 --insert the individual record fields into the table, excluding the virtual column.
 DECLARE
   dep_rec plch_departure%rowtype;
@@ -2550,6 +2552,7 @@ BEGIN
   v1.id := 11; 
   v1.name := 'abc';
   INSERT INTO t1 VALUES v1;
+
   v2.id := 22;
   v2.name := 'new';
   UPDATE t1 SET ROW = v2;
@@ -3067,7 +3070,7 @@ SELECT prostatus FROM pg_proc WHERE proname like 'fun1'; --n
 
 select fun1('a','b') from dual;  --error
 ERROR:  column "id" of relation "t1" does not exist
-CONTEXT:  compilation of PL/iSQL function "fun1" near line 1
+CONTEXT:  compilation of PL/iSQL function "fun1" near line 2
 CREATE OR REPLACE FUNCTION fun1(v t1.name%TYPE, v1 t1.name%TYPE) RETURN t1.name%TYPE AS
   id t1.id2%TYPE;
   id2 int;
@@ -3237,7 +3240,7 @@ create or replace package body pkg is
 end;
 /
 ERROR:  subprogram or cursor 'test_f', is declared in a package specification and must be defined in the package body
-CONTEXT:  compilation of PL/iSQL package "pkg" near line 6
+CONTEXT:  compilation of PL/iSQL package "pkg" near line 7
 drop package pkg;
 create or replace package pkg is
   var1 int;
@@ -3261,7 +3264,7 @@ create or replace package body pkg is
 end;
 /
 ERROR:  subprogram or cursor 'test_f', is declared in a package specification and must be defined in the package body
-CONTEXT:  compilation of PL/iSQL package "pkg" near line 5
+CONTEXT:  compilation of PL/iSQL package "pkg" near line 6
 drop package pkg;
 drop table tb1;
 --7.2 guc plisql.extra_errors
@@ -3366,22 +3369,16 @@ SELECT prostatus FROM PG_PROC WHERE PRONAME LIKE 'fun1';
 (1 row)
 
 SELECT TEXT FROM SYS.ALL_SOURCE WHERE NAME LIKE 'FUN1' ORDER BY LINE;
-              text               
----------------------------------
- FUNCTION public.fun1(id number)+
+                              text                               
+-----------------------------------------------------------------
+ FUNCTION public.fun1(id number) RETURN number AUTHID DEFINER IS+
  
-  RETURN number                 +
+ begin                                                          +
  
-  AUTHID DEFINER                +
- 
- IS                             +
- 
- begin                          +
- 
-   return abc;                  +
+   return abc;                                                  +
  
  end;
-(7 rows)
+(4 rows)
 
 SELECT object_name,package_name,subprogram_id,argument_name,position,sequence,data_level,data_type,defaulted,default_value,default_length,in_out,data_length,data_precision,data_scale,
   radix,type_name,type_subname,type_object_type,pls_type,char_length,char_used,origin_con_id FROM SYS.ALL_ARGUMENTS where OBJECT_NAME like 'FUN1' ORDER BY POSITION;
@@ -3410,22 +3407,16 @@ SELECT prostatus FROM PG_PROC WHERE PRONAME LIKE 'fun2';
 (1 row)
 
 SELECT TEXT FROM SYS.ALL_SOURCE WHERE NAME LIKE 'FUN2' ORDER BY LINE;
-              text               
----------------------------------
- FUNCTION public.fun2(id number)+
+                              text                               
+-----------------------------------------------------------------
+ FUNCTION public.fun2(id number) RETURN number AUTHID DEFINER IS+
  
-  RETURN number                 +
+ begin                                                          +
  
-  AUTHID DEFINER                +
- 
- IS                             +
- 
- begin                          +
- 
-   return 1;                    +
+   return 1;                                                    +
  
  end;
-(7 rows)
+(4 rows)
 
 SELECT object_name,package_name,subprogram_id,argument_name,position,sequence,data_level,data_type,defaulted,default_value,default_length,in_out,data_length,data_precision,data_scale,
   radix,type_name,type_subname,type_object_type,pls_type,char_length,char_used,origin_con_id FROM SYS.ALL_ARGUMENTS where OBJECT_NAME like 'FUN2' ORDER BY POSITION;
@@ -3456,24 +3447,18 @@ SELECT prostatus FROM PG_PROC WHERE PRONAME LIKE 'fun2';
 (1 row)
 
 SELECT TEXT FROM ALL_SOURCE WHERE NAME LIKE 'FUN2' ORDER BY LINE;
-              text               
----------------------------------
- FUNCTION public.fun2(id number)+
+                              text                               
+-----------------------------------------------------------------
+ FUNCTION public.fun2(id number) RETURN number AUTHID DEFINER IS+
  
-  RETURN number                 +
+ begin                                                          +
  
-  AUTHID DEFINER                +
+   a := 1;                                                      +
  
- IS                             +
- 
- begin                          +
- 
-   a := 1;                      +
- 
-   return a;                    +
+   return a;                                                    +
  
  end;
-(8 rows)
+(5 rows)
 
 SELECT object_name,package_name,subprogram_id,argument_name,position,sequence,data_level,data_type,defaulted,default_value,default_length,in_out,data_length,data_precision,data_scale,
   radix,type_name,type_subname,type_object_type,pls_type,char_length,char_used,origin_con_id FROM SYS.ALL_ARGUMENTS where OBJECT_NAME like 'FUN2' ORDER BY POSITION;

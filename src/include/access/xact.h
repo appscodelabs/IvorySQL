@@ -542,6 +542,7 @@ extern bool IsInnerSubTransaction(void);
 extern void StatementStarts(void);
 extern void FinishStatement(void);
 extern bool InStatementLevel(void);
+extern List *SavepointsAfter(int level);
 extern void StatementSetsSavepoint(const char *name, bool in_query);
 extern void StatementRollsBackTo(const char *name);
 extern Size EstimateTransactionStateSpace(void);

@@ -6506,6 +6506,26 @@ AbortStatement(void)
 }
 
 /*
+ * SavepointsAfter
+ *
+ * The names of the savepoints that end when somebody rolls back to one of this
+ * nesting level.
+ */
+List *
+SavepointsAfter(int level)
+{
+	List	   *names = NIL;
+
+	for (TransactionState s = CurrentTransactionState;
+		 s != NULL && s->nestingLevel > level; s = s->parent)
+	{
+		if (s->name != NULL)
+			names = lappend(names, pstrdup(s->name));
+	}
+	return names;
+}
+
+/*
  * StatementSetsSavepoint
  *
  * PL/iSQL is going to set a savepoint.  Remember the name for the case that the

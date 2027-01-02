@@ -1339,7 +1339,18 @@ rollback_to_outer(PLiSQL_execstate *estate, const char *name)
 	}
 	if (level == 0 && !name_is_known(estate, name) &&
 		plisql_called_by_client(estate))
+	{
 		level = FindSavepoint(name, &subid, &parent_subid);
+		if (level > 0)
+		{
+			/* Later ones of the client are gone.  Ours are handled below. */
+			foreach_ptr(char, later, SavepointsAfter(level))
+			{
+				if (!name_is_known(estate, later))
+					note_savepoint(later, NULL, true);
+			}
+		}
+	}
 	if (level == 0)
 		ereport(ERROR,
 				(errcode(ERRCODE_S_E_INVALID_SPECIFICATION),

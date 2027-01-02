@@ -17,6 +17,12 @@
 extern Var *QueryRowIdVar(Query *query);
 extern Oid	ViewRowIdTable(Oid viewoid);
 extern bool IsQueryRowIdEntry(TargetEntry *tle);
+
+/*
+ * The type modifier of a whole-row Var of a subquery that has to keep the column
+ * for its ROWID, which is a junk column: see preprocess_targetlist().
+ */
+#define WHOLE_ROW_WITH_ROWID	(-2)
 extern void ConvertRowIdOperands(ParseState *pstate, List *opname,
 									Node **ltree, Node **rtree);
 extern Node *ConvertRowIdArray(ParseState *pstate, Oid scalartype,

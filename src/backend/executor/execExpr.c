@@ -56,6 +56,7 @@
 #include "utils/guc.h"
 #include "utils/ora_compatible.h"
 #include "executor/spi.h"
+#include "parser/parse_ora_rowid.h"
 #include "utils/syscache.h"
 #include "parser/parse_package.h"
 #include "parser/parse_param.h"
@@ -3521,10 +3522,22 @@ ExecInitWholeRowVar(ExprEvalStep *scratch, Var *variable, ExprState *state)
 		if (subplan)
 		{
 			bool		junk_filter_needed = false;
+			List	   *targetlist = subplan->plan->targetlist;
 			ListCell   *tlist;
 
+			/* Keep the column for the ROWID of the subquery, if that is wanted */
+			if (variable->vartypmod == WHOLE_ROW_WITH_ROWID)
+			{
+				targetlist = copyObject(targetlist);
+				foreach_node(TargetEntry, entry, targetlist)
+				{
+					if (IsQueryRowIdEntry(entry))
+						entry->resjunk = false;
+				}
+			}
+
 			/* Detect whether subplan tlist actually has any junk columns */
-			foreach(tlist, subplan->plan->targetlist)
+			foreach(tlist, targetlist)
 			{
 				TargetEntry *tle = (TargetEntry *) lfirst(tlist);
 
@@ -3539,7 +3552,7 @@ ExecInitWholeRowVar(ExprEvalStep *scratch, Var *variable, ExprState *state)
 			if (junk_filter_needed)
 			{
 				scratch->d.wholerow.junkFilter =
-					ExecInitJunkFilterWithRowId(subplan->plan->targetlist,
+					ExecInitJunkFilterWithRowId(targetlist,
 									   ExecGetResultType(subplan)->tdhasrowid,
 									   ExecInitExtraTupleSlot(parent->state, NULL,
 															  &TTSOpsVirtual));

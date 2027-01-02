@@ -40,11 +40,13 @@
 #include "access/table.h"
 #include "catalog/pg_type_d.h"
 #include "nodes/makefuncs.h"
+#include "nodes/nodeFuncs.h"
 #include "optimizer/appendinfo.h"
 #include "optimizer/optimizer.h"
 #include "optimizer/prep.h"
 #include "optimizer/tlist.h"
 #include "parser/parse_coerce.h"
+#include "parser/parse_ora_rowid.h"
 #include "parser/parsetree.h"
 #include "utils/lsyscache.h"
 #include "utils/rel.h"
@@ -52,6 +54,60 @@
 static List *expand_insert_targetlist(PlannerInfo *root, List *tlist,
 									  Relation rel);
 
+
+/*
+ * Does an expression use the whole row of this entry of the range table?
+ */
+typedef struct
+{
+	Index		rti;
+	int			sublevels_up;
+} whole_row_context;
+
+static bool
+whole_row_walker(Node *node, whole_row_context *context)
+{
+	if (node == NULL)
+		return false;
+	if (IsA(node, Var))
+		return ((Var *) node)->varno == context->rti &&
+			((Var *) node)->varattno == InvalidAttrNumber &&
+			((Var *) node)->varlevelsup == context->sublevels_up;
+	if (IsA(node, Query))
+	{
+		bool		result;
+
+		context->sublevels_up++;
+		result = query_tree_walker((Query *) node, whole_row_walker, context, 0);
+		context->sublevels_up--;
+		return result;
+	}
+	return expression_tree_walker(node, whole_row_walker, context);
+}
+
+/*
+ * Must the copy of a subquery's row, for a row mark, have the ROWID of the
+ * subquery?  That is a junk column, and would be null when EvalPlanQual checks the
+ * row again.
+ *
+ * If the query uses the whole row, too, we can't have both, because the planner
+ * takes the two for the same Var.
+ */
+static bool
+needs_whole_row_with_rowid(Query *parse, Index rti)
+{
+	RangeTblEntry *rte = rt_fetch(rti, parse->rtable);
+	whole_row_context context = {.rti = rti};
+
+	if (rte->rtekind != RTE_SUBQUERY)
+		return false;
+	foreach_node(TargetEntry, entry, rte->subquery->targetList)
+	{
+		if (IsQueryRowIdEntry(entry))
+			return !query_tree_walker(parse, whole_row_walker, &context, 0);
+	}
+	return false;
+}
 
 /*
  * preprocess_targetlist
@@ -262,6 +318,12 @@ preprocess_targetlist(PlannerInfo *root)
 								  rc->rti,
 								  0,
 								  false);
+			if (needs_whole_row_with_rowid(parse, rc->rti))
+			{
+				/* this isn't the row type of a view, as it has one more column */
+				var->vartype = RECORDOID;
+				var->vartypmod = WHOLE_ROW_WITH_ROWID;
+			}
 			snprintf(resname, sizeof(resname), "wholerow%u", rc->rowmarkId);
 			tle = makeTargetEntry((Expr *) var,
 								  list_length(tlist) + 1,

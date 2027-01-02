@@ -1,0 +1,61 @@
+Parsed test spec with 2 sessions
+
+starting permutation: b1 u1 sub c1
+step b1: BEGIN;
+step u1: UPDATE t SET v = v || 'x' WHERE id = 1;
+step sub: SELECT t.v, x.id, x.rowid = (SELECT rowid FROM p) AS same FROM (SELECT id FROM p ORDER BY v) x, t WHERE t.id = x.id FOR UPDATE OF t; <waiting ...>
+step c1: COMMIT;
+step sub: <... completed>
+v |id|same
+--+--+----
+ax| 1|t   
+(1 row)
+
+
+starting permutation: b1 u1 view c1
+step b1: BEGIN;
+step u1: UPDATE t SET v = v || 'x' WHERE id = 1;
+step view: SELECT t.v, x.id, x.rowid = (SELECT rowid FROM p) AS same FROM sorted x, t WHERE t.id = x.id FOR UPDATE OF t; <waiting ...>
+step c1: COMMIT;
+step view: <... completed>
+v |id|same
+--+--+----
+ax| 1|t   
+(1 row)
+
+
+starting permutation: b1 u1 cond c1
+step b1: BEGIN;
+step u1: UPDATE t SET v = v || 'x' WHERE id = 1;
+step cond: SELECT t.v, x.id FROM (SELECT id FROM p ORDER BY v) x, t WHERE t.id = x.id AND (x.rowid IS NOT NULL OR t.v = 'a') FOR UPDATE OF t; <waiting ...>
+step c1: COMMIT;
+step cond: <... completed>
+v |id
+--+--
+ax| 1
+(1 row)
+
+
+starting permutation: b1 u1 whole c1
+step b1: BEGIN;
+step u1: UPDATE t SET v = v || 'x' WHERE id = 1;
+step whole: SELECT t.v, x, x.rowid IS NOT NULL AS has FROM (SELECT id, v FROM p ORDER BY v || 'x') x, t WHERE t.id = x.id AND (x IS NOT NULL OR t.v = 'b') FOR UPDATE OF t; <waiting ...>
+step c1: COMMIT;
+step whole: <... completed>
+v |x    |has
+--+-----+---
+ax|(1,a)|f  
+(1 row)
+
+
+starting permutation: b1 u1 upd c1
+step b1: BEGIN;
+step u1: UPDATE t SET v = v || 'x' WHERE id = 1;
+step upd: UPDATE t SET v = CASE WHEN x.rowid IS NULL THEN 'null' ELSE 'found' END FROM (SELECT id FROM p ORDER BY v) x WHERE t.id = x.id RETURNING t.v; <waiting ...>
+step c1: COMMIT;
+step upd: <... completed>
+v    
+-----
+found
+(1 row)
+

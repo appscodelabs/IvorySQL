@@ -414,6 +414,7 @@ static void dumpEncoding(Archive *AH);
 static void dumpStdStrings(Archive *AH);
 static void dumpSearchPath(Archive *AH);
 static void dumpOracleMode(Archive *AH);
+static void dumpOracleTypeVersions(Archive *fout);
 static void dumpNlsFormats(Archive *AH);
 static void addStatementSlash(Archive *fout, PQExpBuffer q);
 static void binary_upgrade_set_type_oids_by_type_oid(Archive *fout,
@@ -1286,6 +1287,10 @@ main(int argc, char **argv)
 	/* The database items are always next, unless we don't want them at all */
 	if (dopt.outputCreateDB)
 		dumpDatabase(fout);
+
+	/* before anything that can contain values of these types */
+	if (dopt.binary_upgrade)
+		dumpOracleTypeVersions(fout);
 
 	/* Now the rearrangeable objects. */
 	dumpScheduler = canDumpScheduler(fout);
@@ -4086,6 +4091,60 @@ dumpStdStrings(Archive *AH)
 							  .createStmt = qry->data));
 
 	destroyPQExpBuffer(qry);
+}
+
+/*
+ * dumpOracleTypeVersions: keep the attribute versions of REF in an upgrade
+ *
+ * initdb makes sys.object_ref, the type of Oracle's references, so the new
+ * cluster has it already, but the versions of its attributes depend on when
+ * initdb did that.  The values in the tables contain the old versions.  Other
+ * composite types of initdb can't be in tables, see pg_upgrade's check.c.
+ */
+static void
+dumpOracleTypeVersions(Archive *fout)
+{
+	PQExpBuffer query;
+	PGresult   *res;
+
+	if (fout->oraclemode == NULL)
+		return;
+
+	query = createPQExpBuffer();
+	appendPQExpBuffer(query,
+					  "SELECT pg_catalog.string_agg(a.attname || ' ' || a.atttypid || ' ' || "
+					  "a.atttypmod || ' ' || a.attcollation, ', ' ORDER BY a.attnum), "
+					  "pg_catalog.string_agg(COALESCE((SELECT '0/0'::pg_catalog.pg_lsn + "
+					  "pg_catalog.substr(o, %2$zu + 1)::pg_catalog.numeric "
+					  "FROM pg_catalog.unnest(a.attoptions) o "
+					  "WHERE pg_catalog.substr(o, 1, %2$zu) = '%1$s='), '0/0')::pg_catalog.text, "
+					  "',' ORDER BY a.attnum) "
+					  "FROM pg_catalog.pg_type t "
+					  "JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace "
+					  "JOIN pg_catalog.pg_attribute a ON a.attrelid = t.typrelid AND a.attnum > 0 "
+					  "WHERE n.nspname = 'sys' AND t.typname = 'object_ref' "
+					  "HAVING pg_catalog.count(*) > 0",
+					  ATTRIBUTE_VERSION_ATTOPTION,
+					  strlen(ATTRIBUTE_VERSION_ATTOPTION) + 1);
+	res = ExecuteSqlQuery(fout, query->data, PGRES_TUPLES_OK);
+	if (PQntuples(res) == 1)
+	{
+		resetPQExpBuffer(query);
+		appendPQExpBufferStr(query,
+							 "\n-- For binary upgrade, must preserve the attribute versions of references\n"
+							 "SELECT pg_catalog.binary_upgrade_set_type_attribute_versions("
+							 "'sys.object_ref'::pg_catalog.regtype, ");
+		appendStringLiteralAH(query, PQgetvalue(res, 0, 0), fout);
+		appendPQExpBuffer(query, ", '{%s}'::pg_catalog.pg_lsn[]);\n",
+						  PQgetvalue(res, 0, 1));
+		ArchiveEntry(fout, nilCatalogId, createDumpId(),
+					 ARCHIVE_OPTS(.tag = "object_ref",
+								  .description = "TYPE VERSIONS",
+								  .section = SECTION_PRE_DATA,
+								  .createStmt = query->data));
+	}
+	PQclear(res);
+	destroyPQExpBuffer(query);
 }
 
 /*

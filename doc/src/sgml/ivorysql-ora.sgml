@@ -2090,6 +2090,75 @@ SELECT TO_CHAR(0.50), -0.5 || 'x', CAST(1/3 AS VARCHAR2(40)) FROM dual;
   </note>
  </sect2>
 
+ <sect2 id="ivorysql-ora-json-text">
+  <title>Strings from <acronym>JSON</acronym> Functions</title>
+
+  <para>
+   In Oracle mode, <function>JSON_VALUE</function> returns a <acronym>JSON</acronym>
+   boolean as <literal>true</literal> or <literal>false</literal>, and not as
+   <literal>t</literal> or <literal>f</literal>.
+   <function>JSON_OBJECT</function>, <function>JSON_ARRAY</function>,
+   <function>JSON_OBJECTAGG</function> and <function>JSON_ARRAYAGG</function> put no
+   blanks between the members:
+<programlisting>
+SELECT JSON_VALUE('{"a":true}', '$.a') AS v, JSON_OBJECT('a' VALUE 1, 'b' VALUE 2) AS o FROM dual;
+
+  v   |       o
+------+---------------
+ true | {"a":1,"b":2}
+</programlisting>
+   Values with <literal>FORMAT JSON</literal> or of a <acronym>JSON</acronym> type
+   are put in as they are.  The functions of
+   <productname>PostgreSQL</productname>, such as
+   <function>json_build_object</function>, haven't changed, and the type
+   <type>jsonb</type> always has its own form.
+  </para>
+
+  <para>
+   <function>JSON_QUERY</function> returns a string in Oracle mode, and not a value of
+   type <type>jsonb</type>.  The string has no blanks outside of names and strings.
+   But the value goes through <type>jsonb</type>, so the members of an object are
+   sorted, and only the last one of several with the same name is left.  To get the
+   type <type>jsonb</type> with its operators, write
+   <literal>RETURNING JSONB</literal>.
+  </para>
+
+  <para>
+   What <function>JSON_QUERY</function>, <function>JSON_SERIALIZE</function> and the
+   functions above return can be a member of a new object or array without
+   <literal>FORMAT JSON</literal>, also if it is a string.  In Oracle mode,
+   <command>INSERT</command> and <command>UPDATE</command> can store any string in a
+   column of type <type>json</type> or <type>jsonb</type>, if it is valid
+   <acronym>JSON</acronym>.
+  </para>
+
+  <para>
+   The type after <literal>RETURNING</literal>, or of a column of
+   <literal>JSON_TABLE</literal>, decides first.  Strings of type
+   <type>VARCHAR2</type>, <type>CHAR</type> or <type>CLOB</type> are made in
+   <productname>Oracle</productname>'s way in every session, and those of type
+   <type>text</type> in <productname>PostgreSQL</productname>'s.  Without a type,
+   and for <literal>RETURNING JSON</literal>, it is the mode of the session that
+   created the view, index or other object.  In Oracle mode, such an expression from
+   a session in PostgreSQL mode is shown with <literal>RETURNING text</literal> or
+   <literal>RETURNING json FORMAT JSON</literal>.
+  </para>
+
+  <note>
+   <para>
+    Earlier versions always wrote <literal>t</literal> and the blanks.
+    <xref linkend="pgupgrade"/> handles this together with
+    <link linkend="ivorysql-ora-number-text">the strings from numbers</link>: its
+    script <filename>rebuild_number_text.sql</filename> rebuilds the indexes and
+    stored columns, and partitioned tables with such a partition key have to be
+    dumped and restored.  A <function>JSON_VALUE</function> without
+    <literal>RETURNING</literal> in a view or an index of the old version keeps
+    returning <literal>t</literal>.  Create it again to change that; until then,
+    queries in Oracle mode can't use such an index.
+   </para>
+  </note>
+ </sect2>
+
  <sect2 id="ivorysql-ora-intervals">
   <title>Long Intervals</title>
 

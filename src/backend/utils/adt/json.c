@@ -1922,3 +1922,69 @@ json_typeof(PG_FUNCTION_ARGS)
 
 	PG_RETURN_TEXT_P(cstring_to_text(type));
 }
+
+/*
+ * Remove the blanks around the members of objects and arrays, down to max_depth
+ */
+static text *
+remove_json_blanks(const char *p, size_t len, int max_depth)
+{
+	const char *end = p + len;
+	text	   *result = (text *) palloc(len + VARHDRSZ);
+	char	   *out = VARDATA(result);
+	bool		in_string = false;
+	int			depth = 0;
+
+	for (; p < end; p++)
+	{
+		if (in_string)
+		{
+			if (*p == '\\' && p + 1 < end)
+				*out++ = *p++;
+			else if (*p == '"')
+				in_string = false;
+		}
+		else if (*p == '"')
+			in_string = true;
+		else if (*p == '{' || *p == '[')
+			depth++;
+		else if (*p == '}' || *p == ']')
+			depth--;
+		else if (depth <= max_depth &&
+				 (*p == ' ' || *p == '\n' || *p == '\t' || *p == '\r'))
+			continue;
+		*out++ = *p;
+	}
+	SET_VARSIZE(result, out - (char *) result);
+	return result;
+}
+
+/*
+ * ora_json_compact(json) -> json
+ *
+ * Remove the blanks around the members of an object or array that one of the
+ * functions above has made, as Oracle writes none.  The values are left alone;
+ * if they are JSON, it can be from the user.
+ */
+Datum
+ora_json_compact(PG_FUNCTION_ARGS)
+{
+	text	   *json = PG_GETARG_TEXT_PP(0);
+
+	PG_RETURN_TEXT_P(remove_json_blanks(VARDATA_ANY(json),
+										VARSIZE_ANY_EXHDR(json), 1));
+}
+
+/*
+ * The text that JSON_QUERY() returns in Oracle, which has no blanks at all
+ */
+text *
+JsonbToOraText(Jsonb *jb, bool omit_quotes)
+{
+	char	   *str;
+
+	if (omit_quotes && JB_ROOT_IS_SCALAR(jb))
+		return cstring_to_text(JsonbUnquote(jb));
+	str = JsonbToCString(NULL, &jb->root, VARSIZE(jb));
+	return remove_json_blanks(str, strlen(str), PG_INT32_MAX);
+}

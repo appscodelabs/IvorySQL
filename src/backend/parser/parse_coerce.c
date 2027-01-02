@@ -4136,6 +4136,13 @@ find_coercion_pathway(Oid targetTypeId, Oid sourceTypeId,
 			else if (ccontext >= COERCION_EXPLICIT &&
 					 TypeCategory(sourceTypeId) == TYPCATEGORY_STRING)
 				result = COERCION_PATH_COERCEVIAIO;
+
+			/* In Oracle, strings can be stored in columns of type JSON. */
+			else if (compatible_db == ORA_PARSER &&
+					 ccontext >= COERCION_ASSIGNMENT &&
+					 (targetTypeId == JSONOID || targetTypeId == JSONBOID) &&
+					 TypeCategory(sourceTypeId) == TYPCATEGORY_STRING)
+				result = COERCION_PATH_COERCEVIAIO;
 		}
 	}
 

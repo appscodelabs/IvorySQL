@@ -2561,7 +2561,11 @@ SELECT rec FROM jsonb_populate_record(
 -- populate_scalar()
 create type jsb_char2 as (a char(2));
 select jsonb_populate_record_valid(NULL::jsb_char2, '{"a": "aaa"}');
-ERROR:  value too long for type char(2 byte)
+ jsonb_populate_record_valid 
+-----------------------------
+ f
+(1 row)
+
 select * from jsonb_populate_record(NULL::jsb_char2, '{"a": "aaa"}') q;
 ERROR:  value too long for type char(2 byte)
 select jsonb_populate_record_valid(NULL::jsb_char2, '{"a": "aa"}');

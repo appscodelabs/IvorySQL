@@ -50,6 +50,7 @@
 #include "utils/fmgroids.h"
 #include "utils/lsyscache.h"
 #include "utils/ora_errnum.h"
+#include "utils/ora_lob.h"
 #include "utils/timestamp.h"
 #include "utils/ora_compatible.h"
 #include "utils/ora_number.h"
@@ -5481,6 +5482,28 @@ makeJsonByteaToTextConversion(Node *expr, JsonFormat *format, int location)
 }
 
 /*
+ * Is this untransformed expression an SQL/JSON function that makes JSON?
+ */
+static bool
+makesJsonText(const Expr *expr)
+{
+	switch (nodeTag(expr))
+	{
+		case T_JsonFuncExpr:
+			return ((const JsonFuncExpr *) expr)->op == JSON_QUERY_OP;
+		case T_JsonObjectConstructor:
+		case T_JsonArrayConstructor:
+		case T_JsonArrayQueryConstructor:
+		case T_JsonObjectAgg:
+		case T_JsonArrayAgg:
+		case T_JsonSerializeExpr:
+			return true;
+		default:
+			return false;
+	}
+}
+
+/*
  * Transform JSON value expression using specified input JSON format or
  * default format otherwise, coercing to the targettype if needed.
  *
@@ -5517,6 +5540,19 @@ transformJsonValueExpr(ParseState *pstate, const char *constructName,
 	location = exprLocation(expr);
 
 	get_type_category_preferred(exprtype, &typcategory, &typispreferred);
+
+	/*
+	 * In Oracle mode, the result of another JSON function is JSON also if it's
+	 * a string, and FORMAT JSON isn't needed.
+	 */
+	if (compatible_db == ORA_PARSER && !isarg &&
+		ve->format->format_type == JS_FORMAT_DEFAULT &&
+		default_format == JS_FORMAT_DEFAULT && !OidIsValid(targettype) &&
+		typcategory == TYPCATEGORY_STRING && makesJsonText(ve->raw_expr))
+	{
+		ve = copyObject(ve);
+		ve->format = makeJsonFormat(JS_FORMAT_JSON, JS_ENC_DEFAULT, -1);
+	}
 
 	if (ve->format->format_type != JS_FORMAT_DEFAULT)
 	{
@@ -5751,6 +5787,32 @@ transformJsonOutput(ParseState *pstate, const JsonOutput *output,
 }
 
 /*
+ * Does a SQL/JSON function with this output clause and type write strings in the
+ * way of Oracle?
+ *
+ * This is decided here and not when the function runs, as it must not depend on
+ * the session what a view or an index contains.  Oracle's own types have it in
+ * every session, and PostgreSQL's don't.  Without an output clause, the type is
+ * one of PostgreSQL, but it's Oracle mode that counts.  So a deparsed expression
+ * has to show the clause if it was not written in Oracle mode, see ruleutils.c.
+ * RETURNING JSON is Oracle's as well; what has FORMAT JSON in addition is not.
+ */
+static bool
+isOracleJsonText(const JsonOutput *output, Oid typid)
+{
+	if (output == NULL)
+		return compatible_db == ORA_PARSER;
+	if (typid == JSONOID)
+		return compatible_db == ORA_PARSER &&
+			output->returning->format->format_type == JS_FORMAT_DEFAULT;
+	if (OraTypeIsLob(typid, NULL))
+		return true;
+	typid = getBaseType(typid);
+	return typid == ORAVARCHARCHAROID || typid == ORAVARCHARBYTEOID ||
+		typid == ORACHARCHAROID || typid == ORACHARBYTEOID;
+}
+
+/*
  * Transform JSON output clause of JSON constructor functions.
  *
  * Derive RETURNING type, if not specified, from argument types.
@@ -5791,6 +5853,9 @@ transformJsonConstructorOutput(ParseState *pstate, JsonOutput *output,
 
 		returning->typmod = -1;
 	}
+
+	returning->oracle_text = returning->format->format_type != JS_FORMAT_JSONB &&
+		isOracleJsonText(output, returning->typid);
 
 	return returning;
 }
@@ -5917,7 +5982,14 @@ makeJsonConstructorExpr(ParseState *pstate, JsonConstructorType type,
 		placeholder = (Node *) cte;
 	}
 
-	coercion = coerceJsonFuncExpr(pstate, placeholder, returning, true);
+	/* the aggregate in the subquery of JSON_ARRAY(query) does this itself */
+	coercion = placeholder;
+	if (returning->oracle_text && type != JSCTOR_JSON_ARRAY_QUERY)
+		coercion = (Node *) makeFuncExpr(F_ORA_JSON_COMPACT, JSONOID,
+										 list_make1(placeholder),
+										 InvalidOid, InvalidOid,
+										 COERCE_IMPLICIT_CAST);
+	coercion = coerceJsonFuncExpr(pstate, coercion, returning, true);
 
 	if (coercion != placeholder)
 		jsctor->coercion = (Expr *) coercion;
@@ -6898,12 +6970,17 @@ transformJsonFuncExpr(ParseState *pstate, JsonFuncExpr *func)
 			break;
 
 		case JSON_QUERY_OP:
-			/* JSON_QUERY returns jsonb by default. */
+			/*
+			 * JSON_QUERY returns jsonb by default, but a string in Oracle
+			 * mode.
+			 */
+			jsexpr->returning->oracle_text =
+				isOracleJsonText(func->output, jsexpr->returning->typid);
 			if (!OidIsValid(jsexpr->returning->typid))
 			{
 				JsonReturning *ret = jsexpr->returning;
 
-				ret->typid = JSONBOID;
+				ret->typid = ret->oracle_text ? TEXTOID : JSONBOID;
 				ret->typmod = -1;
 			}
 
@@ -6946,6 +7023,9 @@ transformJsonFuncExpr(ParseState *pstate, JsonFuncExpr *func)
 				jsexpr->returning->typmod = -1;
 			}
 			jsexpr->collation = get_typcollation(jsexpr->returning->typid);
+			jsexpr->returning->oracle_text =
+				jsexpr->returning->typid != JSONOID &&
+				isOracleJsonText(func->output, jsexpr->returning->typid);
 
 			/*
 			 * Override whatever transformJsonOutput() set these to, which

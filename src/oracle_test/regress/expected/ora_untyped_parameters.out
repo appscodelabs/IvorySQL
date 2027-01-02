@@ -129,21 +129,21 @@ RESET plan_cache_mode;
 DROP TABLE untyped_codes;
 -- functions with arguments of any type
 SELECT JSON_OBJECT($1 VALUE 5) AS a, JSON_OBJECT('a' VALUE $2) AS b FROM dual \bind k l \g
-     a     |      b      
------------+-------------
- {"k" : 5} | {"a" : "l"}
+    a    |     b     
+---------+-----------
+ {"k":5} | {"a":"l"}
 (1 row)
 
 SELECT JSON_ARRAY($1, $2) AS a, concat($3, $4) AS b FROM dual \bind k l m n \g
-     a      | b  
-------------+----
- ["k", "l"] | mn
+     a     | b  
+-----------+----
+ ["k","l"] | mn
 (1 row)
 
 SELECT JSON_OBJECTAGG($1 VALUE $2) AS a, COUNT($3) AS b FROM dual \bind k l '' \g
-       a       | b 
----------------+---
- { "k" : "l" } | 0
+     a     | b 
+-----------+---
+ {"k":"l"} | 0
 (1 row)
 
 SELECT json_object_agg($1, $2) AS a FROM dual \bind k l \g

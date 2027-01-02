@@ -114,7 +114,7 @@ chdir $PostgreSQL::Test::Utils::tmp_check;
 command_checks_all(
 	[ @pg_upgrade, '--check' ],
 	1,
-	[qr/partition key converts\nnumbers or intervals to strings/],
+	[qr/partition key converts\nnumbers, intervals or JSON to strings/],
 	[qr/^$/],
 	'--check refuses partition keys');
 my ($list) = glob($new->data_dir . '/pg_upgrade_output.d/*/partitions_number_text.txt');

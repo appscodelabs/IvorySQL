@@ -162,7 +162,7 @@ SELECT JSON_VALUE(jsonb 'null', '$' RETURNING int);
 SELECT JSON_VALUE(jsonb 'true', '$');
  json_value 
 ------------
- t
+ true
 (1 row)
 
 SELECT JSON_VALUE(jsonb 'true', '$' RETURNING bool);
@@ -237,7 +237,11 @@ SELECT JSON_VALUE(jsonb '"aaa"', '$' RETURNING char(5));
 SELECT JSON_VALUE(jsonb '"aaa"', '$' RETURNING char(2) ERROR ON ERROR);
 ERROR:  value too long for type char(2 byte)
 SELECT JSON_VALUE(jsonb '"aaa"', '$' RETURNING char(2));
-ERROR:  value too long for type char(2 byte)
+ json_value 
+------------
+ 
+(1 row)
+
 SELECT JSON_VALUE(jsonb '"aaa"', '$' RETURNING char(3) ERROR ON ERROR);
  json_value 
 ------------
@@ -627,14 +631,14 @@ FROM
 		('[1, null, "2"]'),
 		('{"a": 1, "b": [2]}')
 	) foo(js);
-       unspec       |      without       |     with cond      |     with uncond      |         with         
---------------------+--------------------+--------------------+----------------------+----------------------
- null               | null               | null               | [null]               | [null]
- 12.3               | 12.3               | 12.3               | [12.3]               | [12.3]
- true               | true               | true               | [true]               | [true]
- "aaa"              | "aaa"              | "aaa"              | ["aaa"]              | ["aaa"]
- [1, null, "2"]     | [1, null, "2"]     | [1, null, "2"]     | [[1, null, "2"]]     | [[1, null, "2"]]
- {"a": 1, "b": [2]} | {"a": 1, "b": [2]} | {"a": 1, "b": [2]} | [{"a": 1, "b": [2]}] | [{"a": 1, "b": [2]}]
+     unspec      |     without     |    with cond    |    with uncond    |       with        
+-----------------+-----------------+-----------------+-------------------+-------------------
+ null            | null            | null            | [null]            | [null]
+ 12.3            | 12.3            | 12.3            | [12.3]            | [12.3]
+ true            | true            | true            | [true]            | [true]
+ "aaa"           | "aaa"           | "aaa"           | ["aaa"]           | ["aaa"]
+ [1,null,"2"]    | [1,null,"2"]    | [1,null,"2"]    | [[1,null,"2"]]    | [[1,null,"2"]]
+ {"a":1,"b":[2]} | {"a":1,"b":[2]} | {"a":1,"b":[2]} | [{"a":1,"b":[2]}] | [{"a":1,"b":[2]}]
 (6 rows)
 
 SELECT
@@ -655,17 +659,17 @@ FROM
 		('[{"a": 1, "b": [2]}]'),
 		('[1, "2", null, [3]]')
 	) foo(js);
-       unspec       |      without       |      with cond      |     with uncond      |         with         
---------------------+--------------------+---------------------+----------------------+----------------------
-                    |                    |                     |                      | 
-                    |                    |                     |                      | 
- null               | null               | null                | [null]               | [null]
- 12.3               | 12.3               | 12.3                | [12.3]               | [12.3]
- true               | true               | true                | [true]               | [true]
- "aaa"              | "aaa"              | "aaa"               | ["aaa"]              | ["aaa"]
- [1, 2, 3]          | [1, 2, 3]          | [1, 2, 3]           | [[1, 2, 3]]          | [[1, 2, 3]]
- {"a": 1, "b": [2]} | {"a": 1, "b": [2]} | {"a": 1, "b": [2]}  | [{"a": 1, "b": [2]}] | [{"a": 1, "b": [2]}]
-                    |                    | [1, "2", null, [3]] | [1, "2", null, [3]]  | [1, "2", null, [3]]
+     unspec      |     without     |    with cond     |    with uncond    |       with        
+-----------------+-----------------+------------------+-------------------+-------------------
+                 |                 |                  |                   | 
+                 |                 |                  |                   | 
+ null            | null            | null             | [null]            | [null]
+ 12.3            | 12.3            | 12.3             | [12.3]            | [12.3]
+ true            | true            | true             | [true]            | [true]
+ "aaa"           | "aaa"           | "aaa"            | ["aaa"]           | ["aaa"]
+ [1,2,3]         | [1,2,3]         | [1,2,3]          | [[1,2,3]]         | [[1,2,3]]
+ {"a":1,"b":[2]} | {"a":1,"b":[2]} | {"a":1,"b":[2]}  | [{"a":1,"b":[2]}] | [{"a":1,"b":[2]}]
+                 |                 | [1,"2",null,[3]] | [1,"2",null,[3]]  | [1,"2",null,[3]]
 (9 rows)
 
 SELECT JSON_QUERY(jsonb '"aaa"', '$' RETURNING text);
@@ -699,9 +703,11 @@ SELECT JSON_QUERY(jsonb '"aaa"', '$' RETURNING text OMIT QUOTES ON SCALAR STRING
 (1 row)
 
 SELECT JSON_QUERY(jsonb '"aaa"', '$' OMIT QUOTES ERROR ON ERROR);
-ERROR:  invalid input syntax for type json
-DETAIL:  Token "aaa" is invalid.
-CONTEXT:  JSON data, line 1: aaa
+ json_query 
+------------
+ aaa
+(1 row)
+
 SELECT JSON_QUERY(jsonb '"aaa"', '$' RETURNING json OMIT QUOTES ERROR ON ERROR);
 ERROR:  invalid input syntax for type json
 DETAIL:  Token "aaa" is invalid.
@@ -716,7 +722,11 @@ SELECT JSON_QUERY(jsonb '"aaa"', '$' RETURNING bytea FORMAT JSON OMIT QUOTES ERR
 SELECT JSON_QUERY(jsonb '"aaa"', '$' RETURNING char(3) ERROR ON ERROR);
 ERROR:  value too long for type char(3 byte)
 SELECT JSON_QUERY(jsonb '"aaa"', '$' RETURNING char(3));
-ERROR:  value too long for type char(3 byte)
+ json_query 
+------------
+ 
+(1 row)
+
 SELECT JSON_QUERY(jsonb '"aaa"', '$' RETURNING char(3) OMIT QUOTES ERROR ON ERROR);
  json_query 
 ------------
@@ -885,7 +895,7 @@ SELECT JSON_QUERY(jsonb '[1,2]', '$[*]' DEFAULT '"empty"' ON ERROR);
 SELECT JSON_QUERY(jsonb '[1,2]', '$' RETURNING json);
  json_query 
 ------------
- [1, 2]
+ [1,2]
 (1 row)
 
 SELECT JSON_QUERY(jsonb '[1,2]', '$' RETURNING json FORMAT JSON);
@@ -915,7 +925,7 @@ SELECT JSON_QUERY(jsonb '[1,2]', '$' RETURNING text);
 SELECT JSON_QUERY(jsonb '[1,2]', '$' RETURNING char(10));
  json_query 
 ------------
- [1, 2]    
+ [1,2]     
 (1 row)
 
 SELECT JSON_QUERY(jsonb '[1,2]', '$' RETURNING text FORMAT JSON);
@@ -1005,28 +1015,28 @@ SELECT
 FROM
 	generate_series(0, 4) x,
 	generate_series(0, 4) y;
- x | y |     list     
----+---+--------------
+ x | y |   list    
+---+---+-----------
  0 | 0 | []
  0 | 1 | 1
- 0 | 2 | [1, 2]
- 0 | 3 | [1, 2, 3]
- 0 | 4 | [1, 2, 3, 4]
+ 0 | 2 | [1,2]
+ 0 | 3 | [1,2,3]
+ 0 | 4 | [1,2,3,4]
  1 | 0 | []
  1 | 1 | 1
- 1 | 2 | [1, 2]
- 1 | 3 | [1, 2, 3]
- 1 | 4 | [1, 2, 3, 4]
+ 1 | 2 | [1,2]
+ 1 | 3 | [1,2,3]
+ 1 | 4 | [1,2,3,4]
  2 | 0 | []
  2 | 1 | []
  2 | 2 | 2
- 2 | 3 | [2, 3]
- 2 | 4 | [2, 3, 4]
+ 2 | 3 | [2,3]
+ 2 | 4 | [2,3,4]
  3 | 0 | []
  3 | 1 | []
  3 | 2 | []
  3 | 3 | 3
- 3 | 4 | [3, 4]
+ 3 | 4 | [3,4]
  4 | 0 | []
  4 | 1 | []
  4 | 2 | []
@@ -1156,17 +1166,17 @@ CREATE TABLE test_jsonb_constraints (
 	CONSTRAINT test_jsonb_constraint3
 		CHECK (JSON_VALUE(js::jsonb, '$.a' RETURNING int DEFAULT '12' ON EMPTY ERROR ON ERROR) > i)
 	CONSTRAINT test_jsonb_constraint4
-		CHECK (JSON_QUERY(js::jsonb, '$.a' WITH CONDITIONAL WRAPPER EMPTY OBJECT ON ERROR) = jsonb '[10]')
+		CHECK (JSON_QUERY(js::jsonb, '$.a' RETURNING jsonb WITH CONDITIONAL WRAPPER EMPTY OBJECT ON ERROR) = jsonb '[10]')
 	CONSTRAINT test_jsonb_constraint5
 		CHECK (JSON_QUERY(js::jsonb, '$.a' RETURNING char(5) OMIT QUOTES EMPTY ARRAY ON EMPTY) >  'a' COLLATE "C")
 );
 \d test_jsonb_constraints
-                                                Table "public.test_jsonb_constraints"
- Column |  Type   | Collation | Nullable |                                          Default                                           
---------+---------+-----------+----------+--------------------------------------------------------------------------------------------
+                                        Table "public.test_jsonb_constraints"
+ Column |  Type   | Collation | Nullable |                                  Default                                   
+--------+---------+-----------+----------+----------------------------------------------------------------------------
  js     | text    |           |          | 
  i      | integer |           |          | 
- x      | jsonb   |           |          | JSON_QUERY('[1, 2]'::jsonb, '$[*]' RETURNING jsonb WITH UNCONDITIONAL WRAPPER KEEP QUOTES)
+ x      | jsonb   |           |          | JSON_QUERY('[1, 2]'::jsonb, '$[*]' WITH UNCONDITIONAL WRAPPER KEEP QUOTES)
 Check constraints:
     "test_jsonb_constraint1" CHECK (js IS JSON)
     "test_jsonb_constraint2" CHECK (JSON_EXISTS(js::jsonb, '$."a"' PASSING i + 5 AS "int", i::text AS "TXT", ARRAY[1, 2, 3] AS arr))
@@ -1191,9 +1201,9 @@ SELECT pg_get_expr(adbin, adrelid)
 FROM pg_attrdef
 WHERE adrelid = 'test_jsonb_constraints'::regclass
 ORDER BY 1;
-                                        pg_get_expr                                         
---------------------------------------------------------------------------------------------
- JSON_QUERY('[1, 2]'::jsonb, '$[*]' RETURNING jsonb WITH UNCONDITIONAL WRAPPER KEEP QUOTES)
+                                pg_get_expr                                 
+----------------------------------------------------------------------------
+ JSON_QUERY('[1, 2]'::jsonb, '$[*]' WITH UNCONDITIONAL WRAPPER KEEP QUOTES)
 (1 row)
 
 INSERT INTO test_jsonb_constraints VALUES ('', 1);
@@ -1710,19 +1720,35 @@ CREATE DOMAIN queryfuncs_char2_chk AS char(2) CHECK (VALUE NOT IN ('12'));
 SELECT JSON_QUERY(jsonb '123', '$' RETURNING queryfuncs_char2 ERROR ON ERROR);
 ERROR:  value too long for type char(2 byte)
 SELECT JSON_QUERY(jsonb '123', '$' RETURNING queryfuncs_char2 DEFAULT '1' ON ERROR);
-ERROR:  value too long for type char(2 byte)
+ json_query 
+------------
+ 1 
+(1 row)
+
 SELECT JSON_QUERY(jsonb '123', '$' RETURNING queryfuncs_char2_chk ERROR ON ERROR);
 ERROR:  value too long for type char(2 byte)
 SELECT JSON_QUERY(jsonb '123', '$' RETURNING queryfuncs_char2_chk DEFAULT '1' ON ERROR);
-ERROR:  value too long for type char(2 byte)
+ json_query 
+------------
+ 1 
+(1 row)
+
 SELECT JSON_VALUE(jsonb '123', '$' RETURNING queryfuncs_char2 ERROR ON ERROR);
 ERROR:  value too long for type char(2 byte)
 SELECT JSON_VALUE(jsonb '123', '$' RETURNING queryfuncs_char2 DEFAULT 1 ON ERROR);
-ERROR:  value too long for type char(2 byte)
+ json_value 
+------------
+ 1 
+(1 row)
+
 SELECT JSON_VALUE(jsonb '123', '$' RETURNING queryfuncs_char2_chk ERROR ON ERROR);
 ERROR:  value too long for type char(2 byte)
 SELECT JSON_VALUE(jsonb '123', '$' RETURNING queryfuncs_char2_chk DEFAULT 1 ON ERROR);
-ERROR:  value too long for type char(2 byte)
+ json_value 
+------------
+ 1 
+(1 row)
+
 DROP DOMAIN queryfuncs_char2, queryfuncs_char2_chk;
 -- Test coercion to domain over another fixed-length type of the ON ERROR /
 -- EMPTY expressions.  Ask user to cast the DEFAULT expression explicitly if

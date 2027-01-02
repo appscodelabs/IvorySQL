@@ -646,6 +646,23 @@ ALTER TABLE ddl_state ADD CONSTRAINT ddl_state_ck2 CHECK (b > 10) ENABLE NOVALID
 ALTER TABLE ddl_state ADD CONSTRAINT ddl_state_fk2 FOREIGN KEY (b) REFERENCES ddl_state (id) ENABLE NOVALIDATE;
 CREATE VIEW ddl_null_view AS SELECT SUM(NULL) AS a, MAX(NULL) AS b, NVL(UPPER(dummy), 5) AS c FROM dual GROUP BY dummy;
 
+-- Strings made by JSON functions, which depend on it as well
+CREATE TABLE json_text (id number, j json,
+  ora varchar2(40) GENERATED ALWAYS AS (JSON_VALUE(j, '$.a')) STORED);
+CREATE INDEX json_text_idx ON json_text (JSON_VALUE(j, '$.a'));
+CREATE VIEW json_text_ora AS SELECT id, JSON_VALUE(j, '$.a') AS v, JSON_VALUE(j, '$.a' RETURNING varchar2(5)) AS s,
+  JSON_OBJECT('a' VALUE id) AS o, JSON_ARRAY(id, 2 RETURNING clob) AS a, JSON_ARRAY(SELECT id FROM json_text) AS q,
+  JSON_QUERY(j, '$') AS j1, JSON_QUERY(j, '$' RETURNING json) AS j2, JSON_OBJECT('q' VALUE JSON_QUERY(j, '$')) AS j3 FROM json_text;
+SET ivorysql.compatible_mode = pg;
+ALTER TABLE json_text ADD pg text GENERATED ALWAYS AS (JSON_VALUE(j, '$.a')) STORED;
+CREATE INDEX json_text_pg_idx ON json_text (JSON_VALUE(j, '$.a'));
+CREATE VIEW json_text_pg AS SELECT id, JSON_VALUE(j, '$.a') AS v, JSON_VALUE(j, '$.a' RETURNING varchar(5)) AS s,
+  JSON_OBJECT('a' VALUE id) AS o, JSON_ARRAY(id, 2 RETURNING text) AS a, JSON_ARRAY(SELECT id FROM json_text) AS q,
+  JSON_QUERY(j, '$') AS j1, JSON_QUERY(j, '$' RETURNING json) AS j2, JSON_OBJECT('q' VALUE JSON_QUERY(j, '$')) AS j3 FROM json_text;
+CREATE VIEW json_text_pg_agg AS SELECT JSON_ARRAYAGG(id ORDER BY id) AS a, JSON_OBJECTAGG('k' VALUE id) AS o FROM json_text;
+SET ivorysql.compatible_mode = oracle;
+INSERT INTO json_text (id, j) VALUES (1, '{"a":true}');
+
 -- Strings made of numbers, which depend on the mode of whoever wrote the expression
 CREATE TABLE number_text (n number, i interval day to second,
   ora varchar2(40) GENERATED ALWAYS AS (TO_CHAR(n)) STORED);

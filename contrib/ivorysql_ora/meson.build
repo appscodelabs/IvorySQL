@@ -195,6 +195,7 @@ tests += {
       'ora_like_bigint',
       'ora_xml_functions',
       'ora_xml_documents',
+      'ora_json_text',
       'dbms_utility',
       'dbms_utility_more',
       'ora_dbms_output',

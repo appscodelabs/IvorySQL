@@ -788,6 +788,7 @@ typedef struct ExprEvalStep
 			Oid			targettype;
 			int32		targettypmod;
 			bool		omit_quotes;
+			bool		oracle_text;	/* see JsonReturning */
 			/* exists_* fields only relevant for JSON_EXISTS_OP. */
 			bool		exists_coerce;
 			bool		exists_cast_to_int;

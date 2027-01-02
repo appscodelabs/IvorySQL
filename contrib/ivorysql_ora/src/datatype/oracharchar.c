@@ -130,7 +130,7 @@ anychar_typmodin(ArrayType *ta, const char *typename)
  * 
  ******************************************************************/
 static BpChar *
-bpchar_input(const char *s, size_t len, int32 atttypmod)
+bpchar_input(const char *s, size_t len, int32 atttypmod, Node *escontext)
 {
 	BpChar	   *result;
 	char	   *r;
@@ -147,7 +147,7 @@ bpchar_input(const char *s, size_t len, int32 atttypmod)
 		charlen = pg_mbstrlen_with_len(s, len);
 		if (charlen > maxlen)
 		{
-			ereport(ERROR,
+			ereturn(escontext, NULL,
 					(errcode(ERRCODE_STRING_DATA_RIGHT_TRUNCATION),
 					 errmsg("value too long for type char(%d char)",
 							(int) maxlen)));
@@ -260,7 +260,7 @@ oracharcharin(PG_FUNCTION_ARGS)
 	int32		atttypmod = PG_GETARG_INT32(2);
 	BpChar	   *result;
 
-	result = bpchar_input(s, strlen(s), atttypmod);
+	result = bpchar_input(s, strlen(s), atttypmod, fcinfo->context);
 	PG_RETURN_BPCHAR_P(result);
 }
 
@@ -299,7 +299,7 @@ oracharcharrecv(PG_FUNCTION_ARGS)
 	int			nbytes;
 
 	str = pq_getmsgtext(buf, buf->len - buf->cursor, &nbytes);
-	result = bpchar_input(str, nbytes, atttypmod);
+	result = bpchar_input(str, nbytes, atttypmod, NULL);
 	pfree(str);
 	PG_RETURN_BPCHAR_P(result);
 }

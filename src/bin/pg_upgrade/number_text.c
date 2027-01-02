@@ -1,12 +1,15 @@
 /*
  *	number_text.c
  *
- *	Objects with strings that were made of numbers or intervals
+ *	Objects with strings that were made of numbers, intervals or JSON
  *
  *	In Oracle mode, 0.5 || '' and TO_CHAR(0.5) used to be 0.5, as in PostgreSQL.
  *	Now they are .5, as in Oracle.  An index on such an expression has the old
  *	strings, so a query would miss rows without any error.  The same is true for
  *	everything else that stores the result of an expression or relies on it.
+ *
+ *	In the same way, if JSON_VALUE returns one of Oracle's strings, a boolean used
+ *	to be "t" and is "true" now, and new JSON objects and arrays have no blanks.
  *
  *	Copyright (c) 2026-2027, IvorySQL Global Development Team
  *	src/bin/pg_upgrade/number_text.c
@@ -21,6 +24,18 @@
 /* The operators || for a string and any other type */
 #define OID_TEXT_ANY_CONCAT_OP	2779
 #define OID_ANY_TEXT_CONCAT_OP	2780
+
+/* The type json */
+#define OID_JSON	114
+
+/*
+ * JSON_QUERY_OP, JSON_VALUE_OP, and JSCTOR_JSON_ARRAYAGG, which is the last one of those that
+ * make an object or array.  PostgreSQL 19 has one more.
+ */
+#define OP_JSON_QUERY	1
+#define OP_JSON_VALUE	2
+#define CTOR_JSON_ARRAYAGG \
+	(GET_MAJOR_VERSION(old_cluster.major_version) < 1900 ? 4 : 5)
 
 /* What an expression does */
 typedef enum
@@ -59,6 +74,7 @@ typedef struct OidList
 typedef struct ExpressionInfo
 {
 	OidList		types;			/* numbers and intervals */
+	OidList		strings;		/* of Oracle */
 	OidList		functions;		/* of the system, which make a string of them */
 	OidList		user_functions;
 	OidList		user_operators;
@@ -66,6 +82,10 @@ typedef struct ExpressionInfo
 } ExpressionInfo;
 
 static NumberTextDb *affected_dbs = NULL;
+
+/* What is different in the old cluster? */
+static bool old_number_text = false;
+static bool old_json_text = false;
 
 /*
  * The first rows have the OIDs that ExpressionInfo needs, the others the
@@ -81,6 +101,14 @@ static const char *const number_text_query =
 "  UNION "
 "    SELECT t.oid FROM pg_catalog.pg_type t "
 "    JOIN number_types b ON t.typbasetype = b.oid WHERE t.typtype = 'd' "
+"), string_types(oid) AS ( "
+"    SELECT t.oid FROM pg_catalog.pg_type t "
+"    JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace "
+"    WHERE n.nspname = 'sys' AND t.typname IN ('oravarcharchar', "
+"          'oravarcharbyte', 'oracharchar', 'oracharbyte', 'clob', 'nclob', 'blob') "
+"  UNION "
+"    SELECT t.oid FROM pg_catalog.pg_type t "
+"    JOIN string_types b ON t.typbasetype = b.oid WHERE t.typtype = 'd' "
 "), user_functions(oid) AS ( "
 "    SELECT p.oid FROM pg_catalog.pg_proc p "
 "    JOIN pg_catalog.pg_language l ON l.oid = p.prolang "
@@ -89,6 +117,8 @@ static const char *const number_text_query =
 "), objects(kind, sort, relid, attnum, class, name, expr) AS ( "
 "    SELECT 'T', 1, oid, 0, NULL::pg_catalog.oid, NULL::pg_catalog.text, NULL::pg_catalog.text "
 "    FROM number_types "
+"  UNION ALL "
+"    SELECT 'S', 1, oid, 0, NULL, NULL, NULL FROM string_types "
 "  UNION ALL "
 "    SELECT 'F', 1, p.oid, 0, NULL, NULL, NULL FROM pg_catalog.pg_proc p "
 "    WHERE p.pronamespace = 'sys'::pg_catalog.regnamespace AND "
@@ -175,6 +205,8 @@ scan_node(const char *p, ExpressionInfo *info, Oid *type)
 	bool		number = false;
 	Oid			function = InvalidOid;
 	Oid			operator = InvalidOid;
+	Oid			returning = InvalidOid;
+	Oid			variant = 0;	/* of a JSON function */
 	NumberText	found = NUMBER_TEXT_NONE;
 
 #define IS_TAG(s) (taglen == strlen(s) && strncmp(tag, s, taglen) == 0)
@@ -187,8 +219,14 @@ scan_node(const char *p, ExpressionInfo *info, Oid *type)
 		if (*p == '{')
 		{
 			Oid			argtype;
+			bool		is_returning = strncmp(p, "{JSONRETURNING ", 15) == 0;
 
 			p = scan_node(p, info, &argtype);
+			if (is_returning)
+			{
+				returning = argtype;
+				continue;
+			}
 			nargs++;
 			number |= has_oid(&info->types, argtype);
 		}
@@ -208,6 +246,11 @@ scan_node(const char *p, ExpressionInfo *info, Oid *type)
 				function = value;
 			else if (IS_FIELD("opno"))
 				operator = value;
+			else if (IS_TAG("JSONEXPR") ? IS_FIELD("op") :
+					 IS_TAG("JSONCONSTRUCTOREXPR") && IS_FIELD("type"))
+				variant = value;
+			else if (IS_TAG("JSONRETURNING") && IS_FIELD("typid"))
+				*type = value;
 			else if (IS_TAG("SUBSCRIPTINGREF") ? IS_FIELD("refrestype") :
 					 (*type == InvalidOid && fieldlen >= 4 &&
 					  (strncmp(p - 4, "type", 4) == 0 ||
@@ -218,7 +261,22 @@ scan_node(const char *p, ExpressionInfo *info, Oid *type)
 			p++;
 	}
 
-	if (IS_TAG("COERCEVIAIO"))
+	if (!old_number_text)
+		number = false;
+
+	if (IS_TAG("JSONEXPR") || IS_TAG("JSONCONSTRUCTOREXPR"))
+	{
+		*type = returning;
+		if (old_json_text &&
+			(IS_TAG("JSONEXPR") ?
+			 (variant == OP_JSON_QUERY && returning == OID_JSON) ||
+			 ((variant == OP_JSON_QUERY || variant == OP_JSON_VALUE) &&
+			  has_oid(&info->strings, returning)) :
+			 variant <= CTOR_JSON_ARRAYAGG &&
+			 (returning == OID_JSON || has_oid(&info->strings, returning))))
+			found = NUMBER_TEXT_YES;
+	}
+	else if (IS_TAG("COERCEVIAIO"))
 	{
 		if (number && !has_oid(&info->types, *type))
 			found = NUMBER_TEXT_YES;
@@ -234,7 +292,7 @@ scan_node(const char *p, ExpressionInfo *info, Oid *type)
 	else if (function != InvalidOid)
 	{
 		/* most formats give the same result as before */
-		if (has_oid(&info->functions, function))
+		if (old_number_text && has_oid(&info->functions, function))
 			found = nargs == 1 ? NUMBER_TEXT_YES : NUMBER_TEXT_MAYBE;
 		else if (has_oid(&info->user_functions, function))
 			found = NUMBER_TEXT_MAYBE;
@@ -260,6 +318,9 @@ process_number_text(DbInfo *dbinfo, PGresult *res, void *arg)
 		{
 			case 'T':
 				add_oid(&info.types, oid);
+				continue;
+			case 'S':
+				add_oid(&info.strings, oid);
 				continue;
 			case 'F':
 				add_oid(&info.functions, oid);
@@ -306,31 +367,37 @@ process_number_text(DbInfo *dbinfo, PGresult *res, void *arg)
 	}
 
 	pg_free(info.types.oids);
+	pg_free(info.strings.oids);
 	pg_free(info.functions.oids);
 	pg_free(info.user_functions.oids);
 	pg_free(info.user_operators.oids);
 }
 
-/* Is this a cluster in Oracle mode that writes numbers as PostgreSQL does? */
+/*
+ * Is this a cluster in Oracle mode that writes numbers, or JSON, as PostgreSQL
+ * does?
+ */
 static bool
-has_old_number_text(ClusterInfo *cluster)
+has_old_text(ClusterInfo *cluster)
 {
 	PGconn	   *conn;
 	PGresult   *res;
-	bool		result;
 
 	if (!cluster->controldata.database_mode_is_oracle)
 		return false;
 
+	/* the functions that the new way needs */
 	conn = connectToServer(cluster, "template1");
 	res = executeQueryOrDie(conn,
-							"SELECT 1 FROM pg_catalog.pg_proc "
-							"WHERE proname = 'ora_number_to_text' AND "
-							"      pronamespace = 'pg_catalog'::pg_catalog.regnamespace");
-	result = PQntuples(res) == 0;
+							"SELECT pg_catalog.count(*) FILTER (WHERE proname = 'ora_number_to_text'), "
+							"       pg_catalog.count(*) FILTER (WHERE proname = 'ora_json_compact') "
+							"FROM pg_catalog.pg_proc "
+							"WHERE pronamespace = 'pg_catalog'::pg_catalog.regnamespace");
+	old_number_text = strcmp(PQgetvalue(res, 0, 0), "0") == 0;
+	old_json_text = strcmp(PQgetvalue(res, 0, 1), "0") == 0;
 	PQclear(res);
 	PQfinish(conn);
-	return result;
+	return old_number_text || old_json_text;
 }
 
 /*
@@ -347,9 +414,9 @@ check_for_number_text(ClusterInfo *cluster)
 	char		path[MAXPGPATH];
 	FILE	   *file = NULL;
 
-	prep_status("Checking for numbers that are converted to strings");
+	prep_status("Checking for values that are converted to strings");
 
-	if (!has_old_number_text(cluster))
+	if (!has_old_text(cluster))
 	{
 		check_ok();
 		return;
@@ -382,8 +449,8 @@ check_for_number_text(ClusterInfo *cluster)
 		fclose(file);
 		pg_log(PG_REPORT, "fatal");
 		pg_fatal("Your installation contains partitioned tables whose partition key converts\n"
-				 "numbers or intervals to strings.  Such a string has changed, for example\n"
-				 "from 0.5 to .5, so rows can belong to another partition than the one that\n"
+				 "numbers, intervals or JSON to strings.  Such a string has changed, for example\n"
+				 "from 0.5 to .5 or from t to true, so rows can belong to another partition than the one that\n"
 				 "has them, and queries would not find them.  Dump these tables, drop them,\n"
 				 "and restore them after the upgrade.\n"
 				 "A list of these tables is in the file:\n"
@@ -400,9 +467,9 @@ check_for_number_text(ClusterInfo *cluster)
 	if (user_opts.check)
 		pg_log(PG_WARNING, "\n"
 			   "Your installation contains indexes, constraints, generated columns or other\n"
-			   "objects that convert numbers or intervals to strings.  Such a string has\n"
-			   "changed, for example from 0.5 to .5, so they must be rebuilt or checked\n"
-			   "again.  After upgrading, you will be given a script that does this.");
+			   "objects that convert numbers, intervals or JSON to strings.  Such a string has\n"
+			   "changed, for example from 0.5 to .5 or from t to true, so they must be rebuilt\n"
+			   "or checked again.  After upgrading, you will be given a script that does this.");
 }
 
 /* ALTER TABLE ... SET EXPRESSION with the expression as the new server shows it */
@@ -455,7 +522,7 @@ invalidate_number_text(ClusterInfo *cluster)
 	if (affected_dbs == NULL)
 		return;
 
-	prep_status("Invalidating strings made of numbers");
+	prep_status("Invalidating strings made of other values");
 
 	if ((script = fopen_priv(output_path, "w")) == NULL)
 		pg_fatal("could not open file \"%s\": %m", output_path);
@@ -534,8 +601,8 @@ invalidate_number_text(ClusterInfo *cluster)
 	report_status(PG_WARNING, "warning");
 	pg_log(PG_WARNING, "\n"
 		   "Your installation contains indexes, constraints, generated columns or other\n"
-		   "objects that convert numbers or intervals to strings.  Such a string has\n"
-		   "changed, for example from 0.5 to .5.  The file\n"
+		   "objects that convert numbers, intervals or JSON to strings.  Such a string has\n"
+		   "changed, for example from 0.5 to .5 or from t to true.  The file\n"
 		   "    %s\n"
 		   "when executed by psql by the database superuser will rebuild these indexes and\n"
 		   "columns and check the constraints; until then, the indexes will not be used,\n"

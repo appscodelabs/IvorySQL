@@ -111,8 +111,20 @@ SELECT * FROM VARCHAR_TBL;
 reset ivorysql.enable_emptystring_to_null;
 -- Also try it with non-error-throwing API
 SELECT pg_input_is_valid('abcd  ', 'varchar(4)');
-ERROR:  value too long for type varchar2(4 byte)
+ pg_input_is_valid 
+-------------------
+ f
+(1 row)
+
 SELECT pg_input_is_valid('abcde', 'varchar(4)');
-ERROR:  value too long for type varchar2(4 byte)
+ pg_input_is_valid 
+-------------------
+ f
+(1 row)
+
 SELECT * FROM pg_input_error_info('abcde', 'varchar(4)');
-ERROR:  value too long for type varchar2(4 byte)
+                 message                  | detail | hint | sql_error_code 
+------------------------------------------+--------+------+----------------
+ value too long for type varchar2(4 byte) |        |      | 22001
+(1 row)
+

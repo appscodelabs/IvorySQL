@@ -1767,6 +1767,9 @@ typedef struct JsonReturning
 	JsonFormat *format;			/* output JSON format */
 	Oid			typid;			/* target type Oid */
 	int32		typmod;			/* target type modifier */
+	bool		oracle_text;	/* write JSON as Oracle does: in JSON_VALUE() a
+								 * boolean as "true" instead of "t", and
+								 * objects and arrays without blanks */
 } JsonReturning;
 
 /*

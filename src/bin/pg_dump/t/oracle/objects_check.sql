@@ -217,6 +217,13 @@ SELECT conname, conenforced, convalidated, pg_get_constraintdef(oid) FROM pg_con
 SELECT * FROM ddl_state;
 SELECT * FROM ddl_null_view;
 
+-- Strings made by JSON functions
+SELECT * FROM json_text;
+SELECT * FROM json_text_ora;
+SELECT * FROM json_text_pg;
+SELECT * FROM json_text_pg_agg;
+SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'json_text' ORDER BY indexname;
+
 -- Strings made of numbers
 SELECT * FROM number_text;
 SELECT * FROM number_text_ora;

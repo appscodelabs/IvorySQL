@@ -1,0 +1,361 @@
+--
+-- Strings that the JSON functions make
+--
+CREATE TABLE js (id NUMBER, j JSON, v VARCHAR2(100));
+INSERT INTO js VALUES (1, '{"a":true,"n":1.5}', '{"a" : false}');
+INSERT INTO js VALUES (2, '{"a":false,"n":null}', '{"a" : "t"}');
+-- booleans
+SELECT id, JSON_VALUE(j, '$.a') AS a, JSON_VALUE(j, '$.a' RETURNING VARCHAR2(10)) AS v, JSON_VALUE(j, '$.a' RETURNING CHAR(6)) || '|' AS c,
+  JSON_VALUE(j, '$.a' RETURNING CLOB) AS l, JSON_VALUE(v, '$.a') AS va, JSON_VALUE(j, '$.n') AS n FROM js ORDER BY id;
+ id |   a   |   v   |    c    |   l   |  va   |  n  
+----+-------+-------+---------+-------+-------+-----
+ 1  | true  | true  | true  | | true  | false | 1.5
+ 2  | false | false | false | | false | t     | 
+(2 rows)
+
+-- too long, no number
+SELECT JSON_VALUE('{"a":true}', '$.a' RETURNING VARCHAR2(3)) AS v, JSON_VALUE('{"a":true}', '$.a' RETURNING NUMBER) AS n FROM dual;
+ v | n 
+---+---
+   | 
+(1 row)
+
+SELECT JSON_VALUE('{"a":true}', '$.a' RETURNING VARCHAR2(3) ERROR ON ERROR) AS v FROM dual;
+ERROR:  value too long for type varchar2(3 byte)
+SELECT JSON_VALUE('{"a":"word"}', '$.a' RETURNING CHAR(3)) AS a, JSON_VALUE('{"a":"word"}', '$.a' RETURNING VARCHAR2(3 CHAR)) AS b,
+  JSON_VALUE('{"a":"word"}', '$.a' RETURNING CHAR(3 CHAR)) AS c, JSON_VALUE('{"a":"word"}', '$.a' RETURNING VARCHAR2(3) DEFAULT '?' ON ERROR) AS d FROM dual;
+ a | b | c | d 
+---+---+---+---
+   |   |   | ?
+(1 row)
+
+SELECT t.* FROM JSON_TABLE('[{"a":"word"},{"a":"x"}]', '$[*]' COLUMNS (a VARCHAR2(3) PATH '$.a')) t;
+ a 
+---
+ 
+ x
+(2 rows)
+
+-- PostgreSQL's types as before
+SELECT JSON_VALUE('{"a":true}', '$.a' RETURNING text) AS t, JSON_VALUE('{"a":true}', '$.a' RETURNING pg_catalog.bool) AS b,
+  JSON_VALUE('{"a":true}', '$.a' RETURNING JSON) AS j FROM dual;
+ t | b |  j   
+---+---+------
+ t | t | true
+(1 row)
+
+SELECT t.* FROM js, JSON_TABLE(j, '$' COLUMNS (a VARCHAR2(5) PATH '$.a', b CLOB PATH '$.a', c text PATH '$.a', e VARCHAR2(5) EXISTS PATH '$.a')) t ORDER BY js.id;
+   a   |   b   | c |  e   
+-------+-------+---+------
+ true  | true  | t | true
+ false | false | f | true
+(2 rows)
+
+DECLARE
+  s VARCHAR2(10);
+BEGIN
+  s := JSON_VALUE('{"a":true}', '$.a');
+  RAISE NOTICE '% %', s, JSON_OBJECT('b' VALUE s, 'c' VALUE 1);
+  IF JSON_VALUE('{"a":false}', '$.a') = 'false' THEN
+    RAISE NOTICE 'false';
+  END IF;
+END;
+/
+NOTICE:  true {"b":"true","c":1}
+NOTICE:  false
+-- blanks
+SELECT JSON_OBJECT('a' VALUE 1, 'b : c' VALUE 'x, "y" : \ z', 'd' VALUE NULL) AS o, JSON_ARRAY(1, ' a , b ', 3) AS a FROM dual;
+                     o                      |        a        
+--------------------------------------------+-----------------
+ {"a":1,"b : c":"x, \"y\" : \\ z","d":null} | [1," a , b ",3]
+(1 row)
+
+SELECT JSON_OBJECTAGG(('k ' || id) VALUE v) AS o, JSON_ARRAYAGG(id ORDER BY id) AS a, JSON_ARRAYAGG(v ORDER BY id RETURNING CLOB) AS c FROM js;
+                         o                         |   a   |                   c                   
+---------------------------------------------------+-------+---------------------------------------
+ {"k 1":"{\"a\" : false}","k 2":"{\"a\" : \"t\"}"} | [1,2] | ["{\"a\" : false}","{\"a\" : \"t\"}"]
+(1 row)
+
+SELECT JSON_OBJECT('a' VALUE JSON_ARRAY(1, 2, JSON_OBJECT('b' VALUE 3)), 'c' VALUE JSON_ARRAY(SELECT id FROM js ORDER BY id) RETURNING VARCHAR2(100)) AS nested FROM dual;
+            nested             
+-------------------------------
+ {"a":[1,2,{"b":3}],"c":[1,2]}
+(1 row)
+
+SELECT id, JSON_ARRAYAGG(id) OVER (ORDER BY id) AS w FROM js ORDER BY id;
+ id |   w   
+----+-------
+ 1  | [1]
+ 2  | [1,2]
+(2 rows)
+
+SELECT JSON_OBJECT() AS o, JSON_ARRAY() AS a, JSON_OBJECT('a' VALUE 1 RETURNING JSON) AS j FROM dual;
+ o  | a  |    j    
+----+----+---------
+ {} | [] | {"a":1}
+(1 row)
+
+-- JSON of the user stays as it is
+SELECT JSON_OBJECT('a' VALUE v FORMAT JSON, 'b' VALUE '[1, 2]' FORMAT JSON) AS o, JSON_ARRAY(v FORMAT JSON, j) AS a FROM js ORDER BY id;
+               o                |                 a                  
+--------------------------------+------------------------------------
+ {"a":{"a" : false},"b":[1, 2]} | [{"a" : false},{"a":true,"n":1.5}]
+ {"a":{"a" : "t"},"b":[1, 2]}   | [{"a" : "t"},{"a":false,"n":null}]
+(2 rows)
+
+-- JSON_QUERY returns a string without any blanks
+SELECT JSON_QUERY('{"a": [1, {"b": "x, y : z"}]}', '$.a') AS q, JSON_QUERY('{"a": [1, {"b": "x, y : z"}]}', '$.a' RETURNING VARCHAR2(40)) AS v,
+  JSON_QUERY('{"a": [1, {"b": "x, y : z"}]}', '$.a' RETURNING CLOB) AS c, JSON_QUERY('{"a": [1, {"b": "x, y : z"}]}', '$.a' RETURNING JSON) AS j FROM dual;
+          q           |          v           |          c           |          j           
+----------------------+----------------------+----------------------+----------------------
+ [1,{"b":"x, y : z"}] | [1,{"b":"x, y : z"}] | [1,{"b":"x, y : z"}] | [1,{"b":"x, y : z"}]
+(1 row)
+
+SELECT JSON_QUERY('{"a": "b : c"}', '$.a') AS a, JSON_QUERY('{"a": "b : c"}', '$.a' OMIT QUOTES) AS b, JSON_QUERY('{"a": "b : c"}', '$.a' WITH WRAPPER) AS c,
+  JSON_QUERY('{"a": [1, 2]}', '$.a' OMIT QUOTES) AS d, JSON_QUERY('{"a": [1, 2]}', '$.b' EMPTY ARRAY ON EMPTY) AS e, JSON_QUERY('{"a": [1, 2]}', '$.b') AS f,
+  JSON_QUERY('{"a": [1, 2]}', '$.a' RETURNING VARCHAR2(3)) AS g, JSON_QUERY('{"a": [1, 2]}', '$.a' RETURNING VARCHAR2(5) ERROR ON ERROR) AS h FROM dual;
+    a    |   b   |     c     |   d   | e  | f | g |   h   
+---------+-------+-----------+-------+----+---+---+-------
+ "b : c" | b : c | ["b : c"] | [1,2] | [] |   |   | [1,2]
+(1 row)
+
+SELECT LENGTH(JSON_QUERY('{"a": [1, 2]}', '$.a')) AS l, JSON_QUERY('{"a": [1, 2]}', '$.a') || '!' AS c FROM dual WHERE JSON_QUERY('{"a": [1, 2]}', '$.a') = '[1,2]';
+ l |   c    
+---+--------
+ 5 | [1,2]!
+(1 row)
+
+SELECT t.* FROM JSON_TABLE('{"a": [1, {"b": 2}]}', '$' COLUMNS (v VARCHAR2(40) FORMAT JSON PATH '$.a', c CLOB FORMAT JSON PATH '$.a', j JSON PATH '$.a', jf JSON FORMAT JSON PATH '$.a',
+  t text FORMAT JSON PATH '$.a', w VARCHAR2(40) FORMAT JSON PATH '$.a[*]' WITH WRAPPER)) t;
+      v      |      c      |      j      |      jf       |       t       |      w      
+-------------+-------------+-------------+---------------+---------------+-------------
+ [1,{"b":2}] | [1,{"b":2}] | [1,{"b":2}] | [1, {"b": 2}] | [1, {"b": 2}] | [1,{"b":2}]
+(1 row)
+
+-- what these functions make is JSON for the other ones, also if it is a string
+SELECT JSON_OBJECT('a' VALUE JSON_QUERY('{"x": [1, 2]}', '$.x'), 'b' VALUE JSON_QUERY('{"x": [1, 2]}', '$.x' RETURNING VARCHAR2(20)),
+  'c' VALUE JSON_ARRAY(1, 2 RETURNING VARCHAR2(20)), 'd' VALUE JSON_OBJECT('e' VALUE 1 RETURNING CLOB)) AS o FROM dual;
+                      o                      
+---------------------------------------------
+ {"a":[1,2],"b":[1,2],"c":[1,2],"d":{"e":1}}
+(1 row)
+
+SELECT JSON_ARRAY(JSON_SERIALIZE('{"a":1}'), JSON_VALUE('{"a":"[1]"}', '$.a')) AS a, JSON_ARRAYAGG(JSON_OBJECT('i' VALUE id RETURNING VARCHAR2(20)) ORDER BY id) AS g FROM js;
+        a        |         g         
+-----------------+-------------------
+ [{"a":1},"[1]"] | [{"i":1},{"i":2}]
+(1 row)
+
+CREATE TABLE js_into (j JSON, b JSONB, v VARCHAR2(40));
+INSERT INTO js_into VALUES (JSON_QUERY('{"x": [1, 2]}', '$.x'), JSON_QUERY('{"x": [1, 2]}', '$.x'), JSON_QUERY('{"x": [1, 2]}', '$.x'));
+INSERT INTO js_into SELECT v, v, v FROM js WHERE id = 1;
+INSERT INTO js_into (j) SELECT '{' || v FROM js;
+ERROR:  invalid input syntax for type json
+DETAIL:  Expected string or "}", but found "{".
+CONTEXT:  JSON data, line 1: {{...
+UPDATE js_into SET b = JSON_VALUE('{"a":"[3, 4]"}', '$.a' RETURNING CLOB) WHERE v = '[1,2]';
+SELECT * FROM js_into ORDER BY v;
+       j       |      b       |       v       
+---------------+--------------+---------------
+ [1,2]         | [3, 4]       | [1,2]
+ {"a" : false} | {"a": false} | {"a" : false}
+(2 rows)
+
+DROP TABLE js_into;
+-- PostgreSQL's way
+SELECT JSON_QUERY('{"a": [1, 2]}', '$.a' RETURNING text) AS t, JSON_QUERY('{"a": [1, 2]}', '$.a' RETURNING JSONB) AS b, JSON_QUERY('{"a": [1, 2]}', '$.a' RETURNING JSON FORMAT JSON) AS j FROM dual;
+   t    |   b    |   j    
+--------+--------+--------
+ [1, 2] | [1, 2] | [1, 2]
+(1 row)
+
+SELECT JSON_OBJECT('a' VALUE 1 RETURNING text) AS t, JSON_OBJECT('a' VALUE 1 RETURNING JSONB) AS b, JSON_ARRAY(1, 2 RETURNING JSON FORMAT JSON) AS j FROM dual;
+     t     |    b     |   j    
+-----------+----------+--------
+ {"a" : 1} | {"a": 1} | [1, 2]
+(1 row)
+
+SELECT JSON_BUILD_OBJECT('a', 1), JSON_SERIALIZE('{"a" : 1}') AS s FROM dual;
+ json_build_object |     s     
+-------------------+-----------
+ {"a" : 1}         | {"a" : 1}
+(1 row)
+
+-- what a view does is decided when it is created
+CREATE VIEW js_ora AS SELECT id, JSON_VALUE(j, '$.a') AS v, JSON_VALUE(j, '$.a' RETURNING VARCHAR2(5)) AS s, JSON_VALUE(j, '$.a' RETURNING text) AS t,
+  JSON_OBJECT('a' VALUE id) AS o, JSON_ARRAY(id, 2 RETURNING CLOB) AS a FROM js;
+CREATE VIEW js_agg AS SELECT JSON_ARRAYAGG(id ORDER BY id) AS a, JSON_ARRAY(SELECT id FROM js ORDER BY id) AS q FROM js;
+SET ivorysql.compatible_mode = pg;
+CREATE VIEW js_pg AS SELECT id, JSON_VALUE(j, '$.a') AS v, JSON_VALUE(j, '$.a' RETURNING varchar(5)) AS s,
+  JSON_OBJECT('a' VALUE id) AS o, JSON_ARRAY(id, 2 RETURNING text) AS a FROM js;
+CREATE VIEW js_pg_agg AS SELECT JSON_ARRAYAGG(id ORDER BY id) AS a, JSON_ARRAY(SELECT id FROM js ORDER BY id) AS q FROM js;
+SELECT * FROM js_ora ORDER BY id;
+ id |   v   |   s   | t |    o    |   a   
+----+-------+-------+---+---------+-------
+ 1  | true  | true  | t | {"a":1} | [1,2]
+ 2  | false | false | f | {"a":2} | [2,2]
+(2 rows)
+
+SELECT * FROM js_agg;
+   a   |   q   
+-------+-------
+ [1,2] | [1,2]
+(1 row)
+
+SELECT * FROM js_pg ORDER BY id;
+ id | v | s |     o     |   a    
+----+---+---+-----------+--------
+ 1  | t | t | {"a" : 1} | [1, 2]
+ 2  | f | f | {"a" : 2} | [2, 2]
+(2 rows)
+
+SELECT * FROM js_pg_agg;
+   a    |   q    
+--------+--------
+ [1, 2] | [1, 2]
+(1 row)
+
+SET ivorysql.compatible_mode = oracle;
+SELECT * FROM js_pg ORDER BY id;
+ id | v | s |     o     |   a    
+----+---+---+-----------+--------
+ 1  | t | t | {"a" : 1} | [1, 2]
+ 2  | f | f | {"a" : 2} | [2, 2]
+(2 rows)
+
+SELECT * FROM js_pg_agg;
+   a    |   q    
+--------+--------
+ [1, 2] | [1, 2]
+(1 row)
+
+-- and its definition means the same
+CREATE VIEW js_query AS SELECT JSON_QUERY(j, '$') AS q, JSON_QUERY(j, '$' RETURNING VARCHAR2(40)) AS v, JSON_QUERY(j, '$' RETURNING JSON) AS j,
+  JSON_OBJECT('a' VALUE JSON_QUERY(j, '$')) AS o FROM js;
+CREATE VIEW js_table AS SELECT t.* FROM js, JSON_TABLE(j, '$' COLUMNS (v VARCHAR2(40) FORMAT JSON PATH '$', t text FORMAT JSON PATH '$', j JSON PATH '$')) t;
+SET ivorysql.compatible_mode = pg;
+CREATE VIEW js_pg_query AS SELECT JSON_QUERY(j, '$') AS q, JSON_QUERY(j, '$' RETURNING text) AS v, JSON_QUERY(j, '$' RETURNING json) AS j FROM js;
+CREATE VIEW js_pg_table AS SELECT t.* FROM js, JSON_TABLE(j, '$' COLUMNS (t text FORMAT JSON PATH '$', j json PATH '$')) t;
+SELECT * FROM js_query;
+          q           |          v           |          j           |             o              
+----------------------+----------------------+----------------------+----------------------------
+ {"a":true,"n":1.5}   | {"a":true,"n":1.5}   | {"a":true,"n":1.5}   | {"a":{"a":true,"n":1.5}}
+ {"a":false,"n":null} | {"a":false,"n":null} | {"a":false,"n":null} | {"a":{"a":false,"n":null}}
+(2 rows)
+
+SELECT * FROM js_table;
+          v           |            t            |          j           
+----------------------+-------------------------+----------------------
+ {"a":true,"n":1.5}   | {"a": true, "n": 1.5}   | {"a":true,"n":1.5}
+ {"a":false,"n":null} | {"a": false, "n": null} | {"a":false,"n":null}
+(2 rows)
+
+SET ivorysql.compatible_mode = oracle;
+SELECT * FROM js_pg_query;
+            q            |            v            |            j            
+-------------------------+-------------------------+-------------------------
+ {"a": true, "n": 1.5}   | {"a": true, "n": 1.5}   | {"a": true, "n": 1.5}
+ {"a": false, "n": null} | {"a": false, "n": null} | {"a": false, "n": null}
+(2 rows)
+
+SELECT * FROM js_pg_table;
+            t            |            j            
+-------------------------+-------------------------
+ {"a": true, "n": 1.5}   | {"a": true, "n": 1.5}
+ {"a": false, "n": null} | {"a": false, "n": null}
+(2 rows)
+
+SELECT viewname, definition FROM pg_views WHERE viewname LIKE 'js\_%' ESCAPE '\' ORDER BY viewname;
+  viewname   |                                              definition                                               
+-------------+-------------------------------------------------------------------------------------------------------
+ js_agg      |  SELECT JSON_ARRAYAGG(id ORDER BY id RETURNING json) AS a,                                           +
+             |     JSON_ARRAY( SELECT js_1.id                                                                       +
+             |            FROM js js_1                                                                              +
+             |           ORDER BY js_1.id RETURNING json) AS q                                                      +
+             |    FROM js;
+ js_ora      |  SELECT id,                                                                                          +
+             |     JSON_VALUE(j, '$."a"') AS v,                                                                     +
+             |     JSON_VALUE(j, '$."a"' RETURNING varchar2(5)) AS s,                                               +
+             |     JSON_VALUE(j, '$."a"' RETURNING text) AS t,                                                      +
+             |     JSON_OBJECT('a' : id RETURNING json) AS o,                                                       +
+             |     JSON_ARRAY(id, 2 RETURNING clob) AS a                                                            +
+             |    FROM js;
+ js_pg       |  SELECT id,                                                                                          +
+             |     JSON_VALUE(j, '$."a"' RETURNING text) AS v,                                                      +
+             |     JSON_VALUE(j, '$."a"' RETURNING pg_catalog.varchar(5)) AS s,                                     +
+             |     JSON_OBJECT('a' : id RETURNING json FORMAT JSON) AS o,                                           +
+             |     JSON_ARRAY(id, 2 RETURNING text) AS a                                                            +
+             |    FROM js;
+ js_pg_agg   |  SELECT JSON_ARRAYAGG(id ORDER BY id RETURNING json FORMAT JSON) AS a,                               +
+             |     JSON_ARRAY( SELECT js_1.id                                                                       +
+             |            FROM js js_1                                                                              +
+             |           ORDER BY js_1.id RETURNING json FORMAT JSON) AS q                                          +
+             |    FROM js;
+ js_pg_query |  SELECT JSON_QUERY(j, '$' RETURNING jsonb WITHOUT WRAPPER KEEP QUOTES) AS q,                         +
+             |     JSON_QUERY(j, '$' RETURNING text WITHOUT WRAPPER KEEP QUOTES) AS v,                              +
+             |     JSON_QUERY(j, '$' RETURNING json FORMAT JSON WITHOUT WRAPPER KEEP QUOTES) AS j                   +
+             |    FROM js;
+ js_pg_table |  SELECT t.t,                                                                                         +
+             |     t.j                                                                                              +
+             |    FROM js,                                                                                          +
+             |     LATERAL JSON_TABLE(                                                                              +
+             |             js.j, '$' AS json_table_path_0                                                           +
+             |             COLUMNS (                                                                                +
+             |                 t text FORMAT JSON PATH '$' WITHOUT WRAPPER KEEP QUOTES,                             +
+             |                 j json FORMAT JSON PATH '$' WITHOUT WRAPPER KEEP QUOTES                              +
+             |             )                                                                                        +
+             |         ) t;
+ js_query    |  SELECT JSON_QUERY(j, '$' WITHOUT WRAPPER KEEP QUOTES) AS q,                                         +
+             |     JSON_QUERY(j, '$' RETURNING varchar2(40) WITHOUT WRAPPER KEEP QUOTES) AS v,                      +
+             |     JSON_QUERY(j, '$' RETURNING json WITHOUT WRAPPER KEEP QUOTES) AS j,                              +
+             |     JSON_OBJECT('a' : JSON_QUERY(j, '$' WITHOUT WRAPPER KEEP QUOTES) FORMAT JSON RETURNING json) AS o+
+             |    FROM js;
+ js_table    |  SELECT t.v,                                                                                         +
+             |     t.t,                                                                                             +
+             |     t.j                                                                                              +
+             |    FROM js,                                                                                          +
+             |     LATERAL JSON_TABLE(                                                                              +
+             |             js.j, '$' AS json_table_path_0                                                           +
+             |             COLUMNS (                                                                                +
+             |                 v varchar2(40) FORMAT JSON PATH '$' WITHOUT WRAPPER KEEP QUOTES,                     +
+             |                 t text FORMAT JSON PATH '$' WITHOUT WRAPPER KEEP QUOTES,                             +
+             |                 j json PATH '$' WITHOUT WRAPPER KEEP QUOTES                                          +
+             |             )                                                                                        +
+             |         ) t;
+(8 rows)
+
+-- an index only fits the expressions that mean the same
+CREATE INDEX js_i ON js (JSON_VALUE(j, '$.a'));
+SET ivorysql.compatible_mode = pg;
+CREATE INDEX js_i_pg ON js (JSON_VALUE(j, '$.a'));
+SET enable_seqscan = off;
+EXPLAIN (COSTS OFF) SELECT id FROM js WHERE JSON_VALUE(j, '$.a') = 't';
+                            QUERY PLAN                             
+-------------------------------------------------------------------
+ Index Scan using js_i_pg on js
+   Index Cond: (JSON_VALUE(j, '$."a"' RETURNING text) = 't'::text)
+(2 rows)
+
+SELECT id FROM js WHERE JSON_VALUE(j, '$.a') = 't';
+ id 
+----
+ 1
+(1 row)
+
+SET ivorysql.compatible_mode = oracle;
+EXPLAIN (COSTS OFF) SELECT id FROM js WHERE JSON_VALUE(j, '$.a') = 'true';
+                      QUERY PLAN                       
+-------------------------------------------------------
+ Index Scan using js_i on js
+   Index Cond: (JSON_VALUE(j, '$."a"') = 'true'::text)
+(2 rows)
+
+SELECT id FROM js WHERE JSON_VALUE(j, '$.a') = 'true';
+ id 
+----
+ 1
+(1 row)
+
+RESET enable_seqscan;
+DROP VIEW js_ora, js_agg, js_pg, js_pg_agg, js_query, js_table, js_pg_query, js_pg_table;
+DROP TABLE js;

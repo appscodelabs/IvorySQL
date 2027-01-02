@@ -266,18 +266,18 @@ RESET enable_seqscan;
 -- JSON and XML
 SELECT JSON_OBJECT('a' VALUE 1 RETURNING CLOB) AS a, JSON_ARRAY(1 RETURNING BLOB) AS b,
 	JSON_SERIALIZE('{"a":1}' RETURNING BLOB) AS c, JSON_QUERY('{"a":1}', '$' RETURNING CLOB) AS d;
-     a     |    b     |        c         |    d     
------------+----------+------------------+----------
- {"a" : 1} | \x5b315d | \x7b2261223a317d | {"a": 1}
+    a    |    b     |        c         |    d    
+---------+----------+------------------+---------
+ {"a":1} | \x5b315d | \x7b2261223a317d | {"a":1}
 (1 row)
 
 SELECT UTL_RAW.CAST_TO_VARCHAR2(JSON_SERIALIZE('{"a":"\\x41\n"}' RETURNING BLOB)) AS a,
 	UTL_RAW.CAST_TO_VARCHAR2(JSON_QUERY('{"a":"\\x41\n"}', '$' RETURNING BLOB)) AS b,
 	UTL_RAW.CAST_TO_VARCHAR2(JSON_QUERY('"\\x41"', '$' RETURNING BLOB)) AS c,
 	JSON_QUERY('{"a":1}', '$.b' RETURNING BLOB) IS NULL AS d;
-        a        |        b         |    c    | d 
------------------+------------------+---------+---
- {"a":"\\x41\n"} | {"a": "\\x41\n"} | "\\x41" | t
+        a        |        b        |    c    | d 
+-----------------+-----------------+---------+---
+ {"a":"\\x41\n"} | {"a":"\\x41\n"} | "\\x41" | t
 (1 row)
 
 -- a backslash, quotes and letters outside of ASCII stay what they are
@@ -301,9 +301,9 @@ SELECT blob_text(JSON_OBJECT('k' VALUE 'a\x41"' || unistr('\00e4') RETURNING BLO
 
 SELECT blob_text(JSON_ARRAYAGG(x RETURNING BLOB)) AS a, blob_text(JSON_OBJECTAGG(x VALUE x RETURNING BLOB)) AS b
 FROM (SELECT '\x41"' AS x FROM dual);
-      a      |             b             
--------------+---------------------------
- ["\\x41\""] | { "\\x41\"" : "\\x41\"" }
+      a      |           b           
+-------------+-----------------------
+ ["\\x41\""] | {"\\x41\"":"\\x41\""}
 (1 row)
 
 DROP FUNCTION blob_text(blob);

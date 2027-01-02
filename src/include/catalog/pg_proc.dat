@@ -13153,6 +13153,11 @@
   prorettype => 'internal', proargtypes => 'internal',
   prosrc => 'ora_nls_call' },
 
+# The parser makes calls of this one
+{ oid => '9879', descr => 'remove the blanks of a new JSON object or array',
+  proname => 'ora_json_compact', prorettype => 'json', proargtypes => 'json',
+  prosrc => 'ora_json_compact' },
+
 # The parser makes calls of these, see ora_number.c
 { oid => '9869', descr => 'convert a number to a string as Oracle does',
   proname => 'ora_number_to_text', prorettype => 'text',

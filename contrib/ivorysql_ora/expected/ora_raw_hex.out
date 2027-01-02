@@ -152,7 +152,7 @@ length|length
 (1 row)
 SELECT JSON_OBJECT('r' VALUE r) FROM rx WHERE id = 1;
 json_object
-{"r" : "AB"}
+{"r":"AB"}
 (1 row)
 -- comparisons convert the string to RAW
 SELECT id FROM rx WHERE r = 'ab';

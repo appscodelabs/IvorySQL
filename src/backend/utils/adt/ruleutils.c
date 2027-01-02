@@ -11770,6 +11770,12 @@ get_rule_expr(Node *node, deparse_context *context,
 					get_json_returning(jexpr->returning, context->buf,
 									   jexpr->op == JSON_QUERY_OP);
 
+				/* in Oracle mode, this keeps the blanks */
+				if (compatible_db == ORA_PARSER && jexpr->op == JSON_QUERY_OP &&
+					jexpr->returning->typid == JSONOID &&
+					!jexpr->returning->oracle_text)
+					appendStringInfoString(buf, " FORMAT JSON");
+
 				get_json_expr_options(jexpr, context,
 									  jexpr->op != JSON_EXISTS_OP ?
 									  JSON_BEHAVIOR_NULL :
@@ -13029,6 +13035,11 @@ get_json_returning(JsonReturning *returning, StringInfo buf,
 	if (!OidIsValid(returning->typid))
 		return;
 
+	/* see isOracleJsonText() */
+	if (compatible_db == ORA_PARSER && returning->oracle_text &&
+		returning->typid == TEXTOID)
+		return;
+
 	appendStringInfo(buf, " RETURNING %s",
 					 format_type_with_typemod(returning->typid,
 											  returning->typmod));
@@ -13148,7 +13159,14 @@ get_json_constructor_options(JsonConstructorExpr *ctor, StringInfo buf)
 	 * support one.
 	 */
 	if (ctor->type != JSCTOR_JSON_PARSE && ctor->type != JSCTOR_JSON_SCALAR)
+	{
 		get_json_returning(ctor->returning, buf, true);
+
+		/* in Oracle mode, this keeps the blanks; see isOracleJsonText() */
+		if (compatible_db == ORA_PARSER && ctor->type != JSCTOR_JSON_SERIALIZE &&
+			ctor->returning->typid == JSONOID && !ctor->returning->oracle_text)
+			appendStringInfoString(buf, " FORMAT JSON");
+	}
 }
 
 /*
@@ -13568,8 +13586,12 @@ get_json_table_columns(TableFunc *tf, JsonTablePathScan *scan,
 
 				get_type_category_preferred(typid, &typcategory, &typispreferred);
 
-				if (typcategory == TYPCATEGORY_STRING)
+				/* for json see isOracleJsonText() */
+				if (typcategory == TYPCATEGORY_STRING ||
+					(compatible_db == ORA_PARSER && typid == JSONOID &&
+					 !colexpr->returning->oracle_text))
 					appendStringInfoString(buf,
+										   typcategory == TYPCATEGORY_STRING &&
 										   colexpr->format->format_type == JS_FORMAT_JSONB ?
 										   " FORMAT JSONB" : " FORMAT JSON");
 			}

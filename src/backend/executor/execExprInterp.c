@@ -211,7 +211,8 @@ static pg_always_inline void ExecAggPlainTransByRef(AggState *aggstate,
 													AggStatePerGroup pergroup,
 													ExprContext *aggcontext,
 													int setno);
-static char *ExecGetJsonValueItemString(JsonbValue *item, bool *resnull);
+static char *ExecGetJsonValueItemString(JsonbValue *item, bool oracle_text,
+										bool *resnull);
 
 /*
  * ScalarArrayOpExprHashEntry
@@ -5125,7 +5126,9 @@ ExecEvalJsonExprPath(ExprState *state, ExprEvalStep *op,
 					else
 					{
 						/* ExecGetJsonValueItemString() sets *op->resnull. */
-						val_string = ExecGetJsonValueItemString(jbv, op->resnull);
+						val_string = ExecGetJsonValueItemString(jbv,
+																jsexpr->returning->oracle_text,
+																op->resnull);
 
 						/*
 						 * Simply convert to the default RETURNING type (text)
@@ -5246,7 +5249,7 @@ ExecEvalJsonExprPath(ExprState *state, ExprEvalStep *op,
  * *resnull is set if the JsonbValue is a jbvNull.
  */
 static char *
-ExecGetJsonValueItemString(JsonbValue *item, bool *resnull)
+ExecGetJsonValueItemString(JsonbValue *item, bool oracle_text, bool *resnull)
 {
 	*resnull = false;
 
@@ -5271,6 +5274,8 @@ ExecGetJsonValueItemString(JsonbValue *item, bool *resnull)
 													   NumericGetDatum(item->val.numeric)));
 
 		case jbvBool:
+			if (oracle_text)
+				return pstrdup(item->val.boolean ? "true" : "false");
 			return DatumGetCString(DirectFunctionCall1(boolout,
 													   BoolGetDatum(item->val.boolean)));
 
@@ -5374,6 +5379,23 @@ ExecEvalJsonCoercion(ExprState *state, ExprEvalStep *op,
 											DatumGetBool(*op->resvalue) ?
 											CStringGetDatum("true") :
 											CStringGetDatum("false"));
+	}
+
+	/* Oracle's text has no blanks; see isOracleJsonText() */
+	if (op->d.jsonexpr_coercion.oracle_text && !*op->resnull)
+	{
+		*op->resvalue =
+			PointerGetDatum(JsonbToOraText(DatumGetJsonbP(*op->resvalue),
+										   op->d.jsonexpr_coercion.omit_quotes));
+		*op->resvalue = json_populate_type(*op->resvalue, JSONOID,
+										   op->d.jsonexpr_coercion.targettype,
+										   op->d.jsonexpr_coercion.targettypmod,
+										   &op->d.jsonexpr_coercion.json_coercion_cache,
+										   econtext->ecxt_per_query_memory,
+										   op->resnull,
+										   false,
+										   (Node *) escontext);
+		return;
 	}
 
 	*op->resvalue = json_populate_type(*op->resvalue, JSONBOID,

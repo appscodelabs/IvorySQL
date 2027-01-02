@@ -72,9 +72,9 @@ SELECT id, EXTRACT(HOUR FROM t) AS hour, EXTRACT(DAY FROM t) AS day,
 SELECT EXTRACT(HOUR FROM l) AS hour, EXTRACT(DAY FROM l) AS day, EXTRACT(SECOND FROM l) AS second,
     EXTRACT(TIMEZONE_HOUR FROM l) AS tzh, EXTRACT(TIMEZONE_REGION FROM l) AS region, EXTRACT(TIMEZONE_ABBR FROM l) AS abbreviation
   FROM (SELECT CAST(TIMESTAMP '2026-07-01 23:30:05.5 UTC' AS TIMESTAMP WITH LOCAL TIME ZONE) AS l FROM dual) s;
- hour | day |  second  | tzh |    region     | abbreviation 
-------+-----+----------+-----+---------------+--------------
-    1 |   2 | 5.500000 |   2 | Europe/Berlin | CEST
+ hour | day | second | tzh |    region     | abbreviation 
+------+-----+--------+-----+---------------+--------------
+    1 |   2 | 5.5    |   2 | Europe/Berlin | CEST
 (1 row)
 
 SELECT CAST(t AS varchar2(60)) FROM tz_values WHERE id = 3;

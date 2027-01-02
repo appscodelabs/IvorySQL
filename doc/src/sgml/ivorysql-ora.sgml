@@ -2196,6 +2196,23 @@ SELECT JSON_VALUE('{"a":true}', '$.a') AS v, JSON_OBJECT('a' VALUE 1, 'b' VALUE 
    as <literal>P1.5Y</literal>, which <productname>Oracle</productname> rejects.
   </para>
 
+  <para>
+   <function>EXTRACT</function> gets one field of an interval: <literal>DAY</literal>,
+   <literal>HOUR</literal>, <literal>MINUTE</literal> or <literal>SECOND</literal> of
+   an <type>INTERVAL DAY TO SECOND</type>, which the difference of two timestamps is,
+   too, and <literal>YEAR</literal> or <literal>MONTH</literal> of an <type>INTERVAL
+   YEAR TO MONTH</type>.  In a negative interval, all fields are negative.  The
+   fields of an interval, and the seconds of a timestamp, are a <type>NUMBER</type>:
+<programlisting>
+SELECT EXTRACT(DAY FROM t) AS d, EXTRACT(HOUR FROM t) AS h
+  FROM (SELECT TIMESTAMP '2026-03-01 06:00:00' - TIMESTAMP '2026-02-27 00:00:00' AS t FROM dual);
+
+ d | h
+---+---
+ 2 | 6
+</programlisting>
+  </para>
+
   <note>
    <para>
     Earlier versions compared intervals of more than 106751991 days, or about

@@ -1,0 +1,204 @@
+--
+-- EXTRACT from Oracle's interval types
+--
+SELECT EXTRACT(DAY FROM i) AS d, EXTRACT(HOUR FROM i) AS h, EXTRACT(MINUTE FROM i) AS m, EXTRACT(SECOND FROM i) AS s
+  FROM (SELECT INTERVAL '4 05:12:10.222' DAY TO SECOND(3) AS i FROM dual);
+ d | h | m  |   s    
+---+---+----+--------
+ 4 | 5 | 12 | 10.222
+(1 row)
+
+SELECT EXTRACT(YEAR FROM i) AS y, EXTRACT(MONTH FROM i) AS m FROM (SELECT INTERVAL '123-2' YEAR(3) TO MONTH AS i FROM dual);
+  y  | m 
+-----+---
+ 123 | 2
+(1 row)
+
+-- other units and numbers are carried over to the next field
+SELECT EXTRACT(DAY FROM INTERVAL '50' HOUR) AS d, EXTRACT(HOUR FROM INTERVAL '50' HOUR) AS h,
+  EXTRACT(HOUR FROM INTERVAL '90' MINUTE) AS h2, EXTRACT(MINUTE FROM INTERVAL '90' MINUTE) AS m,
+  EXTRACT(YEAR FROM INTERVAL '30' MONTH) AS y, EXTRACT(MONTH FROM INTERVAL '30' MONTH) AS mo FROM dual;
+ d | h | h2 | m  | y | mo 
+---+---+----+----+---+----
+ 2 | 2 | 1  | 30 | 2 | 6
+(1 row)
+
+SELECT EXTRACT(HOUR FROM NUMTODSINTERVAL(1.25, 'DAY')) AS h, EXTRACT(DAY FROM TO_DSINTERVAL('3 04:00:00')) AS d,
+  EXTRACT(DAY FROM TO_DSINTERVAL('P2DT30H')) AS iso, EXTRACT(MONTH FROM NUMTOYMINTERVAL(1.5, 'YEAR')) AS m,
+  EXTRACT(DAY FROM NUMTODSINTERVAL(999999999, 'DAY')) AS long FROM dual;
+ h | d | iso | m |   long    
+---+---+-----+---+-----------
+ 6 | 3 | 3   | 6 | 999999999
+(1 row)
+
+-- a negative interval has negative fields
+SELECT EXTRACT(DAY FROM i) AS d, EXTRACT(HOUR FROM i) AS h, EXTRACT(MINUTE FROM i) AS m, EXTRACT(SECOND FROM i) AS s
+  FROM (SELECT INTERVAL '-1 02:03:04.5' DAY TO SECOND AS i FROM dual UNION ALL
+        SELECT INTERVAL '1' DAY - INTERVAL '49' HOUR FROM dual UNION ALL
+        SELECT INTERVAL '-1' SECOND * 3661.5 FROM dual) ORDER BY i;
+ d  | h  | m  |  s   
+----+----+----+------
+ -1 | -2 | -3 | -4.5
+ -1 | -1 | 0  | 0
+ 0  | -1 | -1 | -1.5
+(3 rows)
+
+SELECT EXTRACT(YEAR FROM i) AS y, EXTRACT(MONTH FROM i) AS m FROM (SELECT INTERVAL '1' YEAR - INTERVAL '27' MONTH AS i FROM dual);
+ y  | m  
+----+----
+ -1 | -3
+(1 row)
+
+-- differences of timestamps
+CREATE TABLE ie_tab (id NUMBER, a TIMESTAMP, b TIMESTAMP(0), z TIMESTAMP WITH TIME ZONE);
+INSERT INTO ie_tab VALUES (1, TIMESTAMP '2026-03-01 06:30:00.5', TIMESTAMP '2026-02-27 07:00:00', TIMESTAMP '2026-03-02 00:00:00 +00:00');
+INSERT INTO ie_tab VALUES (2, TIMESTAMP '2026-01-01 00:00:00', TIMESTAMP '2026-01-03 12:00:10', NULL);
+SELECT id, EXTRACT(DAY FROM (a - b)) AS d, EXTRACT(HOUR FROM a - b) AS h, EXTRACT(MINUTE FROM a - b) AS m, EXTRACT(SECOND FROM a - b) AS s
+  FROM ie_tab ORDER BY id;
+ id | d  |  h  | m  |  s  
+----+----+-----+----+-----
+ 1  | 1  | 23  | 30 | 0.5
+ 2  | -2 | -12 | 0  | -10
+(2 rows)
+
+SELECT id, EXTRACT(DAY FROM (a - b)) * 86400 + EXTRACT(HOUR FROM (a - b)) * 3600 + EXTRACT(MINUTE FROM (a - b)) * 60 +
+  EXTRACT(SECOND FROM (a - b)) AS seconds FROM ie_tab ORDER BY id;
+ id | seconds  
+----+----------
+ 1  | 171000.5
+ 2  | -216010
+(2 rows)
+
+SELECT id, EXTRACT(DAY FROM z - z) AS d FROM ie_tab ORDER BY id;
+ id | d 
+----+---
+ 1  | 0
+ 2  | 
+(2 rows)
+
+SELECT EXTRACT(HOUR FROM SYSTIMESTAMP - SYSTIMESTAMP) AS h, EXTRACT('day' FROM INTERVAL '3' DAY) AS d FROM dual;
+ h | d 
+---+---
+ 0 | 3
+(1 row)
+
+-- fields that the types don't have
+SELECT EXTRACT(YEAR FROM INTERVAL '1' DAY) FROM dual;
+ERROR:  cannot extract field "year" from a value of type interval day to second
+LINE 1: SELECT EXTRACT(YEAR FROM INTERVAL '1' DAY) FROM dual;
+                       ^
+SELECT EXTRACT(MONTH FROM a - b) FROM ie_tab;
+ERROR:  cannot extract field "month" from a value of type interval day to second
+LINE 1: SELECT EXTRACT(MONTH FROM a - b) FROM ie_tab;
+                       ^
+SELECT EXTRACT(DAY FROM INTERVAL '1' MONTH) FROM dual;
+ERROR:  cannot extract field "day" from a value of type interval year to month
+LINE 1: SELECT EXTRACT(DAY FROM INTERVAL '1' MONTH) FROM dual;
+                       ^
+SELECT EXTRACT(epoch FROM INTERVAL '1' DAY) FROM dual;
+ERROR:  cannot extract field "epoch" from a value of type interval day to second
+LINE 1: SELECT EXTRACT(epoch FROM INTERVAL '1' DAY) FROM dual;
+                       ^
+SELECT EXTRACT(TIMEZONE_HOUR FROM INTERVAL '1' DAY) FROM dual;
+ERROR:  cannot extract field "timezone_hour" from a value of type interval day to second
+LINE 1: SELECT EXTRACT(TIMEZONE_HOUR FROM INTERVAL '1' DAY) FROM dua...
+                       ^
+-- other types as before
+SELECT EXTRACT(YEAR FROM DATE '2026-01-02') AS y, EXTRACT(MINUTE FROM TIMESTAMP '2026-01-02 03:04:05') AS m,
+  EXTRACT(DAY FROM pg_catalog.make_interval(days => 3)) AS d FROM dual;
+  y   | m | d 
+------+---+---
+ 2026 | 4 | 3
+(1 row)
+
+-- seconds without zeros at the end
+SELECT EXTRACT(SECOND FROM TIMESTAMP '2026-01-02 03:04:05.25') AS s, EXTRACT(SECOND FROM TIMESTAMP '2026-01-02 03:04:50') AS s2,
+  EXTRACT(SECOND FROM TIMESTAMP '2026-01-02 03:04:05.25') * 2 AS twice, EXTRACT(SECOND FROM TIMESTAMP '2026-01-02 03:04:00.5') || '' AS text,
+  pg_typeof(EXTRACT(SECOND FROM SYSTIMESTAMP)) AS t, pg_typeof(EXTRACT(DAY FROM INTERVAL '1' DAY)) AS d, pg_typeof(EXTRACT(DAY FROM SYSDATE)) AS o FROM dual;
+  s   | s2 | twice | text |   t    |   d    |         o          
+------+----+-------+------+--------+--------+--------------------
+ 5.25 | 50 | 10.5  | .5   | number | number | pg_catalog.numeric
+(1 row)
+
+-- an index that was made in PostgreSQL mode can be used
+CREATE TABLE ie_sec (id NUMBER, t TIMESTAMP, s pg_catalog.numeric GENERATED ALWAYS AS (EXTRACT(SECOND FROM t)) STORED);
+INSERT INTO ie_sec (id, t) VALUES (1, TIMESTAMP '2026-01-02 03:04:05.5');
+SET ivorysql.compatible_mode = pg;
+CREATE INDEX ie_sec_pg ON ie_sec (EXTRACT(SECOND FROM t));
+SELECT EXTRACT(SECOND FROM t) FROM ie_sec;
+ extract  
+----------
+ 5.500000
+(1 row)
+
+SET ivorysql.compatible_mode = oracle;
+SET enable_seqscan = off;
+EXPLAIN (COSTS OFF) SELECT id FROM ie_sec WHERE EXTRACT(SECOND FROM t) = 5.5;
+                  QUERY PLAN                  
+----------------------------------------------
+ Index Scan using ie_sec_pg on ie_sec
+   Index Cond: (EXTRACT(second FROM t) = 5.5)
+(2 rows)
+
+SELECT id, s FROM ie_sec WHERE EXTRACT(SECOND FROM t) = 5.5 AND s = EXTRACT(SECOND FROM t);
+ id |    s     
+----+----------
+ 1  | 5.500000
+(1 row)
+
+RESET enable_seqscan;
+DROP TABLE ie_sec;
+-- views, indexes and PL/iSQL
+CREATE VIEW ie_view AS SELECT id, EXTRACT(HOUR FROM a - b) AS h, EXTRACT(DAY FROM b - a) AS d FROM ie_tab;
+SELECT * FROM ie_view ORDER BY id;
+ id |  h  | d  
+----+-----+----
+ 1  | 23  | -1
+ 2  | -12 | 2
+(2 rows)
+
+SELECT pg_get_viewdef('ie_view'::regclass) FROM dual;
+                 pg_get_viewdef                 
+------------------------------------------------
+  SELECT id,                                   +
+     (EXTRACT(hour FROM (a - b)))::number AS h,+
+     (EXTRACT(day FROM (b - a)))::number AS d  +
+    FROM ie_tab;
+(1 row)
+
+CREATE INDEX ie_index ON ie_tab (EXTRACT(DAY FROM a - b));
+SET enable_seqscan = off;
+EXPLAIN (COSTS OFF) SELECT id FROM ie_tab WHERE EXTRACT(DAY FROM a - b) = 1;
+                            QUERY PLAN                             
+-------------------------------------------------------------------
+ Index Scan using ie_index on ie_tab
+   Index Cond: ((EXTRACT(day FROM (a - b)))::number = '1'::number)
+(2 rows)
+
+SELECT id FROM ie_tab WHERE EXTRACT(DAY FROM a - b) = 1;
+ id 
+----
+ 1
+(1 row)
+
+RESET enable_seqscan;
+DECLARE
+  i INTERVAL DAY(3) TO SECOND := INTERVAL '2 03:04:05' DAY TO SECOND;
+  y INTERVAL YEAR TO MONTH := INTERVAL '-2-3' YEAR TO MONTH;
+  n NUMBER;
+  p PLS_INTEGER;
+BEGIN
+  n := EXTRACT(DAY FROM i) * 24 + EXTRACT(HOUR FROM i);
+  p := EXTRACT(MONTH FROM y);
+  RAISE NOTICE '% % %', n, p, EXTRACT(SECOND FROM i - INTERVAL '10' SECOND);
+  n := EXTRACT(YEAR FROM i);
+END;
+/
+NOTICE:  51 -3 55
+ERROR:  cannot extract field "year" from a value of type interval day to second
+LINE 1: n := EXTRACT(YEAR FROM i)
+                     ^
+QUERY:  n := EXTRACT(YEAR FROM i)
+CONTEXT:  PL/iSQL function inline_code_block line 10 at assignment
+DROP VIEW ie_view;
+DROP TABLE ie_tab;

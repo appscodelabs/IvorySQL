@@ -317,6 +317,9 @@ COMMIT;
 SELECT count(*) FROM gt_del;
 SELECT gt_pkg.first() FROM dual;
 
+-- Lists after ANY and ALL, and APPLY
+SELECT * FROM any_list_v ORDER BY n;
+
 -- Recursive queries
 SELECT * FROM rwith_v ORDER BY ord;
 SELECT * FROM rwith_name;

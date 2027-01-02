@@ -5524,6 +5524,37 @@ SELECT LPAD(' ', 2 * (lvl - 1)) || name AS name FROM tree ORDER BY ord;
   </para>
  </sect2>
 
+ <sect2 id="ivorysql-ora-any-list">
+  <title>Lists after <literal>ANY</literal> and <literal>ALL</literal>, and <literal>APPLY</literal></title>
+
+  <para>
+   In Oracle mode, <literal>ANY</literal>, <literal>SOME</literal> and
+   <literal>ALL</literal> can be followed by a list of expressions, as
+   <literal>IN</literal>:
+<programlisting>
+SELECT ename FROM emp WHERE sal &gt; ALL (1000, 2000) AND deptno = ANY (10, 20);
+</programlisting>
+   An array of <productname>PostgreSQL</productname> is still possible.  A single
+   expression in the parentheses is a list with one member if its type isn't an array.
+   A single string is one, too, unless it looks like an array, such as
+   <literal>'{10,20}'</literal>.
+  </para>
+
+  <para>
+   <literal>CROSS APPLY</literal> and <literal>OUTER APPLY</literal> join each row of
+   the left side with the rows of a subquery or function that uses its columns.
+   <literal>OUTER APPLY</literal> keeps the rows of the left side that have none.
+   These are other words for <literal>CROSS JOIN LATERAL</literal> and
+   <literal>LEFT JOIN LATERAL ... ON true</literal>, which is also what the definition
+   of a view shows.
+  </para>
+
+  <para>
+   The operator <literal>^=</literal> is the same as <literal>&lt;&gt;</literal> and
+   <literal>!=</literal>.
+  </para>
+ </sect2>
+
  <sect2 id="ivorysql-ora-pivot">
   <title><literal>PIVOT</literal> and <literal>UNPIVOT</literal></title>
 

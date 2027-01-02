@@ -372,7 +372,12 @@ equals_greater	"=>"
 less_equals		"<="
 greater_equals	">="
 less_greater	"<>"
-not_equals		"!="
+not_equals		("!="|"^=")
+/*
+ * In Oracle, a sign can follow without a blank, as in "a!=-1".  Without an
+ * operand after the sign, this is still an operator of the user.
+ */
+not_equals_sign	("!="|"^=")[+-][0-9A-Za-z\200-\377_.:\"\'(]
 /* Note there is no need for left_arrow, since "<-" is not a single operator. */
 less_less		"<<"
 greater_greater ">>"
@@ -1014,7 +1019,13 @@ other			.
 				}
 
 {not_equals}	{
-					/* We accept both "<>" and "!=" as meaning NOT_EQUALS */
+					/* and "^=", which Oracle has as well */
+					SET_YYLLOC();
+					return NOT_EQUALS;
+				}
+
+{not_equals_sign}	{
+					yyless(2);
 					SET_YYLLOC();
 					return NOT_EQUALS;
 				}
@@ -1124,7 +1135,8 @@ other			.
 								return LESS_EQUALS;
 							if (yytext[0] == '<' && yytext[1] == '>')
 								return NOT_EQUALS;
-							if (yytext[0] == '!' && yytext[1] == '=')
+							if ((yytext[0] == '!' || yytext[0] == '^') &&
+								yytext[1] == '=')
 								return NOT_EQUALS;
 							if (yytext[0] == '<' && yytext[1] == '<')
 								return LESS_LESS;

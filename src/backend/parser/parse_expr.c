@@ -1576,11 +1576,65 @@ transformAExprOp(ParseState *pstate, A_Expr *a)
 	return result;
 }
 
+/*
+ * In Oracle mode, is this expression after ANY or ALL a list with one member, and
+ * not an array as in PostgreSQL?
+ *
+ * A literal is one, unless it looks like an array.  A parameter without a type
+ * isn't, as drivers use these for arrays.
+ */
+static bool
+isListOfOne(Node *expr)
+{
+	Oid			type = exprType(expr);
+
+	if (type == UNKNOWNOID)
+	{
+		Const	   *con = (Const *) expr;
+		char	   *str;
+
+		if (!IsA(expr, Const) || con->constisnull)
+			return false;
+		str = DatumGetCString(con->constvalue);
+		return str[0] != '{' || str[strlen(str) - 1] != '}';
+	}
+	return type != ANYARRAYOID && !OidIsValid(get_base_element_type(type));
+}
+
+static Node *
+transformOraListOfOne(ParseState *pstate, A_Expr *a, Node *lexpr, Node *rexpr)
+{
+	Node	   *result;
+
+	if (IsA(lexpr, RowExpr) && IsA(rexpr, RowExpr))
+		result = make_row_comparison_op(pstate, a->name,
+										((RowExpr *) lexpr)->args,
+										((RowExpr *) rexpr)->args,
+										a->location);
+	else
+		result = (Node *) make_op(pstate, a->name, lexpr, rexpr,
+								  pstate->p_last_srf, a->location);
+	if (exprType(result) != BOOLOID)
+		ereport(ERROR,
+				(errcode(ERRCODE_WRONG_OBJECT_TYPE),
+				 errmsg("op ANY/ALL (array) requires operator to yield boolean"),
+				 parser_errposition(pstate, a->location)));
+	return result;
+}
+
 static Node *
 transformAExprOpAny(ParseState *pstate, A_Expr *a)
 {
-	Node	   *lexpr = transformExprRecurse(pstate, a->lexpr);
-	Node	   *rexpr = transformExprRecurse(pstate, a->rexpr);
+	Node	   *lexpr;
+	Node	   *rexpr;
+
+	if (IsA(a->rexpr, List))
+		return transformAExprIn(pstate, a);
+
+	lexpr = transformExprRecurse(pstate, a->lexpr);
+	rexpr = transformExprRecurse(pstate, a->rexpr);
+	if (compatible_db == ORA_PARSER && isListOfOne(rexpr))
+		return transformOraListOfOne(pstate, a, lexpr, rexpr);
 
 	return (Node *) make_scalar_array_op(pstate,
 										 a->name,
@@ -1593,8 +1647,16 @@ transformAExprOpAny(ParseState *pstate, A_Expr *a)
 static Node *
 transformAExprOpAll(ParseState *pstate, A_Expr *a)
 {
-	Node	   *lexpr = transformExprRecurse(pstate, a->lexpr);
-	Node	   *rexpr = transformExprRecurse(pstate, a->rexpr);
+	Node	   *lexpr;
+	Node	   *rexpr;
+
+	if (IsA(a->rexpr, List))
+		return transformAExprIn(pstate, a);
+
+	lexpr = transformExprRecurse(pstate, a->lexpr);
+	rexpr = transformExprRecurse(pstate, a->rexpr);
+	if (compatible_db == ORA_PARSER && isListOfOne(rexpr))
+		return transformOraListOfOne(pstate, a, lexpr, rexpr);
 
 	return (Node *) make_scalar_array_op(pstate,
 										 a->name,
@@ -1716,9 +1778,12 @@ transformAExprIn(ParseState *pstate, A_Expr *a)
 	bool		has_rvars = false;
 
 	/*
-	 * If the operator is <>, combine with AND not OR.
+	 * If the operator is <>, combine with AND not OR.  In Oracle mode, this is
+	 * also used for "= ANY (list)" and the like.
 	 */
-	if (strcmp(strVal(linitial(a->name)), "<>") == 0)
+	if (a->kind != AEXPR_IN)
+		useOr = a->kind == AEXPR_OP_ANY;
+	else if (strcmp(strVal(linitial(a->name)), "<>") == 0)
 		useOr = false;
 	else
 		useOr = true;

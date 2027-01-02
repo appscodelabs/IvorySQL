@@ -805,6 +805,11 @@ CREATE PACKAGE BODY gt_pkg IS
 END;
 /
 
+-- Lists after ANY and ALL, and APPLY
+CREATE VIEW any_list_v AS SELECT d.n, x.b FROM (SELECT 1 AS n FROM dual UNION ALL SELECT 2 FROM dual) d
+  OUTER APPLY (SELECT d.n * 2 AS b FROM dual WHERE d.n ^= 2) x
+  WHERE d.n = ANY (1, 2, 3) AND d.n < ALL (5, 6);
+
 -- Recursive queries without the word RECURSIVE
 CREATE VIEW rwith_v AS WITH r (id, name, l) AS (SELECT id, name, 1 FROM emp WHERE mgr IS NULL
   UNION ALL SELECT e.id, r.name || '/' || e.name, r.l + 1 FROM r JOIN emp e ON e.mgr = r.id)

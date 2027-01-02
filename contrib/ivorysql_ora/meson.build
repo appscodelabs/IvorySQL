@@ -195,6 +195,7 @@ tests += {
       'ora_like_char',
       'ora_char_blanks',
       'ora_like_bigint',
+      'ora_any_list',
       'ora_xml_functions',
       'ora_xml_documents',
       'ora_json_text',

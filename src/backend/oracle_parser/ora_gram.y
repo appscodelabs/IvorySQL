@@ -230,6 +230,7 @@ static VariableSetStmt *makeNoSetting(const char *verb, const char *what);
 static List *joinIsolationLevel(List *settings, ora_core_yyscan_t yyscanner);
 static Node *makeFloatConst(char *str, int location);
 static Node *makeBoolAConst(bool state, int location);
+static JoinExpr *makeApplyJoin(Node *larg, Node *rarg, JoinType jointype);
 static Node *makeBitStringConst(char *str, int location);
 static Node *makeBFloatConst(char *str, int location);
 static Node *makeBDoubleConst(char *str, int location);
@@ -919,7 +920,7 @@ static char *expression_name(Node *expr, int start, int end, ora_core_yyscan_t y
 
 /* ordinary key words in alphabetical order */
 %token <keyword> ABORT_P ABSENT ABSOLUTE_P ACCESS ACCOUNT ACTION ADD_P ADMIN AFTER
-	AGGREGATE ALL ALSO ALTER ALWAYS ANALYSE ANALYZE AND ANY ARRAY AS ASC
+	AGGREGATE ALL ALSO ALTER ALWAYS ANALYSE ANALYZE AND ANY APPLY ARRAY AS ASC
 	ASENSITIVE ASSERTION ASSIGNMENT ASYMMETRIC ATOMIC AT ATTACH ATTRIBUTE AUTHORIZATION
 
 	BACKWARD BEFORE BEGIN_P BETWEEN BIGINT BINARY BINARY_DOUBLE
@@ -1220,7 +1221,7 @@ static char *expression_name(Node *expr, int start, int end, ora_core_yyscan_t y
  * They wouldn't be given a precedence at all, were it not that we need
  * left-associativity among the JOIN rules themselves.
  */
-%left		JOIN CROSS LEFT FULL RIGHT INNER_P NATURAL ORAJOINOPR
+%left		JOIN CROSS LEFT FULL RIGHT INNER_P OUTER_P NATURAL ORAJOINOPR
 /* PIVOT belongs to the last table of a join */
 %nonassoc	PIVOT_LA UNPIVOT_LA
 /*
@@ -18768,6 +18769,14 @@ joined_table:
 					n->quals = NULL;
 					$$ = n;
 				}
+			| table_ref CROSS APPLY table_ref			%prec JOIN
+				{
+					$$ = makeApplyJoin($1, $4, JOIN_INNER);
+				}
+			| table_ref OUTER_P APPLY table_ref			%prec JOIN
+				{
+					$$ = makeApplyJoin($1, $4, JOIN_LEFT);
+				}
 			| table_ref join_type JOIN table_ref join_qual
 				{
 					JoinExpr   *n = makeNode(JoinExpr);
@@ -21514,6 +21523,16 @@ a_expr:		c_expr									{ $$ = $1; }
 						$$ = (Node *) makeA_Expr(AEXPR_OP_ANY, $2, $1, $5, @2);
 					else
 						$$ = (Node *) makeA_Expr(AEXPR_OP_ALL, $2, $1, $5, @2);
+				}
+			| a_expr subquery_Op sub_type '(' a_expr ',' expr_list ')'	%prec Op
+				{
+					/* Oracle has lists here, which are like those of IN */
+					A_Expr	   *n = makeA_Expr($3 == ANY_SUBLINK ? AEXPR_OP_ANY : AEXPR_OP_ALL,
+											   $2, $1, (Node *) lcons($5, $7), @2);
+
+					n->rexpr_list_start = @4;
+					n->rexpr_list_end = @8;
+					$$ = (Node *) n;
 				}
 			| a_expr IS DOCUMENT_P					%prec IS
 				{
@@ -24767,6 +24786,7 @@ unreserved_keyword:
 			| ALSO
 			| ALTER
 			| ALWAYS
+			| APPLY
 			| ASENSITIVE
 			| ASSERTION
 			| ASSIGNMENT
@@ -25430,6 +25450,7 @@ bare_label_keyword:
 			| ANALYZE
 			| AND
 			| ANY
+			| APPLY
 			| ASC
 			| ASENSITIVE
 			| ASSERTION
@@ -26625,6 +26646,48 @@ makeBoolAConst(bool state, int location)
 	n->location = location;
 
    return (Node *) n;
+}
+
+/* The right side of APPLY can use the columns of the left one */
+static void
+makeLateral(Node *n)
+{
+	switch (nodeTag(n))
+	{
+		case T_RangeSubselect:
+			((RangeSubselect *) n)->lateral = true;
+			break;
+		case T_RangeFunction:
+			((RangeFunction *) n)->lateral = true;
+			break;
+		case T_RangeTableFunc:
+			((RangeTableFunc *) n)->lateral = true;
+			break;
+		case T_JsonTable:
+			((JsonTable *) n)->lateral = true;
+			break;
+		case T_JoinExpr:
+			makeLateral(((JoinExpr *) n)->larg);
+			makeLateral(((JoinExpr *) n)->rarg);
+			break;
+		default:
+			break;
+	}
+}
+
+/* CROSS APPLY is CROSS JOIN LATERAL, OUTER APPLY is LEFT JOIN LATERAL ... ON true */
+static JoinExpr *
+makeApplyJoin(Node *larg, Node *rarg, JoinType jointype)
+{
+	JoinExpr   *n = makeNode(JoinExpr);
+
+	makeLateral(rarg);
+	n->jointype = jointype;
+	n->larg = larg;
+	n->rarg = rarg;
+	if (jointype != JOIN_INNER)
+		n->quals = makeBoolAConst(true, -1);
+	return n;
 }
 
 static Node *

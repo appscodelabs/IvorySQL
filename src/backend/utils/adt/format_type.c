@@ -291,18 +291,18 @@ format_type_extended(Oid type_oid, int32 typemod, uint16 flags)
 			break;
 
 		case INT2OID:
-			if (typeform->typnamespace == PG_CATALOG_NAMESPACE && compatible_db == ORA_PARSER)
-			{
-				appendStringInfo(&tmpbuf, "%s.%s", get_namespace_name_or_temp(typeform->typnamespace), typeform->typname.data);
-				buf = pstrdup(tmpbuf.data);
-			}
-			else
-				buf = pstrdup("smallint");
-			break;
-
 		case INT4OID:
-			/* Both parsers map INTEGER to pg_catalog.int4. */
-			buf = pstrdup("integer");
+
+			/*
+			 * In Oracle mode, SMALLINT and INTEGER are names of NUMBER, unless
+			 * ivorysql.integer_types says something else.  A dump has the
+			 * names that don't depend on it.
+			 */
+			if (compatible_db == ORA_PARSER &&
+				(integer_types == INTEGER_TYPES_ORACLE || exact_view_definitions))
+				buf = psprintf("pg_catalog.%s", NameStr(typeform->typname));
+			else
+				buf = pstrdup(type_oid == INT2OID ? "smallint" : "integer");
 			break;
 
 		case INT8OID:

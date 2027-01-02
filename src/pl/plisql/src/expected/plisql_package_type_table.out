@@ -120,7 +120,7 @@ SELECT test_tabuser.join_two('foo', 'bar');
 SELECT test_tabuser.nelems(ARRAY['a', 'b', 'c']::varchar[]);
  nelems 
 --------
-      3
+ 3
 (1 row)
 
 DROP PACKAGE test_tabuser;
@@ -195,7 +195,7 @@ SELECT test_tab_of_composite.second_x(
     ARRAY[ROW(1, 2), ROW(3, 4)]::test_point_t[]);
  second_x 
 ----------
-        3
+ 3
 (1 row)
 
 DROP PACKAGE test_tab_of_composite;
@@ -1489,7 +1489,7 @@ BEGIN
     v := t(i => 1);
 END;
 $$;
-ERROR:  function t(i => integer) does not exist
+ERROR:  function t(i => pg_catalog.int4) does not exist
 LINE 1: v := t(i => 1)
              ^
 DETAIL:  There is no function of that name.
@@ -2451,7 +2451,7 @@ CALL test_tab_recelem_state.add(4);
 SELECT test_tab_recelem_state.total();
  total 
 -------
-     7
+ 7
 (1 row)
 
 DROP PACKAGE test_tab_recelem_state;
@@ -2492,7 +2492,7 @@ BEGIN
     RAISE NOTICE 'after: % %', (v(1)).a, (v(1)).b;
 END;
 $$;
-NOTICE:  caught: ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "bad"
+NOTICE:  caught: ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "bad"
 NOTICE:  after: 1 keep
 -- a table row with a dropped column matches the element by position
 CREATE TABLE test_tab_recelem_src (a INT, z INT, b TEXT);
@@ -2567,7 +2567,7 @@ BEGIN
     v(1).a := 1;
 END;
 $$;
-ERROR:  cannot assign to field "a" of column "v" because its type integer is not a composite type
+ERROR:  cannot assign to field "a" of column "v" because its type number is not a composite type
 LINE 1: v(1).a := 1
         ^
 QUERY:  v(1).a := 1
@@ -2978,7 +2978,7 @@ BEGIN
     s := int_tab('x');
 END;
 $$;
-ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "x"
+ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "x"
 LINE 1: s := int_tab('x')
              ^
 QUERY:  s := int_tab('x')
@@ -3179,6 +3179,6 @@ BEGIN
 END;
 $$;
 NOTICE:  COUNT: ORA-00904: "coll_std_scalar"."count": invalid identifier
-NOTICE:  subscript: function coll_std_scalar(integer) does not exist
+NOTICE:  subscript: function coll_std_scalar(pg_catalog.int4) does not exist
 NOTICE:  value: 5
 ROLLBACK;

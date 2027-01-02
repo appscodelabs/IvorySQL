@@ -23,8 +23,8 @@ call dbms_transaction.commit();
 select * from dbms_tx_t order by id;
  id |    val    
 ----+-----------
-  0 | committed
-  1 | committed
+ 0  | committed
+ 1  | committed
 (2 rows)
 
 insert into dbms_tx_t values (2, 'rolled back');
@@ -32,9 +32,9 @@ call dbms_transaction.rollback();
 select * from dbms_tx_t order by id;
  id |     val     
 ----+-------------
-  0 | committed
-  1 | committed
-  2 | rolled back
+ 0  | committed
+ 1  | committed
+ 2  | rolled back
 (3 rows)
 
 BEGIN
@@ -47,10 +47,10 @@ END;
 select * from dbms_tx_t order by id;
  id |     val     
 ----+-------------
-  0 | committed
-  1 | committed
-  2 | rolled back
-  3 | committed
+ 0  | committed
+ 1  | committed
+ 2  | rolled back
+ 3  | committed
 (4 rows)
 
 --
@@ -72,12 +72,12 @@ COMMIT;
 select * from dbms_tx_t order by id;
  id |          val          
 ----+-----------------------
-  0 | committed
-  1 | committed
-  2 | rolled back
-  3 | committed
-  5 | before sp1
-  7 | after rollback to sp1
+ 0  | committed
+ 1  | committed
+ 2  | rolled back
+ 3  | committed
+ 5  | before sp1
+ 7  | after rollback to sp1
 (6 rows)
 
 -- nested savepoints: rolling back to the outer one undoes both
@@ -92,12 +92,12 @@ COMMIT;
 select * from dbms_tx_t order by id;
  id |          val          
 ----+-----------------------
-  0 | committed
-  1 | committed
-  2 | rolled back
-  3 | committed
-  5 | before sp1
-  7 | after rollback to sp1
+ 0  | committed
+ 1  | committed
+ 2  | rolled back
+ 3  | committed
+ 5  | before sp1
+ 7  | after rollback to sp1
  10 | after rollback to a
 (7 rows)
 
@@ -117,12 +117,12 @@ COMMIT;
 select * from dbms_tx_t order by id;
  id |          val          
 ----+-----------------------
-  0 | committed
-  1 | committed
-  2 | rolled back
-  3 | committed
-  5 | before sp1
-  7 | after rollback to sp1
+ 0  | committed
+ 1  | committed
+ 2  | rolled back
+ 3  | committed
+ 5  | before sp1
+ 7  | after rollback to sp1
  10 | after rollback to a
 (7 rows)
 
@@ -363,20 +363,20 @@ ERROR:  SAVEPOINT can only be used in transaction blocks
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_transaction_savepoint(savept)"
 PL/iSQL function sys.dbms_transaction.savepoint line 13 at PERFORM
 SQL statement "CALL dbms_transaction.savepoint('autosp')"
-PL/iSQL function dbms_tx_autonomous(integer) line 7 at CALL
+PL/iSQL function dbms_tx_autonomous(number) line 7 at CALL
 call dbms_tx_autonomous(4);
 ERROR:  ROLLBACK TO SAVEPOINT can only be used in transaction blocks
 CONTEXT:  SQL statement "SELECT sys.ora_dbms_transaction_rollback_savepoint(savept)"
 PL/iSQL function sys.dbms_transaction.rollback_savepoint line 18 at PERFORM
 SQL statement "CALL dbms_transaction.rollback_savepoint('autosp')"
-PL/iSQL function dbms_tx_autonomous(integer) line 8 at CALL
+PL/iSQL function dbms_tx_autonomous(number) line 8 at CALL
 call dbms_tx_autonomous(5);
 ERROR:  active autonomous transaction detected and rolled back
 HINT:  End the autonomous routine with COMMIT or ROLLBACK.
 call dbms_tx_autonomous_mode(6);
 ERROR:  cannot execute INSERT in a read-only transaction
 CONTEXT:  SQL statement "insert into dbms_tx_t values (900 + w, 'autonomous')"
-PL/iSQL function dbms_tx_autonomous_mode(integer) line 8 at SQL statement
+PL/iSQL function dbms_tx_autonomous_mode(number) line 8 at SQL statement
 select * from dbms_tx_t where id >= 900 order by id;
  id  |    val     
 -----+------------
@@ -418,8 +418,8 @@ call dbms_transaction.rollback();
 select * from regress_dbms_tx_other_user_t order by id;
  id 
 ----
-  1
-  2
+ 1
+ 2
 (2 rows)
 
 -- READ_ONLY/READ_WRITE also work for a non-owner role
@@ -435,9 +435,9 @@ commit;
 select * from regress_dbms_tx_other_user_t order by id;
  id 
 ----
-  1
-  2
-  4
+ 1
+ 2
+ 4
 (3 rows)
 
 reset session authorization;

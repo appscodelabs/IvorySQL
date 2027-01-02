@@ -46,8 +46,8 @@ SELECT length(a) AS a, length(b) AS b, length(c) AS c FROM el_1 ORDER BY length(
 SELECT id, length(nvl(v, c)) AS a, length(decode(id, 1, v, c)) AS b, length(nvl2(v, v, c)) AS c FROM el_t ORDER BY id;
  id |  a   |  b   |  c   
 ----+------+------+------
-  1 |    5 |    5 |    5
-  2 | 5000 | 5000 | 5000
+ 1  |    5 |    5 |    5
+ 2  | 5000 | 5000 | 5000
 (2 rows)
 
 -- a RAW has the largest length of the arguments, and NULL doesn't count
@@ -85,9 +85,9 @@ SELECT el_columns('el_7') FROM dual;
 CREATE TABLE el_7a AS SELECT id, max(r) a, nullif(min(r2), hextoraw('00')) b, row_number() OVER (ORDER BY id) c,
   lag(max(r2)) OVER (ORDER BY id) d, nvl(max(r2), max(r)) e FROM el_t GROUP BY id;
 SELECT el_columns('el_7a') FROM dual;
-                               el_columns                                
--------------------------------------------------------------------------
- id integer, a raw(10), b raw(4), c pg_catalog.int8, d raw(4), e raw(10)
+                                  el_columns                                  
+------------------------------------------------------------------------------
+ id number(38,0), a raw(10), b raw(4), c pg_catalog.int8, d raw(4), e raw(10)
 (1 row)
 
 CREATE TABLE el_8 AS SELECT r2 a, r b FROM el_t UNION SELECT r, hextoraw('77') FROM el_t;

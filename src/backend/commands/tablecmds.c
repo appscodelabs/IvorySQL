@@ -12069,6 +12069,24 @@ ATAddForeignKeyConstraint(List **wqueue, AlteredTableInfo *tab, Relation rel,
 			}
 		}
 
+		/*
+		 * In Oracle mode, an INTEGER column is a NUMBER, but it can refer to
+		 * one that is an integer because an older version has created it.  The
+		 * planner finds the integers that are equal to a NUMBER with an index
+		 * on integers, see match_number_opclause_to_indexcol().
+		 */
+		if (!(OidIsValid(pfeqop) && OidIsValid(ffeqop)) &&
+			compatible_db == ORA_PARSER && !for_overlaps &&
+			fktyped == NUMBEROID &&
+			(opcintype == INT2OID || opcintype == INT4OID || opcintype == INT8OID))
+		{
+			TypeCacheEntry *typentry = lookup_type_cache(NUMBEROID,
+														 TYPECACHE_EQ_OPR);
+
+			pfeqop = ffeqop = typentry->eq_opr;
+			pfeqop_right = NUMBEROID;
+		}
+
 		if (!(OidIsValid(pfeqop) && OidIsValid(ffeqop)))
 			ereport(ERROR,
 					(errcode(ERRCODE_DATATYPE_MISMATCH),

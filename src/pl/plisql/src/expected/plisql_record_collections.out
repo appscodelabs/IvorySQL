@@ -104,7 +104,7 @@ BEGIN
 END;
 /
 NOTICE:  ORA-06533: subscript 3 is beyond the count of collection "r.c"
-NOTICE:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "x"
+NOTICE:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "x"
 NOTICE:  ORA-06502: null value cannot be assigned to an element of collection type "nn", whose elements are NOT NULL
 NOTICE:  ORA-06502: null value cannot be assigned to an element of collection type "nn", whose elements are NOT NULL
 NOTICE:  ORA-06533: subscript 9 is outside the current collection bounds
@@ -127,7 +127,7 @@ NOTICE:  n= c=18/4 v=q m=0
 SELECT p.add_total(1), p.add_total(1) FROM dual;
  add_total | add_total 
 -----------+-----------
-        19 |        20
+ 19        | 20
 (1 row)
 
 -- the same field from two other routines and the package, in turn
@@ -185,7 +185,7 @@ UPDATE t SET n = 3 WHERE n = 2;
 SELECT * FROM t ORDER BY n;
  n |      c       |  d   
 ---+--------------+------
- 1 | {5,2}        |     
+ 1 | {5,2}        | 
  3 | {2001,2,7,7} | 2010
 (2 rows)
 

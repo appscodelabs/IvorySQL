@@ -116,8 +116,8 @@ SELECT id, substr(val, -3) AS two_args, substr(val, -3, 2) AS three_args
 FROM substr_toast ORDER BY id;
  id | two_args | three_args 
 ----+----------+------------
-  1 | llo      | ll
-  2 | 甲乙丙   | 甲乙
+ 1  | llo      | ll
+ 2  | 甲乙丙   | 甲乙
 (2 rows)
 
 DROP TABLE substr_toast;

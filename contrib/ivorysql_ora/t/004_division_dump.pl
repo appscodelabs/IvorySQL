@@ -26,7 +26,7 @@ sub ora_sql
 ora_sql(q{
 	DROP EXTENSION ivorysql_ora CASCADE;
 	CREATE EXTENSION ivorysql_ora VERSION '1.1';
-	CREATE TABLE old_t (id int, a number, d1 date, d2 date);
+	CREATE TABLE old_t (id int4, a number, d1 date, d2 date);
 	INSERT INTO old_t SELECT g, g, to_date('2026-03-01', 'yyyy-mm-dd') + g / 86400.0::number,
 		to_date('2026-03-01', 'yyyy-mm-dd') FROM generate_series(1, 1000) g;
 	CREATE INDEX old_div ON old_t ((a / 7::number));
@@ -61,7 +61,7 @@ my $objects = q{
 	CREATE VIEW %1$s_agg AS SELECT avg(i) AS a, stddev(i) AS s, stddev(n) AS sn FROM t;
 };
 ora_sql(
-	'CREATE TABLE t (i int, b bigint, n number); INSERT INTO t VALUES (7, 2, 10), (-7, 2, 1)'
+	'CREATE TABLE t (i int4, b bigint, n number); INSERT INTO t VALUES (7, 2, 10), (-7, 2, 1)'
 );
 ora_sql(sprintf($objects, 'ora'));
 ora_sql('CREATE VIEW ora_l AS SELECT i FROM t ORDER BY i LIMIT 3/2');

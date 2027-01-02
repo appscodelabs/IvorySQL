@@ -140,7 +140,7 @@ NOTICE:  77
 NOTICE:  f 2 1
 NOTICE:  2 f
 NOTICE:  ORA-06533: subscript 7 is beyond the count of collection "v.c" {3,5}
-NOTICE:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "x" {3,5}
+NOTICE:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "x" {3,5}
 NOTICE:  null
 NOTICE:  null
 NOTICE:  null
@@ -224,7 +224,7 @@ SELECT t.a FROM nc_t t WHERE t.b IS NULL;
 
 -- BULK COLLECT and FORALL
 DECLARE
-  TYPE t1 IS TABLE OF int; TYPE t2 IS TABLE OF t1; TYPE r IS RECORD (c t1, d t1); TYPE ta IS TABLE OF r INDEX BY PLS_INTEGER;
+  TYPE t1 IS TABLE OF PLS_INTEGER; TYPE t2 IS TABLE OF t1; TYPE r IS RECORD (c t1, d t1); TYPE ta IS TABLE OF r INDEX BY PLS_INTEGER;
   TYPE ts IS TABLE OF nc_st;
   a t2 := t2(NULL, t1()); v r; w ta; s ts;
 BEGIN
@@ -256,10 +256,10 @@ NOTICE:  0
 SELECT * FROM nc_e ORDER BY id;
  id | name 
 ----+------
-  1 | w
-  2 | w
-  3 | u
-  4 | u
+ 1  | w
+ 2  | w
+ 3  | u
+ 4  | u
 (4 rows)
 
 -- packages
@@ -453,7 +453,7 @@ QUERY:  a(1)(2)
 CONTEXT:  PL/iSQL function inline_code_block line 1 at RAISE
 DECLARE TYPE t IS TABLE OF int; TYPE t2 IS TABLE OF t; a t2 := t2(t(1)); BEGIN RAISE NOTICE '%', a(1).foo; END;
 /
-ERROR:  column notation .foo applied to type integer[], which is not a composite type
+ERROR:  column notation .foo applied to type number[], which is not a composite type
 LINE 1: a(1).foo
         ^
 QUERY:  a(1).foo
@@ -522,7 +522,7 @@ END;
 CALL nc_ch(false); CALL nc_ch(true); CALL nc_ch(false);
 NOTICE:  ("(1,{1})",)
 NOTICE:  ("(1,{1})",)
-ERROR:  cannot assign to field "x" of column "v" because its type integer is not a composite type
+ERROR:  cannot assign to field "x" of column "v" because its type number is not a composite type
 LINE 1: v.a.x := 1
         ^
 QUERY:  v.a.x := 1

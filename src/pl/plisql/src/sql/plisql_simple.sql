@@ -1,3 +1,6 @@
+-- These statements are PostgreSQL's, whose INTEGER has 32 bits
+SET ivorysql.integer_types = postgres;
+
 --
 -- Tests for plisql's handling of "simple" expressions
 --

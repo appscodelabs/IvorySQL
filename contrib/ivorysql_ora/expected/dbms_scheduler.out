@@ -857,7 +857,7 @@ END;
 SELECT id, note FROM sched_reg_t ORDER BY id;
  id |  note  
 ----+--------
-  1 | inline
+ 1  | inline
  21 | y-set
 (2 rows)
 

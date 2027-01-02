@@ -9416,11 +9416,11 @@ CREATE TRIGGER trig_stmt_before
 	FOR EACH STATEMENT EXECUTE PROCEDURE trigger_func();
 EXPLAIN (verbose, costs off)
 UPDATE rem1 set f2 = '';          -- can be pushed down
-                             QUERY PLAN                             
---------------------------------------------------------------------
+                     QUERY PLAN                     
+----------------------------------------------------
  Update on public.rem1
    ->  Foreign Update on public.rem1
-         Remote SQL: UPDATE public.loc1 SET f2 = ''::varchar2(1024)
+         Remote SQL: UPDATE public.loc1 SET f2 = ''
 (3 rows)
 
 EXPLAIN (verbose, costs off)
@@ -9438,11 +9438,11 @@ CREATE TRIGGER trig_stmt_after
 	FOR EACH STATEMENT EXECUTE PROCEDURE trigger_func();
 EXPLAIN (verbose, costs off)
 UPDATE rem1 set f2 = '';          -- can be pushed down
-                             QUERY PLAN                             
---------------------------------------------------------------------
+                     QUERY PLAN                     
+----------------------------------------------------
  Update on public.rem1
    ->  Foreign Update on public.rem1
-         Remote SQL: UPDATE public.loc1 SET f2 = ''::varchar2(1024)
+         Remote SQL: UPDATE public.loc1 SET f2 = ''
 (3 rows)
 
 EXPLAIN (verbose, costs off)
@@ -9461,11 +9461,11 @@ BEFORE INSERT ON rem1
 FOR EACH ROW EXECUTE PROCEDURE trigger_data(23,'skidoo');
 EXPLAIN (verbose, costs off)
 UPDATE rem1 set f2 = '';          -- can be pushed down
-                             QUERY PLAN                             
---------------------------------------------------------------------
+                     QUERY PLAN                     
+----------------------------------------------------
  Update on public.rem1
    ->  Foreign Update on public.rem1
-         Remote SQL: UPDATE public.loc1 SET f2 = ''::varchar2(1024)
+         Remote SQL: UPDATE public.loc1 SET f2 = ''
 (3 rows)
 
 EXPLAIN (verbose, costs off)
@@ -9483,11 +9483,11 @@ AFTER INSERT ON rem1
 FOR EACH ROW EXECUTE PROCEDURE trigger_data(23,'skidoo');
 EXPLAIN (verbose, costs off)
 UPDATE rem1 set f2 = '';          -- can be pushed down
-                             QUERY PLAN                             
---------------------------------------------------------------------
+                     QUERY PLAN                     
+----------------------------------------------------
  Update on public.rem1
    ->  Foreign Update on public.rem1
-         Remote SQL: UPDATE public.loc1 SET f2 = ''::varchar2(1024)
+         Remote SQL: UPDATE public.loc1 SET f2 = ''
 (3 rows)
 
 EXPLAIN (verbose, costs off)
@@ -9555,11 +9555,11 @@ BEFORE DELETE ON rem1
 FOR EACH ROW EXECUTE PROCEDURE trigger_data(23,'skidoo');
 EXPLAIN (verbose, costs off)
 UPDATE rem1 set f2 = '';          -- can be pushed down
-                             QUERY PLAN                             
---------------------------------------------------------------------
+                     QUERY PLAN                     
+----------------------------------------------------
  Update on public.rem1
    ->  Foreign Update on public.rem1
-         Remote SQL: UPDATE public.loc1 SET f2 = ''::varchar2(1024)
+         Remote SQL: UPDATE public.loc1 SET f2 = ''
 (3 rows)
 
 EXPLAIN (verbose, costs off)
@@ -9579,11 +9579,11 @@ AFTER DELETE ON rem1
 FOR EACH ROW EXECUTE PROCEDURE trigger_data(23,'skidoo');
 EXPLAIN (verbose, costs off)
 UPDATE rem1 set f2 = '';          -- can be pushed down
-                             QUERY PLAN                             
---------------------------------------------------------------------
+                     QUERY PLAN                     
+----------------------------------------------------
  Update on public.rem1
    ->  Foreign Update on public.rem1
-         Remote SQL: UPDATE public.loc1 SET f2 = ''::varchar2(1024)
+         Remote SQL: UPDATE public.loc1 SET f2 = ''
 (3 rows)
 
 EXPLAIN (verbose, costs off)
@@ -10800,7 +10800,7 @@ update utrtest set a = 1 returning *;
    Update on public.locp utrtest_2
    ->  Append
          ->  Foreign Update on public.remp utrtest_1
-               Remote SQL: UPDATE public.loct SET a = '1'::number(38,0) RETURNING a, b
+               Remote SQL: UPDATE public.loct SET a = '1' RETURNING a, b
          ->  Seq Scan on public.locp utrtest_2
                Output: '1'::number(38,0), utrtest_2.tableoid, utrtest_2.ctid, NULL::record
 (9 rows)
@@ -10862,7 +10862,7 @@ update utrtest set a = 3 returning *;
          ->  Seq Scan on public.locp utrtest_1
                Output: '3'::number(38,0), utrtest_1.tableoid, utrtest_1.ctid, NULL::record
          ->  Foreign Update on public.remp utrtest_2
-               Remote SQL: UPDATE public.loct SET a = '3'::number(38,0) RETURNING a, b
+               Remote SQL: UPDATE public.loct SET a = '3' RETURNING a, b
 (9 rows)
 
 update utrtest set a = 3 returning *; -- ERROR

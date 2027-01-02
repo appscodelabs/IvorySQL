@@ -211,7 +211,7 @@ CREATE FUNCTION hdr(a int $IF DBMS_DB_VERSION.VER_LE_12 $THEN , b int $END) RETU
 SELECT hdr(1) FROM dual;
  hdr 
 -----
-   1
+ 1
 (1 row)
 
 CREATE FUNCTION hdr2(a int $IF cfg.debug $THEN , b int $END) RETURN int IS BEGIN RETURN a; END;

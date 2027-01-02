@@ -4732,7 +4732,7 @@ END;
  </sect2>
 
  <sect2 id="ivorysql-ora-float">
-  <title>FLOAT, REAL, DOUBLE PRECISION, NUMERIC and DECIMAL</title>
+  <title>INTEGER, FLOAT, REAL, DOUBLE PRECISION, NUMERIC and DECIMAL</title>
 
   <para>
    In SQL and PL/iSQL on the <productname>Oracle</productname> port, these names
@@ -4760,6 +4760,13 @@ END;
      precision and a scale they are the same as <type>NUMBER</type>.
     </para>
    </listitem>
+   <listitem>
+    <para>
+     <type>INTEGER</type>, <type>INT</type> and <type>SMALLINT</type> are
+     <type>NUMBER(38,0)</type>, too, unless
+     <xref linkend="guc-ivorysql-integer-types"/> says something else.
+    </para>
+   </listitem>
   </itemizedlist>
 
   <para>
@@ -4770,9 +4777,19 @@ END;
   </para>
 
   <para>
+   The integers of <productname>PostgreSQL</productname>, which are
+   <type>PLS_INTEGER</type>, <type>BINARY_INTEGER</type>, <type>int4</type> and
+   <type>BIGINT</type>, stay fast: in our measurements, aggregating, sorting or
+   joining a large table by an <type>INTEGER</type> column took 1.7 to 3 times as
+   long as by an <type>int4</type> column, a loop of PL/iSQL that only calculates
+   3 times as long, and finding a row by its key or changing it up to 1.4 times
+   as long.  The table was 15 percent larger.
+  </para>
+
+  <para>
    The names mean <productname>PostgreSQL</productname>'s types
-   <type>float8</type>, <type>float4</type> and <type>numeric</type> in these
-   places:
+   <type>float8</type>, <type>float4</type>, <type>numeric</type>,
+   <type>int4</type> and <type>int2</type> in these places:
   </para>
 
   <itemizedlist>
@@ -4796,6 +4813,23 @@ END;
    </listitem>
    <listitem>
     <para>
+     in statements that <productname>Oracle</productname> doesn't have, such as
+     <command>CREATE AGGREGATE</command>, <command>CREATE OPERATOR</command>,
+     <command>CREATE CAST</command>, <command>CREATE TYPE</command> without
+     <literal>OBJECT</literal>, <command>PREPARE</command> and <literal>CREATE
+     SEQUENCE s AS INTEGER</literal>, and in the list of columns in <literal>SELECT
+     * FROM f() AS (x INTEGER)</literal>.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     in the parameters and the result of a function in another language than
+     PL/iSQL.  For functions in C, <type>FLOAT</type> and <type>DOUBLE
+     PRECISION</type> are PostgreSQL's types there, too.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
      in the scripts of extensions, in <command>IMPORT FOREIGN SCHEMA</command>, in
      functions of the languages <literal>sql</literal> and
      <literal>plpgsql</literal>, and in <command>DO</command> blocks of
@@ -4814,11 +4848,9 @@ END;
   </itemizedlist>
 
   <para>
-   If a query calls a function that returns records, the types in its column list
-   are those of <productname>Oracle</productname>, too.  Write <literal>SELECT *
-   FROM f() AS (x float8)</literal>, not <literal>x double precision</literal>,
-   if <function>f</function> is a function in <literal>plpgsql</literal> or of an
-   extension.
+   Statements such as <command>DROP FUNCTION</command> and
+   <command>GRANT</command> find <literal>f(INTEGER)</literal> if the parameter is
+   a <type>NUMBER</type>, and otherwise if it is an <type>int4</type>.
   </para>
 
   <para>
@@ -4830,7 +4862,25 @@ END;
    <type>FLOAT(63)</type> or <type>NUMBER(38,0)</type> if the dump is restored in
    Oracle mode.  Write <type>pg_catalog.float8</type>,
    <type>pg_catalog.float4</type> and <type>pg_catalog.numeric</type> instead in
-   the dump to keep the types.
+   the dump to keep the types.  <type>integer</type> and <type>smallint</type>
+   become <type>NUMBER(38,0)</type>, too, if an older
+   <application>pg_dump</application> has made the dump, and stay integers with
+   that of this version.
+  </para>
+
+  <para>
+   An <type>INTEGER</type> column of a new table can refer to a column that is an
+   <type>int4</type> because the table is older, and can be joined with it.  The
+   indexes of both are used.
+  </para>
+
+  <para>
+   A package keeps the meaning that <type>INTEGER</type> had when it was created.
+   <command>CREATE OR REPLACE FUNCTION f(a INTEGER)</command> also replaces a
+   function whose parameter is an <type>int4</type> because it is older, and such
+   parameters and results keep their types.  Only the variables in its code have
+   the new type.  Use <command>DROP FUNCTION</command> first to change the
+   parameters, too.
   </para>
 
   <para>
@@ -4845,12 +4895,12 @@ END;
 
   <para>
    <xref linkend="postgres-fdw"/> evaluates conditions on a column that is a
-   <type>NUMBER</type> locally, unless the option <literal>extensions</literal> of
+   <type>NUMBER</type>, such as an <type>INTEGER</type>, locally, unless the option <literal>extensions</literal> of
    the foreign server contains <literal>ivorysql_ora</literal>, which is right if
    the other server is an <productname>IvorySQL</productname> in Oracle mode.  For
    a <productname>PostgreSQL</productname> server, write
-   <type>pg_catalog.numeric</type> or <type>float8</type> in <command>CREATE
-   FOREIGN TABLE</command>, as <command>IMPORT FOREIGN SCHEMA</command> does.
+   <type>int4</type>, <type>pg_catalog.numeric</type> or <type>float8</type> in
+   <command>CREATE FOREIGN TABLE</command>, as <command>IMPORT FOREIGN SCHEMA</command> does.
   </para>
 
   <para>
@@ -4871,9 +4921,10 @@ END;
   <itemizedlist>
    <listitem>
     <para>
-     A column <type>NUMERIC</type> has 38 digits at most.  In
-     <productname>Oracle</productname>, 1E+38 and larger numbers fit, too, and
-     <literal>DATA_PRECISION</literal> is null.
+     A column <type>NUMERIC</type> or <type>INTEGER</type> has 38 digits at most.
+     In <productname>Oracle</productname>, 1E+38 and larger numbers fit, too.
+     There, <literal>DATA_PRECISION</literal> is null for such a column, and 38 for
+     <type>NUMBER(38)</type>.  Here it is null for both.
     </para>
    </listitem>
    <listitem>
@@ -4886,8 +4937,19 @@ END;
    </listitem>
    <listitem>
     <para>
-     <type>INTEGER</type>, <type>INT</type> and <type>SMALLINT</type> are still the
-     types of <productname>PostgreSQL</productname>, with 32 and 16 bits.
+     <literal>INDEX BY INTEGER</literal> is accepted and means <literal>INDEX BY
+     PLS_INTEGER</literal>.
+    </para>
+   </listitem>
+   <listitem>
+    <para>
+     A row or an array isn't converted if only its fields or elements differ in
+     this way.  For example, a PL/iSQL function whose result is a composite type
+     made with <literal>CREATE TYPE t AS (a INTEGER)</literal> can't use
+     <literal>RETURN ROW(i)</literal> if <varname>i</varname> is an
+     <type>INTEGER</type>.  Declare <varname>i</varname> as
+     <type>PLS_INTEGER</type>, or use an object type, which
+     <productname>Oracle</productname> has as well.
     </para>
    </listitem>
   </itemizedlist>
@@ -4898,10 +4960,12 @@ END;
 
   <para>
    <productname>Oracle</productname>'s SQL calculates with <type>NUMBER</type>
-   only.  So the result of <literal>+</literal>, <literal>-</literal> and
+   only.  But a literal such as <literal>100000</literal>, the result of
+   <function>LENGTH</function> and a column of an older table are integers of
+   <productname>PostgreSQL</productname>.  The result of <literal>+</literal>, <literal>-</literal> and
    <literal>*</literal> is a <type>NUMBER</type> in SQL statements on the
-   <productname>Oracle</productname> port, even if both operands are integers of
-   <productname>PostgreSQL</productname>, and can't exceed their range:
+   <productname>Oracle</productname> port even if both operands are such integers,
+   and can't exceed their range:
 <programlisting>
 SELECT 100000 * 100000, LENGTH('abc') * 1000000000 FROM dual;
 </programlisting>

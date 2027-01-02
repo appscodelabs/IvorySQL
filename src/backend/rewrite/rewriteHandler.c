@@ -1176,6 +1176,16 @@ rewriteTargetListIU(List *targetList,
 			 * OVERRIDING clause, but pg_dump --inserts needs it.
 			 */
 			if (att_tup->attidentity == ATTRIBUTE_ORA_IDENTITY_ALWAYS &&
+				!apply_default && override != OVERRIDING_SYSTEM_VALUE &&
+				values_attrno != 0)
+			{
+				if (default_only_cols == NULL)
+					default_only_cols = findDefaultOnlyColumns(values_rte);
+
+				if (bms_is_member(values_attrno, default_only_cols))
+					apply_default = true;
+			}
+			if (att_tup->attidentity == ATTRIBUTE_ORA_IDENTITY_ALWAYS &&
 				!apply_default && override != OVERRIDING_SYSTEM_VALUE)
 				ereport(ERROR,
 							(errcode(ERRCODE_GENERATED_ALWAYS),

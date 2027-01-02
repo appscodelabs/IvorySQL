@@ -224,7 +224,7 @@ begin
   nret := test_return_inout(stotal); 
 end;
 /
-ERROR:  function test_return_inout(integer) does not exist
+ERROR:  function test_return_inout(number) does not exist
 LINE 1: nret := test_return_inout(stotal)
                 ^
 DETAIL:  No function of that name accepts the given number of arguments.
@@ -256,7 +256,7 @@ begin
   nret := test_return_inout(stotal);--error
 end;
 /
-ERROR:  function test_return_inout(integer) does not exist
+ERROR:  function test_return_inout(number) does not exist
 LINE 1: nret := test_return_inout(stotal)
                 ^
 DETAIL:  No function of that name accepts the given number of arguments.
@@ -371,13 +371,13 @@ end;
 select * from test_default_var(20,30);--70
  test_default_var 
 ------------------
-               70
+ 70
 (1 row)
 
 select test_default_var(100);--220
  test_default_var 
 ------------------
-              220
+ 220
 (1 row)
 
 --print 40
@@ -702,7 +702,7 @@ begin
   raise notice '%,%', return_x, abc;
 end;
 /
-ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "thanks"
+ERROR:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "thanks"
 CONTEXT:  PL/iSQL function inline_code_block line 6 at assignment
 --test name notation
 declare
@@ -1121,7 +1121,7 @@ begin
 end;
 /
 ERROR:  Function returned without value
-CONTEXT:  PL/iSQL function f2(integer,integer) line 0 at RETURN
+CONTEXT:  PL/iSQL function f2(number,number) line 0 at RETURN
 PL/iSQL function inline_code_block line 5 at assignment
 drop function f2(integer, integer);
 --test anonymous block with out paramaters
@@ -1190,7 +1190,7 @@ set ivorysql.out_parameter_column_position = true;
 select * from test_out(23, NULL, NULL);
  _column_2 | _column_3 | _RETVAL_ 
 -----------+-----------+----------
- thanks    |        23 |       23
+ thanks    | 23        | 23
 (1 row)
 
 create or replace function test_out1(id integer, name out varchar, id2 in out integer, price out integer, id3 integer, id4 out integer)
@@ -1207,7 +1207,7 @@ end;
 select * from test_out1(23, NULL, 24, NULL, 5, NULL);
  _column_2 | _column_3 | _column_4 | _column_6 | _RETVAL_ 
 -----------+-----------+-----------+-----------+----------
- thanks    |        46 |        23 |        59 |       23
+ thanks    | 46        | 23        | 59        | 23
 (1 row)
 
 set ivorysql.allow_out_parameter_const = false;

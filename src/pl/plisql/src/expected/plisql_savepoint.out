@@ -287,8 +287,8 @@ CREATE FUNCTION srf RETURN SETOF int IS BEGIN SAVEPOINT s; INSERT INTO t VALUES 
 SELECT * FROM srf();
  srf 
 -----
-   1
-   2
+ 1
+ 2
 (2 rows)
 
 DECLARE v varchar2(20); BEGIN EXECUTE IMMEDIATE 'BEGIN SAVEPOINT s; INSERT INTO t VALUES (600); ROLLBACK TO s; :a := rows(); END;' USING OUT v; RAISE NOTICE '%', v; EXECUTE IMMEDIATE 'SAVEPOINT s'; END;
@@ -378,8 +378,8 @@ END;
 SELECT * FROM TABLE(pipe_s(0)) WHERE ROWNUM <= 2;
  column_value 
 --------------
-            1
-            2
+ 1
+ 2
 (2 rows)
 
 SELECT rows() FROM dual;
@@ -392,8 +392,8 @@ TRUNCATE t;
 SELECT * FROM TABLE(pipe_s(1)) WHERE ROWNUM <= 2;
  column_value 
 --------------
-            1
-            2
+ 1
+ 2
 (2 rows)
 
 SELECT rows() FROM dual;
@@ -406,7 +406,7 @@ TRUNCATE t;
 SELECT * FROM TABLE(pipe_n()) WHERE ROWNUM <= 1;
  column_value 
 --------------
-            1
+ 1
 (1 row)
 
 SELECT rows() FROM dual;
@@ -418,8 +418,8 @@ SELECT rows() FROM dual;
 SELECT * FROM TABLE(pipe_n());
  column_value 
 --------------
-            1
-            2
+ 1
+ 2
 (2 rows)
 
 SELECT rows() FROM dual;

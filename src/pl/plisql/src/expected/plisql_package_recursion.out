@@ -73,16 +73,16 @@ end;
 select rec_pkg.fact(5), rec_pkg.fact(3), rec_pkg.fact(1) from dual;
  fact | fact | fact 
 ------+------+------
-  120 |    6 |    1
+ 120  | 6    | 1
 (1 row)
 
 select id, rec_pkg.fact(id), rec_pkg.fib(id * 2) from rec_tab where rec_pkg.fact(id) < 100 order by rec_pkg.fact(id) desc;
  id | fact | fib 
 ----+------+-----
-  4 |   24 |  21
-  3 |    6 |   8
-  2 |    2 |   3
-  1 |    1 |   1
+ 4  | 24   | 21
+ 3  | 6    | 8
+ 2  | 2    | 3
+ 1  | 1    | 1
 (4 rows)
 
 select rec_pkg.build(3), rec_pkg.build(2, '+'), rec_pkg.build(2, pre => 'q') from dual;
@@ -182,7 +182,7 @@ select rec_a.is_even(2) from dual;
 select rec_a.via_sa(4) from dual;
  via_sa 
 --------
-   1010
+ 1010
 (1 row)
 
 begin
@@ -896,10 +896,10 @@ NOTICE:  3 3000 3 (3,first)
 select * from rec_com order by a;
  a  |   b    
 ----+--------
-  0 | first
-  1 | first
-  2 | first
-  3 | first
+ 0  | first
+ 1  | first
+ 2  | first
+ 3  | first
  10 | second
  12 | second
  13 | second

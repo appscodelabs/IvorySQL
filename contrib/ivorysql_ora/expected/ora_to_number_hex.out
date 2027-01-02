@@ -46,9 +46,9 @@ SELECT id, to_number(c, fmt) AS char_value,
 FROM ora_number_hex ORDER BY id;
  id | char_value | varchar2_value 
 ----+------------+----------------
-  1 | 15         | 15
-  2 | 171        | 171
-  3 | 0          | 0
+ 1  | 15         | 15
+ 2  | 171        | 171
+ 3  | 0          | 0
 (3 rows)
 
 DROP TABLE ora_number_hex;

@@ -913,7 +913,7 @@ create aggregate build_group(int8, integer) (
   SFUNC = add_group,
   STYPE = int2[]
 );
-ERROR:  function add_group(pg_catalog.int2[], pg_catalog.int8, integer) does not exist
+ERROR:  function add_group(smallint[], pg_catalog.int8, integer) does not exist
 -- but we can make a non-poly agg from a poly sfunc if types are OK
 create aggregate build_group(int8, integer) (
   SFUNC = add_group,

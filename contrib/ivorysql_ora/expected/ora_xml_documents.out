@@ -301,10 +301,10 @@ SELECT id, xmlisvalid(x) AS v, existsnode(x, p) AS e, LENGTH(appendchildxml(x, p
   FROM regress_xml WHERE id < 5 ORDER BY id;
  id | v | e |  a   |  i   |  u   
 ----+---+---+------+------+------
-  1 | 1 | 1 |   15 |    4 |    4
-  2 | 1 | 1 | 3026 | 3029 | 3018
-  3 | 1 |   |      |      |     
-  4 | 1 | 1 |   16 |   16 |    4
+ 1  | 1 | 1 |   15 |    4 |    4
+ 2  | 1 | 1 | 3026 | 3029 | 3018
+ 3  | 1 |   |      |      |     
+ 4  | 1 | 1 |   16 |   16 |    4
 (4 rows)
 
 SELECT updatexml(xmltype('<a>1</a>'), '/a', '<b/>', NULL) AS a, updatexml(NULL, '/a', '<b/>') IS NULL AS b FROM dual;
@@ -320,9 +320,9 @@ CREATE VIEW regress_xml_view AS SELECT id, updatexml(x, '/a', '<b/>') AS u FROM 
 SELECT * FROM regress_xml_view ORDER BY id;
  id |  u   
 ----+------
-  1 | <b/>
-  2 | <b/>
-  3 | 
+ 1  | <b/>
+ 2  | <b/>
+ 3  | 
 (3 rows)
 
 SET ivorysql.compatible_mode = pg;
@@ -332,9 +332,9 @@ SET search_path = regress_xml_schema, public;
 SELECT id, u, pg_typeof(u) FROM regress_xml_view ORDER BY id;
  id |  u   |  pg_typeof  
 ----+------+-------------
-  1 | <b/> | sys.xmltype
-  2 | <b/> | sys.xmltype
-  3 |      | sys.xmltype
+ 1  | <b/> | sys.xmltype
+ 2  | <b/> | sys.xmltype
+ 3  |      | sys.xmltype
 (3 rows)
 
 RESET search_path;

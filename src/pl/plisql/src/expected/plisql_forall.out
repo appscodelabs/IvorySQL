@@ -607,8 +607,8 @@ INSERT INTO fa_trig VALUES (1, 10, NULL), (2, 40, NULL);
 SELECT * FROM fa_trig ORDER BY id;
  id | n  |  s  
 ----+----+-----
-  1 | 14 | key
-  2 | 44 | key
+ 1  | 14 | key
+ 2  | 44 | key
 (2 rows)
 
 UPDATE fa_trig SET n = 0;
@@ -616,22 +616,22 @@ NOTICE:  -24381 3 44 0
 SELECT * FROM fa_trig ORDER BY id;
  id | n  |  s  
 ----+----+-----
-  1 | 42 | key
-  2 | 88 | key
+ 1  | 42 | key
+ 2  | 88 | key
 (2 rows)
 
 SELECT * FROM fa_log ORDER BY id, v;
  id | v  
 ----+----
-  1 | 11
-  1 | 13
-  1 | 14
-  1 | 28
-  1 | 42
-  2 | 41
-  2 | 43
-  2 | 44
-  2 | 88
+ 1  | 11
+ 1  | 13
+ 1  | 14
+ 1  | 28
+ 1  | 42
+ 2  | 41
+ 2  | 43
+ 2  | 44
+ 2  | 88
 (9 rows)
 
 DROP TABLE fa_trig, fa_log;

@@ -100,7 +100,7 @@ END;
 SELECT test_bug1124_integer() AS result FROM dual;
  result 
 --------
-    139
+ 139
 (1 row)
 
 DROP FUNCTION test_bug1124_integer;

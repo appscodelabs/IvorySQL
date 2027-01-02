@@ -62,6 +62,7 @@ static ArchiveHandle *_allocAH(const char *FileSpec, const ArchiveFormat fmt,
 							   DataDirSyncMethod sync_method);
 static void _getObjectDescription(PQExpBuffer buf, const TocEntry *te);
 static void _printTocEntry(ArchiveHandle *AH, TocEntry *te, const char *pfx);
+static void setIntegerTypes(ArchiveHandle *AH, const char *value);
 static void _doSetFixedOutputState(ArchiveHandle *AH);
 static void _doSetSessionAuth(ArchiveHandle *AH, const char *user);
 static void _reconnectToDB(ArchiveHandle *AH, const char *dbname);
@@ -3530,6 +3531,19 @@ _tocEntryIsACL(TocEntry *te)
 }
 
 /*
+ * Set ivorysql.integer_types.  Older servers don't have it, and SET would be an
+ * error there.
+ */
+static void
+setIntegerTypes(ArchiveHandle *AH, const char *value)
+{
+	ahprintf(AH,
+			 "SELECT pg_catalog.set_config(name, '%s', false) "
+			 "FROM pg_catalog.pg_settings WHERE name = 'ivorysql.integer_types';\n",
+			 value);
+}
+
+/*
  * Issue SET commands for parameters that we want to have set the same way
  * at all times during execution of a restore script.
  */
@@ -3586,12 +3600,9 @@ _doSetFixedOutputState(ArchiveHandle *AH)
 	/*
 	 * An operator between two integers is the one of PostgreSQL.  An index on
 	 * such an expression must keep its type, and an older server doesn't say
-	 * which operator it is.  An older server can read the dump, too: it doesn't
-	 * have the setting, and SET would be an error there.
+	 * which operator it is.
 	 */
-	ahprintf(AH,
-			 "SELECT pg_catalog.set_config(name, 'postgres', false) "
-			 "FROM pg_catalog.pg_settings WHERE name = 'ivorysql.integer_types';\n");
+	setIntegerTypes(AH, "postgres");
 
 	/*
 	 * Whoever creates an object owns it, until ALTER ... OWNER TO.  With
@@ -4222,10 +4233,22 @@ _printTocEntry(ArchiveHandle *AH, TocEntry *te, const char *pfx)
 	}
 	else if (te->defn && strlen(te->defn) > 0)
 	{
+		const char *defn = te->defn;
+		bool		ora_integers;
+
+		if (strncmp(defn, PLISQL_DEFN_MARK, strlen(PLISQL_DEFN_MARK)) == 0)
+			defn += strlen(PLISQL_DEFN_MARK);
+		ora_integers = strncmp(defn, ORA_INTEGERS_MARK,
+							   strlen(ORA_INTEGERS_MARK)) == 0;
+
+		if (ora_integers)
+			setIntegerTypes(AH, "oracle");
 		ahprintf(AH, "%s", te->defn);
 		if (!RestoringToDB(AH) &&
 			strncmp(te->defn, PLISQL_DEFN_MARK, strlen(PLISQL_DEFN_MARK)) == 0)
 			ahprintf(AH, "/\n");
+		if (ora_integers)
+			setIntegerTypes(AH, "postgres");
 		ahprintf(AH, "\n\n");
 
 		/*

@@ -19,6 +19,7 @@
 
 #define INOUT		0x60000000
 #define BOOL_TYPE	16
+#define INT2_TYPE	21
 #define INT4_TYPE	23
 #define INT8_TYPE	20
 #define NUMERIC_TYPE 1700
@@ -208,6 +209,46 @@ run_select(Ivyconn *conn, const char *query, int size)
 	IvyFreePreparedStatement(stmt);
 }
 
+/* A NUMBER for an integer variable, in the binary format */
+static void
+run_number(Ivyconn *conn, const char *number, int type, int size)
+{
+	unsigned char var[8] = {0};
+	char		query[256];
+	char		errmsg[256] = "";
+	int			ind = 0;
+	long long	value = 0;
+	Oid			types[1] = {type | 0x40000000};
+	const char *values[1] = {NULL};
+	int			lengths[1] = {0};
+	int			formats[1] = {0};
+	Ivyargmode	modes[1] = {argmode_out};
+	IvyBindOutInfo *bindinfo = NULL;
+	IvyPreparedStatement *stmt;
+	Ivyresult  *res;
+
+	snprintf(query, sizeof(query),
+			 "select cast(%s as number) from dual where $1 is null", number);
+	stmt = IvyCreatePreparedStatement("bind_number", query, 1, types);
+	if (!IvybindOutParameterByPos(stmt, &bindinfo, 1, var, size, &ind,
+								  1, errmsg, sizeof(errmsg)))
+		printf("IvybindOutParameterByPos failed: %s\n", errmsg);
+	res = IvyexecPreparedStatement(conn, stmt, 1, values, lengths, formats,
+								   modes, 1, errmsg, sizeof(errmsg));
+	if (res == NULL)
+		printf("IvyexecPreparedStatement failed: %s\n", errmsg);
+
+	/* in network byte order */
+	if (var[0] & 0x80)
+		value = -1;
+	for (int i = 0; i < size; i++)
+		value = (long long) (((unsigned long long) value << 8) | var[i]);
+	printf("%s, size %d: indicator %d, value %lld\n", number, size, ind, value);
+
+	Ivyclear(res);
+	IvyFreePreparedStatement(stmt);
+}
+
 /* Only the second of two parameters is bound. */
 static void
 run_gap(Ivyconn *conn)
@@ -290,6 +331,24 @@ main(void)
 	run_select(conn, "select 'abcdef'::varchar where $1::varchar = 'x'", 4);
 
 	run_gap(conn);
+
+	printf("-- numbers as integers\n");
+	{
+		const char *numbers[] = {"0", "23", "-23", "0.4", "0.5", "-0.5", "9999.5",
+			"10000", "32767.4", "32767.5", "-32768", "123456789", "2147483648",
+			"-2147483648", "9223372036854775807", "-9223372036854775808",
+			"9223372036854775808", "9223372036854775807.5",
+			"-9223372036854775808.5", "18446744073709551615.4",
+			"18446744073709551615.5", "-18446744073709551615.5",
+			"1e30", "1e-30"};
+
+		for (int i = 0; i < (int) (sizeof(numbers) / sizeof(numbers[0])); i++)
+		{
+			run_number(conn, numbers[i], INT2_TYPE, 2);
+			run_number(conn, numbers[i], INT4_TYPE, 4);
+			run_number(conn, numbers[i], INT8_TYPE, 8);
+		}
+	}
 
 	Ivyfinish(conn);
 	return 0;

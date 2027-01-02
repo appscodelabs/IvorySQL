@@ -491,20 +491,20 @@ END;
 SELECT id, c, t, coll_store.show(c), coll_store.show(g) FROM coll_stored ORDER BY id;
  id |    c     | t |    show    |    show    
 ----+----------+---+------------+------------
-  1 | {10,30}  | a | 1=10 2=30  | 1=10 2=30 
-  2 | {10,30}  |   | 1=10 2=30  | 1=10 2=30 
-  3 | {1,NULL} | c | 1=1 2=     | 1=1 2= 
-  4 | {10,30}  | d | 1=10 2=30  | 1=10 2=30 
+ 1  | {10,30}  | a | 1=10 2=30  | 1=10 2=30 
+ 2  | {10,30}  |   | 1=10 2=30  | 1=10 2=30 
+ 3  | {1,NULL} | c | 1=1 2=     | 1=1 2= 
+ 4  | {10,30}  | d | 1=10 2=30  | 1=10 2=30 
 (4 rows)
 
 CREATE TABLE coll_stored2 AS SELECT id, coll_store.sparse() AS c, t FROM coll_stored ORDER BY id;
 SELECT id, c, t, coll_store.show(c) FROM coll_stored2 ORDER BY id;
  id |    c    | t |    show    
 ----+---------+---+------------
-  1 | {10,30} | a | 1=10 2=30 
-  2 | {10,30} |   | 1=10 2=30 
-  3 | {10,30} | c | 1=10 2=30 
-  4 | {10,30} | d | 1=10 2=30 
+ 1  | {10,30} | a | 1=10 2=30 
+ 2  | {10,30} |   | 1=10 2=30 
+ 3  | {10,30} | c | 1=10 2=30 
+ 4  | {10,30} | d | 1=10 2=30 
 (4 rows)
 
 DROP TABLE coll_stored, coll_stored2;

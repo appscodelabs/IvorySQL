@@ -24,7 +24,7 @@ CALL test_basic();
 SELECT id, msg, tx_state FROM autonomous_test WHERE id = 1;
  id |    msg     | tx_state  
 ----+------------+-----------
-  1 | basic test | committed
+ 1  | basic test | committed
 (1 row)
 
 --
@@ -42,7 +42,7 @@ CALL test_with_params(2, 'with params');
 SELECT id, msg, tx_state FROM autonomous_test WHERE id = 2;
  id |     msg     | tx_state  
 ----+-------------+-----------
-  2 | with params | committed
+ 2  | with params | committed
 (1 row)
 
 --
@@ -92,7 +92,7 @@ CALL test_multi_types(4, 'multi-type', true);
 SELECT id, msg FROM autonomous_test WHERE id = 4;
  id |          msg           
 ----+------------------------
-  4 | multi-type (bool=true)
+ 4  | multi-type (bool=true)
 (1 row)
 
 --
@@ -110,7 +110,7 @@ CALL test_nulls(5, NULL);
 SELECT id, msg FROM autonomous_test WHERE id = 5;
  id |   msg    
 ----+----------
-  5 | NULL msg
+ 5  | NULL msg
 (1 row)
 
 --
@@ -130,9 +130,9 @@ CALL test_sequential(8);
 SELECT id, msg FROM autonomous_test WHERE id IN (6, 7, 8) ORDER BY id;
  id |    msg     
 ----+------------
-  6 | sequential
-  7 | sequential
-  8 | sequential
+ 6  | sequential
+ 7  | sequential
+ 8  | sequential
 (3 rows)
 
 --
@@ -186,7 +186,7 @@ $$ LANGUAGE plisql;
 SELECT test_function_return(50) AS doubled_value;
  doubled_value 
 ---------------
-           100
+ 100
 (1 row)
 
 -- Verify the function also did the insert
@@ -298,13 +298,13 @@ END;
 SELECT outer_function(60) AS nested_result;
  nested_result 
 ---------------
-           175
+ 175
 (1 row)
 
 SELECT id, msg FROM autonomous_test WHERE id IN (60, 160) ORDER BY id;
  id  |      msg       
 -----+----------------
-  60 | outer function
+ 60  | outer function
  160 | inner function
 (2 rows)
 
@@ -486,12 +486,12 @@ ROLLBACK;
 SELECT * FROM lg;
  id |        msg        
 ----+-------------------
-  1 | package 6
-  2 | object type
-  2 | nested subprogram
-  4 | trigger function
-  3 | trigger, rows 0
-  5 | anonymous block
+ 1  | package 6
+ 2  | object type
+ 2  | nested subprogram
+ 4  | trigger function
+ 3  | trigger, rows 0
+ 5  | anonymous block
 (6 rows)
 
 SELECT * FROM ta;
@@ -611,23 +611,23 @@ NOTICE:  -6519 ORA-06519: active autonomous transaction detected and rolled back
 SELECT * FROM ta;
  id |   v    
 ----+--------
-  1 | caller
-  2 | caller
-  3 | caller
+ 1  | caller
+ 2  | caller
+ 3  | caller
 (3 rows)
 
 SELECT * FROM lg;
  id |   msg   
 ----+---------
-  1 | commit
-  3 | commit
-  5 | handler
-  1 | commit
-  3 | commit
-  5 | handler
-  1 | commit
-  3 | commit
-  5 | handler
+ 1  | commit
+ 3  | commit
+ 5  | handler
+ 1  | commit
+ 3  | commit
+ 5  | handler
+ 1  | commit
+ 3  | commit
+ 5  | handler
 (9 rows)
 
 TRUNCATE ta;
@@ -668,9 +668,9 @@ SELECT * FROM ta;
 SELECT * FROM lg;
  id |                                 msg                                 
 ----+---------------------------------------------------------------------
-  1 | ORA-00001: duplicate key value violates unique constraint "ta_pkey"+
+ 1  | ORA-00001: duplicate key value violates unique constraint "ta_pkey"+
     | 
-  2 | ORA-00001: duplicate key value violates unique constraint "ta_pkey"+
+ 2  | ORA-00001: duplicate key value violates unique constraint "ta_pkey"+
     | 
 (2 rows)
 
@@ -695,9 +695,9 @@ END;
 SELECT * FROM ta;
  id |   v    
 ----+--------
-  1 | forall
-  2 | forall
-  3 | forall
+ 1  | forall
+ 2  | forall
+ 3  | forall
 (3 rows)
 
 SELECT string_agg(id::text, ',') FROM lg;
@@ -815,8 +815,8 @@ NOTICE:  3 ok
 SELECT * FROM ta ORDER BY id;
  id  |  v  
 -----+-----
-   2 | new
-   3 | new
+ 2   | new
+ 3   | new
  100 | old
 (3 rows)
 
@@ -843,7 +843,7 @@ SELECT count(*) FROM lg; SELECT log_level(1); SELECT count(*) FROM lg;
 
  log_level 
 -----------
-         1
+ 1
 (1 row)
 
  count 
@@ -856,7 +856,7 @@ BEGIN READ ONLY;
 SELECT log_level(2); SELECT count(*) FROM lg;
  log_level 
 -----------
-         2
+ 2
 (1 row)
 
  count 
@@ -870,8 +870,8 @@ COMMIT;
 SELECT * FROM lg;
  id |        msg         
 ----+--------------------
-  1 | read committed off
-  2 | read committed off
+ 1  | read committed off
+ 2  | read committed off
 (2 rows)
 
 DECLARE
@@ -898,8 +898,8 @@ UPDATE ta SET v = 'caller' WHERE rows_of_ta = 3;
 SELECT * FROM ta ORDER BY id;
  id  |   v    
 -----+--------
-   2 | caller
-   3 | caller
+ 2   | caller
+ 3   | caller
  100 | caller
 (3 rows)
 
@@ -910,8 +910,8 @@ ERROR:  deadlock detected
 SELECT * FROM ta ORDER BY id;
  id  |    v     
 -----+----------
-   2 | caller
-   3 | caller
+ 2   | caller
+ 3   | caller
  100 | function
 (3 rows)
 
@@ -919,16 +919,16 @@ DROP FUNCTION change_ta;
 SELECT log_level(g) FROM generate_series(4, 6) g;
  log_level 
 -----------
-         4
-         5
-         6
+ 4
+ 5
+ 6
 (3 rows)
 
 INSERT INTO ta SELECT 200 + g, log_level(g) FROM generate_series(7, 8) g RETURNING id, log_level(id);
  id  | log_level 
 -----+-----------
- 207 |       207
- 208 |       208
+ 207 | 207
+ 208 | 208
 (2 rows)
 
 CREATE TABLE tc (a int DEFAULT log_level(9), b int CHECK (log_level(b) > 10));
@@ -947,7 +947,7 @@ SET debug_parallel_query = on;
 SELECT log_level(12);
  log_level 
 -----------
-        12
+ 12
 (1 row)
 
 CREATE FUNCTION bad_safe RETURN int PARALLEL SAFE AS
@@ -1072,9 +1072,9 @@ NOTICE:  level 1 sees 3
 SELECT * FROM lg;
  id |  msg  
 ----+-------
-  1 | level
-  3 | level
-  5 | level
+ 1  | level
+ 3  | level
+ 5  | level
 (3 rows)
 
 \set VERBOSITY terse
@@ -1208,7 +1208,7 @@ SAVEPOINT s;
 CALL others(2);
 ERROR:  insert or update on table "tf" violates foreign key constraint "tf_p_fkey"
 DETAIL:  Key (p)=(2) is not present in table "tp".
-CONTEXT:  PL/iSQL function others(integer) line 5 at COMMIT
+CONTEXT:  PL/iSQL function others(number) line 5 at COMMIT
 ROLLBACK TO s;
 \set VERBOSITY terse
 CALL others(3);
@@ -1226,8 +1226,8 @@ COMMIT;
 SELECT * FROM tf;
  id | p 
 ----+---
-  7 | 7
-  1 | 1
+ 7  | 7
+ 1  | 1
 (2 rows)
 
 -- Locks that the session holds itself don't conflict
@@ -1387,8 +1387,8 @@ END;
 SELECT * FROM tl ORDER BY id;
  id |      c      
 ----+-------------
-  1 | caller lob.
-  2 | inner lob.
+ 1  | caller lob.
+ 2  | inner lob.
 (2 rows)
 
 -- The row of a LOB is locked by one of them, and only that one can change it
@@ -1437,8 +1437,8 @@ NOTICE:  temporary inner.
 SELECT * FROM tl ORDER BY id;
  id |          c          
 ----+---------------------
-  1 | caller lob. end.
-  2 | inner lob. get_lob.
+ 1  | caller lob. end.
+ 2  | inner lob. get_lob.
 (2 rows)
 
 -- The caller can use a cursor that the routine has opened, as in Oracle
@@ -1735,10 +1735,10 @@ SELECT w, p FROM ri_log ORDER BY w;
 SELECT * FROM ri_c ORDER BY id;
  id | p 
 ----+---
-  1 | 2
-  3 | 9
-  5 | 2
-  7 | 9
+ 1  | 2
+ 3  | 9
+ 5  | 2
+ 7  | 9
 (4 rows)
 
 DROP TABLE ri_log, ri_c, ri_p, ri_p2;
@@ -1749,7 +1749,7 @@ DROP FUNCTION rows_of_ta, log_level, columns_of, open_cursor, get_lob, attribute
 DROP SCHEMA auto_s CASCADE;
 NOTICE:  drop cascades to 3 other objects
 DETAIL:  drop cascades to table auto_s.private
-drop cascades to function auto_s.definer(integer)
+drop cascades to function auto_s.definer(number)
 drop cascades to function auto_s.invoker()
 DROP ROLE regress_auto_owner, regress_auto_user;
 DISCARD PLANS;

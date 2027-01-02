@@ -601,7 +601,7 @@ SET SESSION AUTHORIZATION regress_dsc;
 CREATE FUNCTION public.nt(a NUMBER, b NUMBER) RETURN NUMBER IS
 BEGIN RAISE NOTICE 'hijacked as %', current_user; RETURN 0; END;
 /
-CREATE FUNCTION public.nt(a INTEGER, b INTEGER) RETURN INTEGER IS
+CREATE FUNCTION public.nt(a pg_catalog.int4, b pg_catalog.int4) RETURN INTEGER IS
 BEGIN RAISE NOTICE 'hijacked as %', current_user; RETURN 0; END;
 /
 CREATE FUNCTION public.nn(a INTEGER) RETURN INTEGER IS
@@ -631,7 +631,7 @@ END;
 /
 RESET search_path;
 DROP FUNCTION public.nt(NUMBER, NUMBER);
-DROP FUNCTION public.nt(INTEGER, INTEGER);
+DROP FUNCTION public.nt(pg_catalog.int4, pg_catalog.int4);
 DROP FUNCTION public.nn(INTEGER);
 REVOKE CREATE ON SCHEMA public FROM regress_dsc;
 DROP USER regress_dsc;

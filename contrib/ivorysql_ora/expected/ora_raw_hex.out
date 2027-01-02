@@ -305,7 +305,7 @@ Index Scan using rx_r on rx
   InitPlan expr_1
     ->  Seq Scan on rx rx_1
           Disabled: true
-          Filter: (id = 10)
+          Filter: (id = '10'::number)
 (6 rows)
 SELECT id FROM rx WHERE r = (SELECT v FROM rx WHERE id = 10);
 id
@@ -325,7 +325,7 @@ a|r|b
 \d rx_def
 Table "public.rx_def"
 Column|Type|Collation|Nullable|Default
-a|integer|||
+a|number(38,0)|||
 r|raw(4)|||'\xab'::bytea
 b|blob|||'\xcd'::bytea
 Check constraints:
@@ -366,7 +366,7 @@ pg_get_viewdef
     (((r)::bytea || (r)::bytea))::raw AS rr,
     (max((r)::bytea) OVER ())::raw AS m
    FROM rx
-  WHERE (id = ANY (ARRAY[1, 10]));
+  WHERE (id = ANY (ARRAY[(1)::number, (10)::number]));
 (1 row)
 SELECT * FROM rx_view ORDER BY id;
 id|s|c1|c2|li|cv|n|len|rr|m

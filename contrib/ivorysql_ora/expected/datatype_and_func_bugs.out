@@ -58,6 +58,7 @@ begin
 return;
 end;
 /
+ERROR:  function "f_alter" already exists with same argument types
 create function s1.f_alter(arg1 text)
 return int
 is
@@ -92,5 +93,6 @@ drop function f_noparam();
 drop function s1.f_alter(arg1 number);
 drop function s1.f_alter(arg1 number, arg2 number);
 drop function s1.f_alter(arg1 OUT int);
+ERROR:  function s1.f_alter() does not exist
 drop function s1.f_alter(arg1 text);
 drop function s1.f_alter(arg1 number, arg2 number, arg3 number);

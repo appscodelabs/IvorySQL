@@ -133,15 +133,15 @@ begin
   raise notice '%', pg_typeof(v10);
 end;
 $$;
-NOTICE:  integer
-NOTICE:  integer[]
-NOTICE:  integer[]
-NOTICE:  integer[]
-NOTICE:  integer[]
-NOTICE:  integer[]
-NOTICE:  integer[]
-NOTICE:  integer[]
-NOTICE:  integer[]
+NOTICE:  number
+NOTICE:  number[]
+NOTICE:  number[]
+NOTICE:  number[]
+NOTICE:  number[]
+NOTICE:  number[]
+NOTICE:  number[]
+NOTICE:  number[]
+NOTICE:  number[]
 NOTICE:  pg_class[]
 -- some types don't support arrays
 do $$

@@ -112,8 +112,8 @@ SELECT rc_open(2) AS c FROM dual \gset
 FETCH ALL FROM :"c";
  id | name 
 ----+------
-  2 | bob
-  3 | cid
+ 2  | bob
+ 3  | cid
 (2 rows)
 
 COMMIT;

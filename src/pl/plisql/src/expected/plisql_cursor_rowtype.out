@@ -145,10 +145,10 @@ END;
 SELECT * FROM cr_copy ORDER BY id;
  id | name 
 ----+------
-  1 | ann
-  2 | bob
-  3 | cy
-  9 | nine
+ 1  | ann
+ 2  | bob
+ 3  | cy
+ 9  | nine
 (4 rows)
 
 -- in a trigger
@@ -325,7 +325,7 @@ SELECT cr_sf(cr_pk.g(1)), cr_sg(3) FROM dual;
  Schema | Name  |    Result data type    |   Argument data types    | Type 
 --------+-------+------------------------+--------------------------+------
  public | cr_sf | varchar2               | p public.cr_pk.c%ROWTYPE | func
- public | cr_sg | public.cr_pk.c%ROWTYPE | i integer                | func
+ public | cr_sg | public.cr_pk.c%ROWTYPE | i number                 | func
 (2 rows)
 
 SELECT position, type_name FROM pg_get_function_arg_reference_typerowtype()

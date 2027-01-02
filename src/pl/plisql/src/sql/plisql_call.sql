@@ -564,6 +564,7 @@ CREATE FUNCTION f(int) RETURNS int AS $$ SELECT $1 + 2 $$ LANGUAGE sql;
 /
 CALL outer_p(42);
 SELECT outer_f(42);
+DROP FUNCTION f(int);
 
 -- Check that stable functions in CALL see the correct snapshot
 

@@ -85,7 +85,7 @@ create function pdiv_arg(a int) return int is begin return a; end;
 select pdiv_f(7, 2), pdiv_n(7, 2), pdiv_arg(7/2) from dual;
  pdiv_f | pdiv_n | pdiv_arg 
 --------+--------+----------
-      4 | 3.5    |        4
+ 3.5    | 3.5    | 3.5
 (1 row)
 
 drop function pdiv_f(int, int);

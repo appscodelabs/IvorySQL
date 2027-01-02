@@ -113,8 +113,8 @@ SELECT id, GREATEST(n, v) AS greatest, LEAST(n, v) AS least
 FROM minmax_inputs ORDER BY id;
  id | greatest | least 
 ----+----------+-------
-  1 | 3.925    | 1
-  2 |          | 
+ 1  | 3.925    | 1
+ 2  |          | 
 (2 rows)
 
 -- Do not fold an unreachable constant conversion or division during planning.
@@ -123,14 +123,14 @@ SELECT id, GREATEST(n, 'bad') IS NULL AS skipped_bad_number,
 FROM minmax_inputs WHERE id = 2;
  id | skipped_bad_number | skipped_division 
 ----+--------------------+------------------
-  2 | t                  | t
+ 2  | t                  | t
 (1 row)
 
 SELECT id, GREATEST(n, LEAST(1, 'bad')) IS NULL AS nested_expression
 FROM minmax_inputs WHERE id = 2;
  id | nested_expression 
 ----+-------------------
-  2 | t
+ 2  | t
 (1 row)
 
 -- Earlier errors and incompatible argument types must still be rejected.
@@ -153,8 +153,8 @@ SELECT id, GREATEST(n, minmax_default(b => 5)) AS named_default,
 FROM minmax_inputs ORDER BY id;
  id | named_default | all_defaults 
 ----+---------------+--------------
-  1 | 12            | 1
-  2 |               | 
+ 1  | 12            | 1
+ 2  |               | 
 (2 rows)
 
 DROP FUNCTION minmax_default;

@@ -91,7 +91,7 @@ BEGIN
 END;
 /
 ERROR:  query does not match the return type of cursor variable "c"
-DETAIL:  Column 1 has type pg_catalog.timestamptz, but type integer is expected.
+DETAIL:  Column 1 has type pg_catalog.timestamptz, but type number is expected.
 CONTEXT:  PL/iSQL function inline_code_block line 5 at OPEN
 -- ... and for FETCH, if the cursor was opened in another way
 DECLARE
@@ -276,7 +276,7 @@ END;
 SELECT cv_changed() FROM dual;
  cv_changed 
 ------------
-          1
+ 1
 (1 row)
 
 ALTER TABLE cv_emp ADD note varchar2(5);
@@ -288,7 +288,7 @@ ALTER TABLE cv_emp DROP COLUMN note;
 SELECT cv_changed() FROM dual;
  cv_changed 
 ------------
-          1
+ 1
 (1 row)
 
 --

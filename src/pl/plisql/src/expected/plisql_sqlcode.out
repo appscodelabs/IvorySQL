@@ -228,7 +228,7 @@ LINE 1: insert into err_log values(1, sqlerrm)
 QUERY:  insert into err_log values(1, sqlerrm)
 CONTEXT:  PL/iSQL function inline_code_block line 1 at SQL statement
 select sqlerrm(1);
-ERROR:  function sqlerrm(integer) does not exist
+ERROR:  function sqlerrm(pg_catalog.int4) does not exist
 LINE 1: select sqlerrm(1);
                ^
 DETAIL:  There is no function of that name.

@@ -1,0 +1,523 @@
+--
+-- INTEGER, INT and SMALLINT are NUMBER(38,0) in Oracle
+--
+SET ivorysql.integer_types = oracle;
+CREATE SCHEMA ora_integer_type;
+SET search_path = ora_integer_type, public;
+CREATE TABLE it (id INTEGER PRIMARY KEY, i INT, s SMALLINT, a INTEGER[]);
+\d it
+               Table "ora_integer_type.it"
+ Column |      Type      | Collation | Nullable | Default 
+--------+----------------+-----------+----------+---------
+ id     | number(38,0)   |           | not null | 
+ i      | number(38,0)   |           |          | 
+ s      | number(38,0)   |           |          | 
+ a      | number(38,0)[] |           |          | 
+Indexes:
+    "it_pkey" PRIMARY KEY, btree (id)
+
+INSERT INTO it VALUES (100000000000, 2.5, 70000, ARRAY[3000000000]), (1, -2.5, 1, NULL);
+SELECT * FROM it ORDER BY id;
+      id      | i  |   s   |      a       
+--------------+----+-------+--------------
+ 1            | -3 | 1     | 
+ 100000000000 | 3  | 70000 | {3000000000}
+(2 rows)
+
+INSERT INTO it (id) VALUES (1E38);
+ERROR:  ORA-01438: value 100000000000000000000000000000000000000 greater than specified precision (38, 0) for column "ora_integer_type"."it"."id"
+SELECT CAST(2.5 AS INTEGER) AS a, pg_typeof(CAST(2.5 AS INT)) AS b, CAST(3000000000 AS SMALLINT) AS c FROM dual;
+ a |   b    |     c      
+---+--------+------------
+ 3 | number | 3000000000
+(1 row)
+
+SELECT column_name, data_type, data_length, data_precision, data_scale FROM user_tab_columns WHERE table_name = 'IT' ORDER BY column_id;
+ column_name | data_type | data_length | data_precision | data_scale 
+-------------+-----------+-------------+----------------+------------
+ ID          | NUMBER    | 22          |                | 0
+ I           | NUMBER    | 22          |                | 0
+ S           | NUMBER    | 22          |                | 0
+ A           | NUMBER[]  | 1           |                | 
+(4 rows)
+
+-- syntax that Oracle doesn't have keeps PostgreSQL's types
+SELECT pg_typeof(2.5::INT) AS a, pg_typeof(INTEGER '5') AS b, 'int'::regtype AS c, pg_typeof(5::pls_integer) AS d FROM dual;
+        a        |        b        |        c        |        d        
+-----------------+-----------------+-----------------+-----------------
+ pg_catalog.int4 | pg_catalog.int4 | pg_catalog.int4 | pg_catalog.int4
+(1 row)
+
+CREATE TYPE it_row AS (a INTEGER, b SMALLINT);
+\d it_row
+         Composite type "ora_integer_type.it_row"
+ Column |      Type       | Collation | Nullable | Default 
+--------+-----------------+-----------+----------+---------
+ a      | pg_catalog.int4 |           |          | 
+ b      | pg_catalog.int2 |           |          | 
+
+CREATE SEQUENCE it_seq AS INTEGER;
+\d it_seq
+                      Sequence "ora_integer_type.it_seq"
+      Type       | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
+-----------------+-------+---------+------------+-----------+---------+-------
+ pg_catalog.int4 |     1 |       1 | 2147483647 |         1 | no      |    20
+
+SELECT * FROM json_to_record('{"a": 1}') AS x(a INT);
+ a 
+---
+ 1
+(1 row)
+
+PREPARE it_p(INT) AS SELECT $1;
+SELECT parameter_types FROM pg_prepared_statements WHERE name = 'it_p';
+  parameter_types  
+-------------------
+ {pg_catalog.int4}
+(1 row)
+
+DEALLOCATE it_p;
+-- functions that are not in PL/iSQL, and what uses them
+CREATE FUNCTION it_plus(a INT, b INT) RETURNS INT LANGUAGE internal STRICT IMMUTABLE AS 'int4pl';
+/
+CREATE OR REPLACE FUNCTION it_plus(a INT, b INT) RETURN INT LANGUAGE internal STRICT IMMUTABLE AS 'int4pl';
+/
+ALTER FUNCTION it_plus(INT, INT) COST 2;
+\df it_plus
+                                      List of functions
+      Schema      |  Name   | Result data type |         Argument data types          | Type 
+------------------+---------+------------------+--------------------------------------+------
+ ora_integer_type | it_plus | pg_catalog.int4  | a pg_catalog.int4, b pg_catalog.int4 | func
+(1 row)
+
+SELECT it_plus(1, 2) AS a, it_plus(CAST(1 AS INTEGER), id) AS b FROM it WHERE id = 1;
+ a | b 
+---+---
+ 3 | 2
+(1 row)
+
+SELECT it_plus(id, 1) FROM it WHERE id = 100000000000;
+ERROR:  integer out of range
+CREATE FUNCTION it_sql(a INT, b OUT SMALLINT) LANGUAGE sql AS 'SELECT a::int2';
+/
+\df it_sql
+                                       List of functions
+      Schema      |  Name  | Result data type |           Argument data types            | Type 
+------------------+--------+------------------+------------------------------------------+------
+ ora_integer_type | it_sql | pg_catalog.int2  | a pg_catalog.int4, OUT b pg_catalog.int2 | func
+(1 row)
+
+CREATE FUNCTION it_srf(INT, INT) RETURNS SETOF INT LANGUAGE internal AS 'generate_series_int4';
+/
+SELECT * FROM it_srf(1, 2);
+ it_srf 
+--------
+      1
+      2
+(2 rows)
+
+-- only in C, FLOAT is another type as well
+CREATE FUNCTION it_sqrt(a FLOAT) RETURNS DOUBLE PRECISION LANGUAGE internal STRICT AS 'dsqrt';
+/
+CREATE FUNCTION it_float(a FLOAT) RETURNS DOUBLE PRECISION LANGUAGE sql AS 'SELECT a';
+/
+SELECT it_sqrt(2.25) AS a, pg_typeof(it_sqrt(1)) AS b, it_float(0.1) AS c, pg_typeof(it_float(1)) AS d FROM dual;
+  a  |         b         |  c  |   d    
+-----+-------------------+-----+--------
+ 1.5 | pg_catalog.float8 | 0.1 | number
+(1 row)
+
+CREATE PROCEDURE it_proc(a INT, b OUT INT) LANGUAGE internal AS 'int4abs';
+/
+\df it_proc
+                                         List of functions
+      Schema      |  Name   | Result data type |             Argument data types             | Type 
+------------------+---------+------------------+---------------------------------------------+------
+ ora_integer_type | it_proc |                  | IN a pg_catalog.int4, OUT b pg_catalog.int4 | proc
+(1 row)
+
+CREATE AGGREGATE it_sum(INT) (SFUNC = it_plus, STYPE = INT, INITCOND = '0');
+SELECT it_sum(id) FROM it WHERE id = 1;
+ it_sum 
+--------
+      1
+(1 row)
+
+COMMENT ON AGGREGATE it_sum(INT) IS 'sum';
+DROP AGGREGATE it_sum(INT);
+CREATE OPERATOR === (LEFTARG = INT, RIGHTARG = INT, FUNCTION = it_plus);
+SELECT 2 === 3 AS a FROM dual;
+ a 
+---
+ 5
+(1 row)
+
+DROP OPERATOR === (INT, INT);
+CREATE OPERATOR CLASS it_ops FOR TYPE INT USING hash AS OPERATOR 1 = (INT, INT), FUNCTION 1 hashint4(INT);
+DROP OPERATOR CLASS it_ops USING hash;
+CREATE TYPE it_enum AS ENUM ('x');
+CREATE FUNCTION it_cast(INT) RETURNS it_enum LANGUAGE sql IMMUTABLE AS $$ SELECT 'x'::it_enum $$;
+/
+CREATE CAST (INT AS it_enum) WITH FUNCTION it_cast(INT);
+DROP CAST (INT AS it_enum);
+DROP FUNCTION it_cast(INT);
+DROP PROCEDURE it_proc(INT, INT);
+DROP FUNCTION it_plus(INT, INT);
+-- PL/iSQL
+CREATE FUNCTION it_f(a INTEGER, b SMALLINT DEFAULT 2) RETURN INTEGER IS
+  v INTEGER := 2.5;
+  c it.i%TYPE := 7.5;
+  p PLS_INTEGER := 2.5;
+  TYPE t IS TABLE OF INTEGER INDEX BY INTEGER;
+  x t;
+BEGIN
+  v := v + 3000000000;
+  x(v - 3000000000) := c;
+  RAISE NOTICE '% % % %', v, c, p, x(3);
+  RETURN a * b;
+END;
+/
+\df it_f
+                                List of functions
+      Schema      | Name | Result data type |     Argument data types      | Type 
+------------------+------+------------------+------------------------------+------
+ ora_integer_type | it_f | number           | a number, b number DEFAULT 2 | func
+(1 row)
+
+SELECT it_f(2000000000), it_f(a => 1, b => 0.5) FROM dual;
+NOTICE:  3000000003 8 3 8
+NOTICE:  3000000003 8 3 8
+    it_f    | it_f 
+------------+------
+ 4000000000 | 0.5
+(1 row)
+
+-- a result has no scale, as in Oracle
+DROP FUNCTION it_f(INTEGER, SMALLINT);
+DECLARE
+  p PLS_INTEGER := 2147483647;
+BEGIN
+  p := p + 1;
+END;
+/
+ERROR:  integer out of range
+CONTEXT:  PL/iSQL function inline_code_block line 4 at assignment
+-- the setting of a function
+CREATE FUNCTION it_set RETURN varchar2 SET ivorysql.integer_types = postgres AS $$
+  v INTEGER := 2.5;
+BEGIN
+  RETURN pg_typeof(v)::text;
+END;
+$$ LANGUAGE plisql;
+/
+CREATE FUNCTION it_noset RETURN varchar2 IS
+  v INTEGER := 2.5;
+BEGIN
+  RETURN pg_typeof(v)::text;
+END;
+/
+SELECT it_set, it_noset FROM dual;
+ it_set  | it_noset 
+---------+----------
+ integer | number
+(1 row)
+
+SET ivorysql.integer_types = postgres;
+SELECT it_set, it_noset FROM dual;
+ it_set  | it_noset 
+---------+----------
+ integer | number
+(1 row)
+
+\c -
+SET search_path = ora_integer_type, public;
+SET ivorysql.integer_types = postgres;
+SELECT it_set, it_noset FROM dual;
+ it_set  | it_noset 
+---------+----------
+ integer | integer
+(1 row)
+
+-- objects that were created with the other setting: functions keep their types
+CREATE TABLE it_old (id INT PRIMARY KEY, s SMALLINT, v INTEGER);
+INSERT INTO it_old SELECT g, g, g FROM generate_series(1, 5000) g;
+CREATE INDEX it_old_v ON it_old (v);
+ANALYZE it_old;
+CREATE FUNCTION it_of(a INTEGER, b SMALLINT) RETURN INTEGER IS BEGIN RETURN a; END;
+/
+CREATE PACKAGE it_opk IS
+  FUNCTION f(a INTEGER) RETURN INTEGER;
+END;
+/
+CREATE PACKAGE BODY it_opk IS
+  FUNCTION f(a INTEGER) RETURN INTEGER IS
+    v INTEGER := 2.5;
+  BEGIN
+    RAISE NOTICE '%', pg_typeof(v);
+    RETURN a + v;
+  END;
+END;
+/
+CREATE TYPE it_oo AS OBJECT (a INTEGER, MEMBER FUNCTION f RETURN INTEGER);
+/
+CREATE TYPE BODY it_oo AS MEMBER FUNCTION f RETURN INTEGER IS BEGIN RETURN SELF.a + 1; END; END;
+/
+CREATE VIEW it_ov AS SELECT it_opk.f(1) AS a, it_oo(1).f() AS b, it_of(1, 1) AS c FROM dual;
+\c -
+SET search_path = ora_integer_type, public;
+SET ivorysql.integer_types = oracle;
+\d it_old
+              Table "ora_integer_type.it_old"
+ Column |      Type       | Collation | Nullable | Default 
+--------+-----------------+-----------+----------+---------
+ id     | pg_catalog.int4 |           | not null | 
+ s      | pg_catalog.int2 |           |          | 
+ v      | pg_catalog.int4 |           |          | 
+Indexes:
+    "it_old_pkey" PRIMARY KEY, btree (id)
+    "it_old_v" btree (v)
+
+SELECT v.*, pg_typeof(a) AS ta, pg_typeof(b) AS tb, pg_typeof(c) AS tc FROM it_ov v;
+NOTICE:  pg_catalog.int4
+ a | b | c |       ta        |       tb        |       tc        
+---+---+---+-----------------+-----------------+-----------------
+ 4 | 2 | 1 | pg_catalog.int4 | pg_catalog.int4 | pg_catalog.int4
+(1 row)
+
+CREATE OR REPLACE FUNCTION it_of(a INTEGER, b SMALLINT) RETURN INTEGER IS
+  v INTEGER := 3000000000;
+BEGIN
+  RETURN a + 1;
+END;
+/
+\df it_of
+                                     List of functions
+      Schema      | Name  | Result data type |         Argument data types          | Type 
+------------------+-------+------------------+--------------------------------------+------
+ ora_integer_type | it_of | pg_catalog.int4  | a pg_catalog.int4, b pg_catalog.int2 | func
+(1 row)
+
+SELECT it_of(1, 2) FROM dual;
+ it_of 
+-------
+     2
+(1 row)
+
+SELECT c FROM it_ov;
+NOTICE:  pg_catalog.int4
+ c 
+---
+ 2
+(1 row)
+
+-- a package gets the types of the setting when it is replaced
+CREATE OR REPLACE PACKAGE it_opk IS
+  FUNCTION f(a INTEGER) RETURN INTEGER;
+END;
+/
+SELECT it_opk.f(3000000000), pg_typeof(it_opk.f(1)) FROM dual;
+NOTICE:  number
+NOTICE:  number
+     f      | pg_typeof 
+------------+-----------
+ 3000000003 | number
+(1 row)
+
+SELECT a FROM it_ov;
+ERROR:  result type of function "f" has changed
+HINT:  Create the view or other object that calls the function again.
+DROP VIEW it_ov;
+CREATE PACKAGE it_npk IS
+  FUNCTION f(a INTEGER) RETURN INTEGER;
+END;
+/
+CREATE PACKAGE BODY it_npk IS
+  FUNCTION f(a INTEGER) RETURN INTEGER IS
+  BEGIN
+    RETURN a + 3000000000;
+  END;
+END;
+/
+CREATE VIEW it_nv AS SELECT it_npk.f(1) AS a FROM dual;
+\c -
+SET search_path = ora_integer_type, public;
+SET ivorysql.integer_types = postgres;
+SELECT a, pg_typeof(a) FROM it_nv;
+     a      | pg_typeof 
+------------+-----------
+ 3000000001 | number
+(1 row)
+
+RESET ivorysql.integer_types;
+SET ivorysql.integer_types = oracle;
+-- old and new columns: foreign keys, joins and indexes
+CREATE TABLE it_ref (id INTEGER PRIMARY KEY, o INTEGER REFERENCES it_old ON DELETE CASCADE ON UPDATE CASCADE);
+INSERT INTO it_ref SELECT g, g FROM generate_series(1, 5000) g;
+CREATE INDEX it_ref_o ON it_ref (o);
+ANALYZE it_ref;
+INSERT INTO it_ref VALUES (6000, 6000);
+ERROR:  insert or update on table "it_ref" violates foreign key constraint "it_ref_o_fkey"
+DETAIL:  Key (o)=(6000) is not present in table "it_old".
+UPDATE it_old SET id = 7000 WHERE id = 7;
+SELECT o FROM it_ref WHERE id = 7;
+  o   
+------
+ 7000
+(1 row)
+
+DELETE FROM it_old WHERE id = 7000;
+SELECT COUNT(*) FROM it_ref WHERE id = 7;
+ count 
+-------
+     0
+(1 row)
+
+EXPLAIN (COSTS OFF) SELECT it_old.v FROM it_old, it_ref WHERE it_old.id = it_ref.o AND it_ref.id = 5;
+                       QUERY PLAN                       
+--------------------------------------------------------
+ Nested Loop
+   ->  Index Scan using it_ref_pkey on it_ref
+         Index Cond: (id = '5'::number)
+   ->  Index Scan using it_old_pkey on it_old
+         Index Cond: (id = number_int8_exact(it_ref.o))
+         Filter: ((id)::number = it_ref.o)
+(6 rows)
+
+EXPLAIN (COSTS OFF) SELECT it_ref.id FROM it_old, it_ref WHERE it_old.id = it_ref.o AND it_old.id = 5;
+                    QUERY PLAN                     
+---------------------------------------------------
+ Nested Loop
+   ->  Index Only Scan using it_old_pkey on it_old
+         Index Cond: (id = 5)
+   ->  Index Scan using it_ref_o on it_ref
+         Index Cond: (o = (it_old.id)::number)
+(5 rows)
+
+SELECT it_old.v, it_ref.id FROM it_old, it_ref WHERE it_old.id = it_ref.o AND it_ref.id = 5;
+ v | id 
+---+----
+ 5 | 5
+(1 row)
+
+CREATE TABLE it_child (id INTEGER PRIMARY KEY, r pg_catalog.int4 REFERENCES it_ref);
+INSERT INTO it_child VALUES (1, 5);
+INSERT INTO it_child VALUES (2, 7);
+ERROR:  insert or update on table "it_child" violates foreign key constraint "it_child_r_fkey"
+DETAIL:  Key (r)=(7) is not present in table "it_ref".
+DELETE FROM it_ref WHERE id = 5;
+ERROR:  update or delete on table "it_ref" violates foreign key constraint "it_child_r_fkey" on table "it_child"
+DETAIL:  Key (id)=(5) is still referenced from table "it_child".
+DECLARE
+  a it_old.v%TYPE := 5;
+  n INTEGER;
+BEGIN
+  SELECT COUNT(*) INTO n FROM it_ref WHERE o = a;
+  RAISE NOTICE '% % %', pg_typeof(a), pg_typeof(n), n;
+END;
+/
+NOTICE:  pg_catalog.int4 number 1
+ALTER TABLE it_old MODIFY s INTEGER;
+\d it_old
+              Table "ora_integer_type.it_old"
+ Column |      Type       | Collation | Nullable | Default 
+--------+-----------------+-----------+----------+---------
+ id     | pg_catalog.int4 |           | not null | 
+ s      | number(38,0)    |           |          | 
+ v      | pg_catalog.int4 |           |          | 
+Indexes:
+    "it_old_pkey" PRIMARY KEY, btree (id)
+    "it_old_v" btree (v)
+Referenced by:
+    TABLE "it_ref" CONSTRAINT "it_ref_o_fkey" FOREIGN KEY (o) REFERENCES it_old(id) ON UPDATE CASCADE ON DELETE CASCADE
+
+CREATE TABLE it_part (a INTEGER, b INT) PARTITION BY RANGE (a)
+  (PARTITION p1 VALUES LESS THAN (10), PARTITION p2 VALUES LESS THAN (MAXVALUE));
+INSERT INTO it_part VALUES (5, 5), (5000000000, 5);
+EXPLAIN (COSTS OFF) SELECT p.b FROM it_part p WHERE a = 5;
+         QUERY PLAN          
+-----------------------------
+ Seq Scan on it_part_p1 p
+   Filter: (a = '5'::number)
+(2 rows)
+
+SELECT p.a FROM it_part p, it_old o WHERE p.a = o.id;
+ a 
+---
+ 5
+(1 row)
+
+CREATE TABLE it_opart (a pg_catalog.int4, b INT) PARTITION BY RANGE (a)
+  (PARTITION op1 VALUES LESS THAN (10), PARTITION op2 VALUES LESS THAN (MAXVALUE));
+INSERT INTO it_opart VALUES (5, 5), (50, 5);
+EXPLAIN (COSTS OFF) SELECT p.b FROM it_opart p WHERE a = CAST(5 AS INTEGER);
+              QUERY PLAN              
+--------------------------------------
+ Seq Scan on it_opart_op1 p
+   Filter: (a = '5'::pg_catalog.int8)
+(2 rows)
+
+EXPLAIN (COSTS OFF) SELECT p.b FROM it_opart p WHERE a < CAST(5.5 AS NUMBER);
+              QUERY PLAN              
+--------------------------------------
+ Seq Scan on it_opart_op1 p
+   Filter: (a < '6'::pg_catalog.int8)
+(2 rows)
+
+DECLARE
+  n INTEGER := 50;
+  r INTEGER;
+BEGIN
+  SELECT a INTO r FROM it_opart WHERE a = n;
+  RAISE NOTICE '%', r;
+END;
+/
+NOTICE:  50
+-- identity columns
+CREATE TABLE it_id (id INTEGER GENERATED ALWAYS AS IDENTITY, b INT DEFAULT 4);
+INSERT INTO it_id VALUES (DEFAULT, 1);
+INSERT INTO it_id VALUES (DEFAULT, 2), (DEFAULT, DEFAULT);
+INSERT INTO it_id VALUES (5, 2), (DEFAULT, DEFAULT);
+ERROR:  cannot insert a generated always identity column "id"
+DETAIL:  Column "id" is an identity column defined as GENERATED ALWAYS.
+INSERT INTO it_id (b) VALUES (3);
+SELECT * FROM it_id ORDER BY id;
+ id | b 
+----+---
+ 1  | 1
+ 2  | 2
+ 3  | 4
+ 4  | 3
+(4 rows)
+
+\d it_id
+                       Table "ora_integer_type.it_id"
+ Column |     Type     | Collation | Nullable |           Default            
+--------+--------------+-----------+----------+------------------------------
+ id     | number(38,0) |           | not null | generated always as identity
+ b      | number(38,0) |           |          | 4
+
+-- functions of SQL accept such a column
+SELECT SUBSTR('abcdef', id, id) AS a, CHR(64 + id) AS b, LPAD('x', id, '-') AS c, ROUND(1.256, id) AS d, MOD(id, 2) AS e, LEVEL AS f
+  FROM it_id WHERE id = 2 CONNECT BY LEVEL <= 1;
+ a  | b | c  |  d   | e | f 
+----+---+----+------+---+---
+ bc | B | -x | 1.26 | 0 | 1
+(1 row)
+
+SELECT id FROM it_id WHERE ROWNUM <= (SELECT MIN(id) FROM it_id);
+ id 
+----
+ 1
+(1 row)
+
+SELECT generate_series(1, id) FROM it_id WHERE id = 2;
+ generate_series 
+-----------------
+               1
+               2
+(2 rows)
+
+\set VERBOSITY terse
+SET client_min_messages = warning;
+DROP SCHEMA ora_integer_type CASCADE;
+RESET client_min_messages;

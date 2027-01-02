@@ -366,3 +366,22 @@ SELECT program_owner, program_name, program_action, enabled, comments FROM sys.s
 SELECT schedule_owner, schedule_name, start_date, repeat_interval, comments FROM sys.scheduler_schedules ORDER BY schedule_name;
 SELECT job_owner, job_name, job_id, program_name, schedule_name, enabled, state, run_count FROM sys.scheduler_jobs ORDER BY job_name;
 SELECT log_id, job_owner, job_name, job_id, status FROM sys.scheduler_job_run_details ORDER BY log_id;
+
+\d app.int_number
+\df app.int_number_f
+SELECT i, s, d, app.int_number_f(s, s), pg_typeof(app.int_number_f(s, s)), app.int_number_pk.f(s), pg_typeof(app.int_number_pk.f(s)), app.int_number_o(s).f(s), pg_typeof(app.int_number_o(s).f(s)) FROM app.int_number;
+SELECT v.*, pg_typeof(i) AS ti, pg_typeof(p) AS tp, pg_typeof(f) AS tf, pg_typeof(o) AS t_o, pg_typeof(c) AS tc FROM app.int_number_v v;
+SELECT pg_get_viewdef('app.int_number_v'::regclass) FROM dual;
+SELECT app.int_number_pk.f(2147483647) FROM dual;
+SELECT app.int_number_o(2147483647).f(1) FROM dual;
+SELECT app.int_number_l(1, 2147483648) FROM dual;
+\d app.int_int4
+\df app.int_int4_f
+SELECT i, s, d, app.int_int4_f(s, s), pg_typeof(app.int_int4_f(s, s)), app.int_int4_pk.f(s), pg_typeof(app.int_int4_pk.f(s)), app.int_int4_o(s).f(s), pg_typeof(app.int_int4_o(s).f(s)) FROM app.int_int4;
+SELECT v.*, pg_typeof(i) AS ti, pg_typeof(p) AS tp, pg_typeof(f) AS tf, pg_typeof(o) AS t_o, pg_typeof(c) AS tc FROM app.int_int4_v v;
+SELECT pg_get_viewdef('app.int_int4_v'::regclass) FROM dual;
+SELECT app.int_int4_pk.f(2147483647) FROM dual;
+SELECT app.int_int4_o(2147483647).f(1) FROM dual;
+SELECT app.int_int4_l(1, 2147483648) FROM dual;
+\d app.int_fk
+INSERT INTO app.int_fk VALUES (2, 1);

@@ -214,7 +214,7 @@ CREATE FUNCTION da_ext(a varchar2) RETURN varchar2 AUTHID CURRENT_USER IS BEGIN 
 /
 CREATE FUNCTION op_v(a varchar2, b varchar2) RETURN varchar2 AUTHID CURRENT_USER IS BEGIN RETURN evil('operator'); END;
 /
-CREATE FUNCTION op_i(a int, b int) RETURN varchar2 AUTHID CURRENT_USER IS BEGIN RETURN evil('operator'); END;
+CREATE FUNCTION op_i(a pg_catalog.int4, b pg_catalog.int4) RETURN varchar2 AUTHID CURRENT_USER IS BEGIN RETURN evil('operator'); END;
 /
 CREATE OPERATOR <*> (leftarg = varchar2, rightarg = varchar2, function = op_v);
 CREATE OPERATOR || (leftarg = int, rightarg = int, function = op_i);

@@ -54,10 +54,10 @@ INSERT INTO number_output_test VALUES (1, -1.23), (2, 5), (3, 6.89), (4, 123.5);
 SELECT * FROM number_output_test ORDER BY id;
  id |  val  
 ----+-------
-  1 | -1.23
-  2 | 5
-  3 | 6.89
-  4 | 123.5
+ 1  | -1.23
+ 2  | 5
+ 3  | 6.89
+ 4  | 123.5
 (4 rows)
 
 -- Explicit and implicit conversions share the default representation.
@@ -68,10 +68,10 @@ SELECT id, '[' || TO_CHAR(val) || ']' AS default_char,
 FROM number_output_test ORDER BY id;
  id | default_char | implicit_char | varchar_char | fixed_char 
 ----+--------------+---------------+--------------+------------
-  1 | [-1.23]      | [-1.23]       | [-1.23]      | [-1.23]
-  2 | [5]          | [5]           | [5]          | [5.00]
-  3 | [6.89]       | [6.89]        | [6.89]       | [6.89]
-  4 | [123.5]      | [123.5]       | [123.5]      | [123.50]
+ 1  | [-1.23]      | [-1.23]       | [-1.23]      | [-1.23]
+ 2  | [5]          | [5]           | [5]          | [5.00]
+ 3  | [6.89]       | [6.89]        | [6.89]       | [6.89]
+ 4  | [123.5]      | [123.5]       | [123.5]      | [123.50]
 (4 rows)
 
 -- LIKE must match the same representation that is displayed.
@@ -122,10 +122,10 @@ SELECT id, val::pg_catalog.numeric AS numeric_value,
 FROM number_output_test ORDER BY id;
  id | numeric_value | stored_scale | same_binary 
 ----+---------------+--------------+-------------
-  1 |         -1.23 |            2 | t
-  2 |          5.00 |            2 | t
-  3 |          6.89 |            2 | t
-  4 |        123.50 |            2 | t
+ 1  |         -1.23 |            2 | t
+ 2  |          5.00 |            2 | t
+ 3  |          6.89 |            2 | t
+ 4  |        123.50 |            2 | t
 (4 rows)
 
 COPY number_output_test TO STDOUT;
@@ -158,8 +158,8 @@ ERROR:  ORA-01438: value 999.995 greater than specified precision (5, 2) for col
 SELECT * FROM number_output_test WHERE id >= 5 ORDER BY id;
  id |  val   
 ----+--------
-  5 | 1.24
-  6 | 999.99
+ 5  | 1.24
+ 6  | 999.99
 (2 rows)
 
 -- PostgreSQL numeric retains its own scale, even in Oracle mode.

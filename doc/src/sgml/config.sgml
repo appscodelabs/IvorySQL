@@ -12164,24 +12164,32 @@ dynamic_library_path = '/usr/local/lib/postgresql:$libdir'
       </term>
       <listitem>
        <para>
-        Selects how SQL statements in Oracle mode calculate with integers.  With
-        <literal>oracle</literal>, which is the default, the sum, the difference
-        and the product of two integers are of type <type>NUMBER</type>.  With
-        <literal>postgres</literal> they are integers, which is faster, but
-        raises an error if the result exceeds the range of the type; see
+        Selects what integers are in Oracle mode.  With <literal>oracle</literal>,
+        which is the default, <type>INTEGER</type>, <type>INT</type> and
+        <type>SMALLINT</type> are names of <type>NUMBER(38,0)</type>, see
+        <xref linkend="ivorysql-ora-float"/>, and the sum, the difference and the
+        product of two integers in SQL are of type <type>NUMBER</type>, see
         <xref linkend="ivorysql-ora-integer-arithmetic"/>.
        </para>
        <para>
-        The setting is used when a statement is parsed.  So a view, a default, a
-        constraint, an index or a prepared statement keeps the arithmetic that it
-        was created with, whatever the setting is later.  For the SQL statements in
-        functions, procedures, packages and triggers in PL/iSQL, the setting counts
-        that a session has when it runs the statement for the first time.  The
-        session keeps that arithmetic until the code changes or the session ends.
-        So set the parameter for a whole database with <command>ALTER
-        DATABASE</command>, and not in a session.  If a single function needs
-        another value, use the <literal>SET</literal> clause of <command>CREATE
-        FUNCTION</command>.
+        With <literal>postgres</literal>, <type>INTEGER</type> and
+        <type>INT</type> are <type>int4</type>, <type>SMALLINT</type> is
+        <type>int2</type>, and calculating with them gives an integer.  This is
+        faster, but raises an error if the result exceeds the range of the type.
+       </para>
+       <para>
+        The setting is used when a statement is parsed.  So the columns of a table,
+        the parameters and the result of a function, a view, a default, a
+        constraint, an index or a prepared statement keep the types and the
+        arithmetic that they were created with, whatever the setting is later.  In
+        packages and object types, <type>INTEGER</type> keeps its meaning, too.  For
+        the variables and the SQL statements in functions, procedures and triggers
+        in PL/iSQL and for the SQL statements in packages, the setting counts that
+        a session has when it runs the code or the statement for the first time.
+        The session keeps that until the code changes or the session ends.  So set
+        the parameter for a whole database with <command>ALTER DATABASE</command>,
+        and not in a session.  If a single function needs another value, use the
+        <literal>SET</literal> clause of <command>CREATE FUNCTION</command>.
        </para>
       </listitem>
      </varlistentry>

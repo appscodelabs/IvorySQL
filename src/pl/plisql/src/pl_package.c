@@ -1712,6 +1712,7 @@ package_compile_in_schema(HeapTuple pkgTup, HeapTuple pkgbodyTup,
 	RoutineSchemaFrame schemaframe;
 	OraParamScope *save_oraparam_scope = CurrentOraParamScope;
 	PLiSQL_package_uses uses;
+	int			save_integer_types = integer_types;
 
 	EnterRoutineSchema(&schemaframe,
 					   ((Form_pg_package) GETSTRUCT(pkgTup))->pkgnamespace);
@@ -1724,6 +1725,10 @@ package_compile_in_schema(HeapTuple pkgTup, HeapTuple pkgbodyTup,
 		/* The bind variables of a caller have nothing to do with this. */
 		CurrentOraParamScope = NULL;
 
+		/* INTEGER means what it meant when the package was created. */
+		integer_types = ((Form_pg_package) GETSTRUCT(pkgTup))->pkgintegers ?
+			INTEGER_TYPES_ORACLE : INTEGER_TYPES_POSTGRES;
+
 		if (pkgbodyTup == NULL)
 			result = package_doCompile(pkgTup, forValidator);
 		else
@@ -1733,6 +1738,7 @@ package_compile_in_schema(HeapTuple pkgTup, HeapTuple pkgbodyTup,
 	{
 		plisql_pop_package_uses(&uses);
 		CurrentOraParamScope = save_oraparam_scope;
+		integer_types = save_integer_types;
 		LeaveRoutineSchema(&schemaframe);
 	}
 	PG_END_TRY();

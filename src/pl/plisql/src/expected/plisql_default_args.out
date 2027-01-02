@@ -42,20 +42,20 @@ END;
 SELECT defs.one() FROM dual;
  one 
 -----
-   7
+ 7
 (1 row)
 
 SELECT defs.three(), defs.four(), defs.four(y => 2), defs.four('q', z => 'Z') FROM dual;
  three |   four   |  four  |  four   
 -------+----------+--------+---------
-     3 | a7,1.5,z | a7,2,z | q,1.5,Z
+ 3     | a7,1.5,z | a7,2,z | q,1.5,Z
 (1 row)
 
 SELECT * FROM TABLE(defs.pipe());
  column_value 
 --------------
-            7
-            8
+ 7
+ 8
 (2 rows)
 
 CALL defs.inside(77);
@@ -114,7 +114,7 @@ SELECT pg_get_viewdef('v'::regclass);
                                           pg_get_viewdef                                           
 ---------------------------------------------------------------------------------------------------
   SELECT plisql_defargs.defs.one() AS a,                                                          +
-     plisql_defargs.defs.four((plain(c => 9, a => 1))::varchar2) AS b,                            +
+     plisql_defargs.defs.four((plain(c => (9)::number, a => (1)::number))::varchar2) AS b,        +
      plisql_defargs.defs.four(plisql_defargs.defs.four(y => (7)::number), z => 'Z'::varchar2) AS c+
     FROM dual;
 (1 row)

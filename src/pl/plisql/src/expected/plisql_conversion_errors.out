@@ -52,7 +52,7 @@ NOTICE:  VE -6502 ORA-06502: PL/SQL: numeric or value error
 NOTICE:  PG -6502 ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "abc"
 NOTICE:  IN -1722 ORA-01722: invalid number
 NOTICE:  VE -6502 ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "abc"
-NOTICE:  VE -6502 ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "x1"
+NOTICE:  VE -6502 ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "x1"
 NOTICE:  OT -1481 ORA-01481: invalid number format model
 NOTICE:  VE -6502 ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "a"
 NOTICE:  VE again -6502 ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "q"

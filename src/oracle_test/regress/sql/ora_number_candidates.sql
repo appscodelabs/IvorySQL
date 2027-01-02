@@ -169,6 +169,21 @@ END;
 WITH FUNCTION f(a VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN 'string'; END;
   FUNCTION f(a NUMBER) RETURN VARCHAR2 IS BEGIN RETURN 'number'; END;
 SELECT f(1), f('1'), f(2.5) FROM dual;
+-- functions of the user with the name of one of Oracle's, which has to be called if
+-- it needs fewer conversions between numbers and strings.  Some of the
+-- built-in ones have OIDs above FirstNormalObjectId.
+CREATE TABLE nc_mod (n NUMBER, i pg_catalog.int4, b pg_catalog.int8, d BINARY_DOUBLE, v VARCHAR2(10));
+INSERT INTO nc_mod VALUES (7, 7, 7, 7.25, '7.5');
+SELECT mod(v, 4) AS a, mod(v, i) AS b, mod(n, 2.5) AS c, mod(v, n) AS d FROM nc_mod;
+SELECT lengthb(n) AS a, lengthb(i) AS b, lengthb(b) AS c FROM nc_mod;
+-- the text of a BINARY_DOUBLE is another one
+SELECT lengthb(d) FROM nc_mod;
+CREATE FUNCTION mod(a NUMBER, b VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN 'user'; END;
+/
+SELECT mod(v, 4) AS a, mod(v, i) AS b, mod(n, 2.5) AS c, mod(v, n) AS d, mod(n, v) AS e, mod(b, v) AS f FROM nc_mod;
+DROP FUNCTION mod(NUMBER, VARCHAR2);
+DROP TABLE nc_mod;
+
 -- a function with the name of one of PostgreSQL's
 CREATE FUNCTION factorial(n NUMBER) RETURN NUMBER IS
 BEGIN

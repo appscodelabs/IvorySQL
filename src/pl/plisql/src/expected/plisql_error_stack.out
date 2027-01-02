@@ -105,8 +105,8 @@ NOTICE:  --- direct 11: -6502 <ORA-06502: value too long for type varchar2(2 byt
 ORA-06502: value too long for type varchar2(2 byte)
 ORA-06512: at "public.estack_p", line 21
 
-NOTICE:  --- direct 12: -6502 <ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "abc">
-ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "abc"
+NOTICE:  --- direct 12: -6502 <ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "abc">
+ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "abc"
 ORA-06512: at "public.estack_p", line 22
 
 NOTICE:  --- direct 13: -1400 <ORA-01400: null value in column "b" of relation "estack_t" violates not-null constraint>
@@ -382,9 +382,9 @@ ORA-06512: at "public.estack_p", line 11
 -- An error that left a handler, and that the client got, is forgotten.
 CALL estack_q(2, 1);
 ERROR:  division by zero
-CONTEXT:  PL/iSQL function estack_p(integer) line 11 at assignment
+CONTEXT:  PL/iSQL function estack_p(number) line 11 at assignment
 SQL statement "CALL estack_p(b)"
-PL/iSQL function estack_q(integer,integer) line 4 at CALL
+PL/iSQL function estack_q(number,number) line 4 at CALL
 BEGIN
   estack_p(1);
 EXCEPTION WHEN OTHERS THEN

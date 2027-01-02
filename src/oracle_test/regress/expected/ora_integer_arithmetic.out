@@ -44,15 +44,15 @@ SELECT COUNT(*) * 10000000000000000000 AS a, SUM(id) * 2 AS b, MAX(id) + 1 AS c,
 
 SELECT pg_typeof(id + 1) AS a, pg_typeof(s - b) AS b, pg_typeof(-id) AS c, pg_typeof(ABS(id)) AS d, pg_typeof(id * s) AS e,
        pg_typeof(MOD(id, 2)) AS f, pg_typeof(id + n) AS g, pg_typeof(id + 1.5::float8) AS h FROM ia WHERE id = 1;
-   a    |   b    |   c    |   d    |   e    |    f    |   g    |         h         
---------+--------+--------+--------+--------+---------+--------+-------------------
- number | number | number | number | number | integer | number | pg_catalog.float8
+   a    |   b    |   c    |   d    |   e    |        f        |   g    |         h         
+--------+--------+--------+--------+--------+-----------------+--------+-------------------
+ number | number | number | number | number | pg_catalog.int4 | number | pg_catalog.float8
 (1 row)
 
 SELECT pg_typeof(SUM(id)) AS a, pg_typeof(COUNT(*)) AS b, pg_typeof(AVG(id)) AS c, pg_typeof(MAX(id)) AS d FROM ia;
-        a        |        b        |   c    |    d    
------------------+-----------------+--------+---------
- pg_catalog.int8 | pg_catalog.int8 | number | integer
+        a        |        b        |   c    |        d        
+-----------------+-----------------+--------+-----------------
+ pg_catalog.int8 | pg_catalog.int8 | number | pg_catalog.int4
 (1 row)
 
 SELECT 1 + NULL AS a, NULL * id AS b FROM ia WHERE id = 1;
@@ -65,9 +65,9 @@ SELECT 1 + NULL AS a, NULL * id AS b FROM ia WHERE id = 1;
 SELECT id OPERATOR(pg_catalog.+) 2147483647 FROM ia WHERE id = 1;
 ERROR:  integer out of range
 SELECT pg_typeof(id OPERATOR(pg_catalog.+) 1) FROM ia WHERE id = 1;
- pg_typeof 
------------
- integer
+    pg_typeof    
+-----------------
+ pg_catalog.int4
 (1 row)
 
 -- where an integer is expected
@@ -369,7 +369,9 @@ SELECT * FROM ia_index MINUS SELECT * FROM ia_seq;
 -----+---+----
 (0 rows)
 
-DELETE FROM ia WHERE id NOT BETWEEN 1 AND 5000;
+-- not DELETE: an index can contain rows that another session may still see
+TRUNCATE ia;
+INSERT INTO ia SELECT g, g, g, g, g FROM generate_series(1, 5000) g;
 -- an index with the operators of PostgreSQL
 SET ivorysql.integer_types = postgres;
 CREATE INDEX ia_x ON ia ((v + 1));
@@ -515,9 +517,9 @@ SELECT pg_typeof(b) FROM ia_new2;
 
 SET ivorysql.integer_types = oracle;
 SELECT pg_typeof(b) FROM ia_old2;
- pg_typeof 
------------
- integer
+    pg_typeof    
+-----------------
+ pg_catalog.int4
 (1 row)
 
 DROP TABLE ia_t;

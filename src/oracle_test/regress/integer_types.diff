@@ -1,6 +1,6 @@
 === int2
 @@
--ERROR: smallint out of range
+-ERROR: integer out of range
 +f1|x
 +--
 +0|0
@@ -11,7 +11,7 @@
 +5 rows
 +
 @@
--ERROR: smallint out of range
+-ERROR: integer out of range
 +f1|x
 +--
 +0|2
@@ -22,7 +22,7 @@
 +5 rows
 +
 @@
--ERROR: smallint out of range
+-ERROR: integer out of range
 +f1|x
 +--
 +0|-2
@@ -33,7 +33,7 @@
 +5 rows
 +
 @@
--ERROR: smallint out of range
+-ERROR: integer out of range
 +?column?
 +--
 +32768
@@ -293,202 +293,794 @@
 +9223372036854775808
 +1 row
 +
+=== regproc
+@@
+-t|t
++f|f
+=== stats_import
+@@
+-WARNING: invalid input syntax for type integer: "four"
++WARNING: invalid input syntax for type numeric: "four"
+=== insert
+@@
++ERROR: row is too big: size 8168, maximum size 8160
+@@
++ERROR: operator class "part_test_int4_ops" does not accept data type number
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
++LINE 1: insert into hash_parted valuesgenerate_series1,10;
++^
+@@
++ERROR: ORA-00942: table or view "hpart0" does not exist
++LINE 1: insert into hpart0 values12,16;
++^
+@@
+-ERROR: new row for relation "hpart0" violates partition constraint
+-DETAIL: Failing row contains 11.
++ERROR: ORA-00942: table or view "hpart0" does not exist
++LINE 1: insert into hpart0 values11;
++^
+@@
++ERROR: ORA-00942: table or view "hpart3" does not exist
++LINE 1: insert into hpart3 values11;
++^
+@@
+-part|a|remainder = a % 4
+---
+-hpart0|4|0
+-hpart0|8|0
+-hpart0|12|0
+-hpart0|16|0
+-hpart1|1|1
+-hpart1|5|1
+-hpart1|9|1
+-hpart2|2|2
+-hpart2|6|2
+-hpart2|10|2
+-hpart3|3|3
+-hpart3|7|3
+-hpart3|11|3
+-13 rows
+-
++ERROR: ORA-00942: table or view "hash_parted" does not exist
++LINE 2: from hash_parted order by part;
++^
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+=== insert_conflict
+@@
++ERROR: cannot compare dissimilar column types number and integer at record column 1
+@@
+-50|cincuenta|2
++50|cincuenta|1
 === create_table
+@@
++ERROR: operator class "oid_ops" does not accept data type number
+@@
+-p
+-1 row
++0 rows
+@@
+-ERROR: cannot drop function plusoneinteger because other objects depend on it
+-DETAIL: table partitioned depends on function plusoneinteger
+-HINT: Use DROP ... CASCADE to drop the dependent objects too.
+@@
+-Partitioned table "public.partitioned"
+-Column|Type|Collation|Nullable|Default
+---
+-a|integer|||
+-b|integer|||
+-c|text|||
+-d|text|||
+-Partition key: RANGE a oid_ops, plusoneb, c, d COLLATE "C"
+-Number of partitions: 0
+-
+@@
++ERROR: ORA-00942: table or view "partitioned" does not exist
+@@
++ERROR: relation "partitioned2" already exists
+@@
++ERROR: relation "partitioned2" already exists
+@@
++ERROR: function plusoneintdom1 does not exist
++DETAIL: There is no function of that name.
+@@
+-ERROR: cannot drop column "a" because it is part of the partition key of relation "partitioned"
++ERROR: ORA-00942: table or view "partitioned" does not exist
+@@
+-ERROR: cannot drop type intdom1 because other objects depend on it
+-DETAIL: table partitioned depends on type intdom1
+-HINT: Use DROP ... CASCADE to drop the dependent objects too.
+@@
+-NOTICE: drop cascades to table partitioned
++ERROR: type "intdom1" does not exist
 @@
 -ERROR: collations are not supported by type integer
 +ERROR: collations are not supported by type number
 === create_index
 @@
--Index Scan using tenk1_thous_tenthous on tenk1
--Index Cond: thousand = 42 AND tenthous = ANY ARRAY[1, InitPlan expr_1.col1, 42]
-+Bitmap Heap Scan on tenk1
-+Recheck Cond: thousand = 42 AND tenthous = 1 OR tenthous = 42 OR thousand = 42 AND tenthous = number_int8_exactInitPlan expr_1.col1
-+Filter: tenthous = 1 OR tenthous = number_int8_exactInitPlan expr_1.col1 OR tenthous = 42
++INFO: index "pg_toast_N_index" was reindexed
 @@
--4 rows
-+-> BitmapOr
-+-> Bitmap Index Scan on tenk1_thous_tenthous
-+Index Cond: thousand = 42 AND tenthous = ANY '{1,42}'[]
-+-> Bitmap Index Scan on tenk1_thous_tenthous
-+Index Cond: thousand = 42 AND tenthous = number_int8_exactInitPlan expr_1.col1
-+10 rows
+-NOTICE: table "concur_reindex_tab" has no indexes to reindex
 @@
--Index Cond: thousand = t1.tenthous + 1
-+Index Cond: thousand = number_int8_exactt1.tenthous + 1
+-NOTICE: table "concur_reindex_tab" has no indexes that can be reindexed concurrently
+@@
++index concur_reindex_ind1|operator class number_ops for access method btree|n
 @@
 +index concur_reindex_ind3|function absnumber|n
-+index concur_reindex_ind3|function int4_numberinteger|n
 +index concur_reindex_ind3|operator class number_ops for access method btree|n
 @@
++index concur_reindex_ind4|operator class number_ops for access method btree|n
+@@
 -8 rows
-+11 rows
++12 rows
+@@
++index concur_reindex_ind1|operator class number_ops for access method btree|n
 @@
 +index concur_reindex_ind3|function absnumber|n
-+index concur_reindex_ind3|function int4_numberinteger|n
 +index concur_reindex_ind3|operator class number_ops for access method btree|n
 @@
++index concur_reindex_ind4|operator class number_ops for access method btree|n
+@@
 -8 rows
-+11 rows
++12 rows
+@@
++index concur_reindex_part_index|operator class number_ops for access method btree|n
+@@
++index concur_reindex_part_index_0|operator class number_ops for access method btree|n
+@@
++index concur_reindex_part_index_0_1|operator class number_ops for access method btree|n
+@@
++index concur_reindex_part_index_0_2|operator class number_ops for access method btree|n
+@@
++table concur_reindex_part|operator class number_ops for access method btree|n
+@@
++table concur_reindex_part_0|operator class number_ops for access method btree|n
+@@
+-19 rows
++25 rows
+@@
++index concur_reindex_part_index|operator class number_ops for access method btree|n
+@@
++index concur_reindex_part_index_0|operator class number_ops for access method btree|n
+@@
++index concur_reindex_part_index_0_1|operator class number_ops for access method btree|n
+@@
++index concur_reindex_part_index_0_2|operator class number_ops for access method btree|n
+@@
++table concur_reindex_part|operator class number_ops for access method btree|n
+@@
++table concur_reindex_part_0|operator class number_ops for access method btree|n
+@@
+-19 rows
++25 rows
+@@
+-NOTICE: table "concur_reindex_tab4" has no indexes that can be reindexed concurrently
+=== create_view
+@@
+-SELECT tt2.b,
+-tt3.c,
++SELECT b,
++c,
+@@
+-SELECT tt2.b,
+-tt3.c,
++SELECT b,
++c,
+@@
+-j.c,
++j.c_1 AS c,
+@@
+-JOIN tt4 USING b j;
++JOIN tt4 USING b jb, c_1, a, ax, ay, q;
+@@
+-tt3.c,
++c,
+@@
+-SELECT tt2.b,
+-tt3.c,
++SELECT b,
++c,
+@@
+-SELECT tt2.b,
+-tt3.c,
++SELECT b,
++c,
+@@
+-j.c,
++j.c_1 AS c,
+@@
+-JOIN tt4 USING b j;
++JOIN tt4 USING b jb, c_1, a, d, e, ax, ay, q;
+@@
+-tt3.c,
++c,
+@@
+-SELECT tt2.b,
+-tt3.c,
++SELECT b,
++c,
+@@
+-SELECT tt2.b,
+-tt3.c,
++SELECT b,
++c,
+@@
+-j.c,
++j.c_1 AS c,
+@@
+-JOIN tt4 USING b j;
++JOIN tt4 USING b jb, c_1, a, d, e, ax, ay, q;
+@@
+-tt3.c,
++c,
+@@
+-SELECT tt2.b,
+-tt3.c,
++SELECT b,
++c,
+@@
+-SELECT tt2.b,
+-tt3.c,
++SELECT b,
++c,
+@@
+-j.c,
++j.c_1 AS c,
+@@
+-JOIN tt4 USING b jb, c, a, d, e, ax, c_1, e_1, ay, q;
++JOIN tt4 USING b jb, c_1, a, d, e, ax, c_1_1, e_1, ay, q;
+@@
+-tt3.c,
++c,
+@@
+-SELECT tt2.b,
+-tt3.c,
++SELECT b,
++c,
+@@
+-SELECT tt2.b,
+-tt3.c,
++SELECT b,
++c,
+@@
+-j.c,
++j.c_1 AS c,
+@@
+-JOIN tt4 USING b jb, c, a, e, ax, c_1, e_1, ay, q;
++JOIN tt4 USING b jb, c_1, a, e, ax, c_1_1, e_1, ay, q;
+@@
+-tt3.c,
++c,
+@@
+-SELECT tt2.b,
+-tt3.c,
++SELECT b,
++c,
+=== index_including
+@@
+-covering|4|2|t|f|1 2 3 4|1978 1978
++covering|4|2|t|f|1 2 3 4|OID OID
+@@
+-covering|4|2|t|t|1 2 3 4|1978 1978
++covering|4|2|t|t|1 2 3 4|OID OID
+@@
+-tbl_c1_c2_c3_c4_key|4|2|t|f|1 2 3 4|1978 1978
++tbl_c1_c2_c3_c4_key|4|2|t|f|1 2 3 4|OID OID
+@@
+-tbl_pkey|4|2|t|t|1 2 3 4|1978 1978
++tbl_pkey|4|2|t|t|1 2 3 4|OID OID
+@@
+-tbl_c1_c3_c4_excl|3|1|f|f|1 3 4|1978
++tbl_c1_c3_c4_excl|3|1|f|f|1 3 4|OID
+=== constraints
+@@
+-a|pg_catalog.int8||not null|generated by default as identity||plain||
++a|integer||not null|generated by default as identity||plain||
 === inherit
 @@
--Result
--Output: 1 - t1.id
---> Merge Append
--Sort Key: 1 - t1.id
---> Index Scan using matest3i on public.matest3 t1
--Output: t1.id, 1 - t1.id
---> Sort
--Output: t2.id * 2, 1 - t2.id * 2
--Sort Key: 1 - t2.id * 2
-+Sort
-+Output: 1 - ss.id
-+Sort Key: 1 - ss.id
-+-> Subquery Scan on ss
-+Output: 1 - ss.id
-+-> Append
-+-> Subquery Scan on unnamed_subquery
-+Output: unnamed_subquery.id
-+-> Seq Scan on public.matest3 t1
-+Output: t1.id
++ERROR: column "id" has a type conflict
++DETAIL: integer versus integer
 @@
--Output: t2.id * 2, 1 - t2.id * 2
--11 rows
-+Output: t2.id * 2
-+12 rows
++ERROR: column "id" has a type conflict
++DETAIL: integer versus integer
 @@
--Merge Append
-+Sort
++ERROR: column "id" has a type conflict
++DETAIL: integer versus integer
 @@
-+-> Append
++ERROR: ORA-00942: table or view "matest1" does not exist
 @@
---> Sort
--Sort Key: 42, 42
-+-> Subquery Scan on unnamed_subquery_1
++ERROR: ORA-00942: table or view "matest3" does not exist
+@@
++ERROR: ORA-00942: table or view "matest1" does not exist
++LINE 1: insert into matest1 name values 'Test 1';
++^
+@@
++ERROR: ORA-00942: table or view "matest1" does not exist
++LINE 1: insert into matest1 name values 'Test 2';
++^
+@@
++ERROR: ORA-00942: table or view "matest2" does not exist
++LINE 1: insert into matest2 name values 'Test 3';
++^
+@@
++ERROR: ORA-00942: table or view "matest2" does not exist
++LINE 1: insert into matest2 name values 'Test 4';
++^
+@@
++ERROR: ORA-00942: table or view "matest3" does not exist
++LINE 1: insert into matest3 name values 'Test 5';
++^
+@@
++ERROR: ORA-00942: table or view "matest3" does not exist
++LINE 1: insert into matest3 name values 'Test 6';
++^
+@@
+-6|Test 6
+-5|Test 5
+-4|Test 4
+-3|Test 3
+-2|Test 2
+-1|Test 1
+-6 rows
++0 rows
+@@
+--5
++
+@@
+-6|Test 6
+-5|Test 5
+-4|Test 4
+-3|Test 3
+-2|Test 2
+-1|Test 1
+-6 rows
++0 rows
+@@
+--5
++
+@@
+-
++ERROR: ORA-00942: table or view "matest3" does not exist
++LINE 3: select id from matest3 t1 union all select id * 2 from mate...
++^
+@@
+-c
+---
+--11
+--9
+--5
+--4
+-4 rows
+-
++ERROR: ORA-00942: table or view "matest3" does not exist
++LINE 2: select id from matest3 t1 union all select id * 2 from mate...
++^
+@@
+-NOTICE: drop cascades to 3 other objects
+-DETAIL: drop cascades to table matest1
+-drop cascades to table matest2
+-drop cascades to table matest3
+=== drop_if_exists
+@@
+-ERROR: function test_function_existsinteger, text, integer[] does not exist
++ERROR: function test_function_existsnumber, text, number[] does not exist
+@@
+-NOTICE: function test_function_existsinteger,text,integer[] does not exist, skipping
++NOTICE: function test_function_existssys.number,text,sys.number[] does not exist, skipping
+=== updatable_views
+@@
++NOTICE: snooped value: 6
++NOTICE: snooped value: 7
++NOTICE: snooped value: 8
++NOTICE: snooped value: 9
++NOTICE: snooped value: 10
++NOTICE: snooped value: 6
++NOTICE: snooped value: 7
++NOTICE: snooped value: 8
++NOTICE: snooped value: 9
++NOTICE: snooped value: 10
++NOTICE: snooped value: 6
++NOTICE: snooped value: 7
++NOTICE: snooped value: 8
++NOTICE: snooped value: 9
++NOTICE: snooped value: 10
++NOTICE: snooped value: 6
++NOTICE: snooped value: 7
++NOTICE: snooped value: 8
++NOTICE: snooped value: 9
++NOTICE: snooped value: 10
+@@
++NOTICE: snooped value: 6
++NOTICE: snooped value: 7
+@@
++NOTICE: snooped value: 9
++NOTICE: snooped value: 10
++NOTICE: snooped value: 6
++NOTICE: snooped value: 7
+@@
++NOTICE: snooped value: 9
++NOTICE: snooped value: 10
++NOTICE: snooped value: 6
++NOTICE: snooped value: 7
+@@
++NOTICE: snooped value: 9
++NOTICE: snooped value: 10
++NOTICE: snooped value: 6
++NOTICE: snooped value: 7
+@@
++NOTICE: snooped value: 9
++NOTICE: snooped value: 10
+@@
++ERROR: cannot change data type of view column "a" from integer to integer
+@@
++ERROR: INSERT has more expressions than target columns
++LINE 1: INSERT INTO v1 VALUES 1, 'ok';
++^
+@@
+-ERROR: new row violates check option for view "v1"
+-DETAIL: Failing row contains -1, invalid.
++ERROR: INSERT has more expressions than target columns
++LINE 1: INSERT INTO v1 VALUES -1, 'invalid';
++^
+=== create_am
+@@
+-7 rows
++t|heap2|toast for tableam_tbl_heap2
++t|heap2|toast for tableam_tblas_heap2
++t|heap2|toast for tableam_tblmv_heap2
++10 rows
 === subselect
 @@
--Incremental Sort
-+Sort
+-
++ERROR: cannot cast type number to oid
++LINE 3: WHERE CASE id::oid WHEN 1 THEN 1 ELSE 0 END = 1;
++^
 @@
--Presorted Key: t1.a
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
 @@
--Merge Cond: t1.a = t3.a + 1
---> Index Only Scan using semijoin_unique_tbl_a_b_idx on public.semijoin_unique_tbl t1
--Output: t1.a, t1.b
-+Merge Cond: t3.b + 1 = t2.a
++ERROR: current transaction is aborted, commands ignored until end of transaction block
 @@
--Output: t2.a, t2.b, t3.a, t3.a + 1
--Sort Key: t3.a + 1
-+Output: t1.a, t1.b, t3.b, t3.b + 1
-+Sort Key: t3.b + 1
++ERROR: current transaction is aborted, commands ignored until end of transaction block
 @@
--Output: t2.a, t2.b, t3.a, t3.a + 1
--Hash Cond: t2.a = t3.b + 1
---> Seq Scan on public.semijoin_unique_tbl t2
--Output: t2.a, t2.b
-+Output: t1.a, t1.b, t3.b, t3.b + 1
-+Hash Cond: t1.a = t3.a + 1
-+-> Seq Scan on public.semijoin_unique_tbl t1
-+Output: t1.a, t1.b
++ERROR: current transaction is aborted, commands ignored until end of transaction block
 @@
--24 rows
-+-> Sort
-+Output: t2.a, t2.b, t2.a
-+Sort Key: t2.a
-+-> Seq Scan on public.semijoin_unique_tbl t2
-+Output: t2.a, t2.b, t2.a
-+26 rows
++ERROR: current transaction is aborted, commands ignored until end of transaction block
 @@
-+-> Subquery Scan on unnamed_subquery
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
 @@
--13 rows
-+14 rows
+-a
+---
+-0 rows
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
 @@
--Index Cond: unique1 = "*VALUES*".column1 * "*VALUES*".column1
--7 rows
-+Index Cond: unique1 = number_int8_exact"*VALUES*".column1 * "*VALUES*".column1
-+Filter: unique1 = "*VALUES*".column1 * "*VALUES*".column1
-+8 rows
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-a
+---
+-0 rows
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-a
+---
+-0 rows
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-a
+---
+-1.0
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-a
+---
+-1.0
+-1.0
+-2 rows
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-
++ERROR: operator does not exist: number ?= number
++LINE 3: WHERE NOT id ?= ANY SELECT id FROM not_null_tab;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-id|val
+---
+-0 rows
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-id|val
+---
+-0 rows
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+=== case
+@@
+-20.2
+--30.3
+-1
+@@
+-20.2
+--30.3
+-2
+@@
+-20.2
+--30.3
+-3
+@@
+-20.2
+--30.3
+-2
+@@
+-20.2
+--30.3
+-1
+@@
++20.2
++20.2
++20.2
++20.2
++20.2
++-30.3
++-30.3
++-30.3
+@@
++-30.3
++-30.3
++1
++2
++3
++2
++1
+@@
+-2|1
+-3|1
+-4|1
+@@
+-|2
+-3|2
+-4|2
+@@
+-2|3
+-|3
+-4|3
+@@
+-|2
+-3|2
+-4|2
+@@
+-2|1
+-3|1
+-4|1
+@@
++2|1
++|2
++2|3
++|2
++2|1
+@@
++3|1
++3|2
++|3
++3|2
++3|1
+@@
++4|1
++4|2
++4|3
++4|2
++4|1
 === join
 @@
---> Seq Scan on int4_tbl i4a
-+-> Seq Scan on int4_tbl i4b
+-0|
 @@
---> Seq Scan on int4_tbl i4b
-+-> Seq Scan on int4_tbl i4a
+-2|4
 @@
--Index Cond: thousand = sumi4b.f1 AND tenthous = sumi4a.f1 + 1 + sumi4b.f1 + 999
--9 rows
-+Index Cond: thousand = sumi4b.f1 AND tenthous = number_int8_exactsumi4a.f1 + 1 + sumi4b.f1 + 999
-+Filter: tenthous = sumi4a.f1 + 1 + sumi4b.f1 + 999
-+10 rows
++2|4
 @@
--Index Cond: thousand = q1.q1 + q2.q2
-+Index Cond: thousand = number_int8_exactq1.q1 + q2.q2
++0|
 @@
--Output: abst3.unique1::pg_catalog.float8 + random
-+Output: abst3.unique1::binary_double + random::binary_double
+-0||zero|
 @@
--Index Cond: unique1 = t2.hundred + t2.ten
-+Index Cond: unique1 = number_int8_exactt2.hundred + t2.ten
-+Filter: unique1 = t2.hundred + t2.ten
+-2|3|two|4
 @@
--11 rows
-+12 rows
++2|3|two|4
 @@
--Index Cond: t.unique2 = i4.f1 + 1
--13 rows
-+Index Cond: t.unique2 = number_int8_exacti4.f1 + 1
-+Filter: t.unique2 = i4.f1 + 1
-+14 rows
++0||zero|
 @@
-+-> Subquery Scan on unnamed_subquery_1
-+Output: 1
+-0||zero|
 @@
--22 rows
-+24 rows
+-2|3|two|4
 @@
-+-> Subquery Scan on unnamed_subquery_1
-+Output: 1
++2|3|two|4
 @@
--22 rows
-+24 rows
++0||zero|
 @@
-+-> Subquery Scan on ss
-+Filter: x.q2 = ss.v
+-0||zero|
 @@
-+-> Subquery Scan on unnamed_subquery
+-2|3|two|4
 @@
--One-Time Filter: x.q2 = x.q1
++2|3|two|4
 @@
--One-Time Filter: x.q2 = x.q1 + y.q2
--11 rows
-+12 rows
++0||zero|
 @@
-+-> Subquery Scan on ss
-+Filter: z.q2 = ss.v
+-0||zero|
 @@
-+-> Subquery Scan on unnamed_subquery
+-2|3|two|4
 @@
--One-Time Filter: z.q2 = z.q1
++2|3|two|4
 @@
--One-Time Filter: z.q2 = y.q1 + z.q1
--13 rows
-+14 rows
++0||zero|
 @@
--Output: t2.f1
-+Output: t2.f1, t2.f1
+-0||zero|
 @@
--Output: t2.f1
-+Output: t2.f1, t2.f1
++0||zero|
 @@
-+-> Sort
-+Output: t2.unique1, t2.unique1
-+Sort Key: t2.unique1
+-0||zero|
 @@
--Output: t2.unique1
--20 rows
-+Output: t2.unique1, t2.unique1
-+23 rows
+-2|3|two|4
+@@
++2|3|two|4
+@@
++0||zero|
+@@
+-0||zero|0|
+@@
+-2|3|two|2|4
+@@
++2|3|two|2|4
+@@
++0||zero|0|
+@@
+-0||zero||0
+@@
++0||zero||0
+@@
+-0||zero|
+@@
+-2|3|two|4
+@@
++2|3|two|4
+@@
++0||zero|
+@@
+-0||zero|
+@@
+-2|3|two|4
+@@
++2|3|two|4
+@@
++0||zero|
+@@
+-dd||33
+@@
++dd||33
+@@
+-dd|||33|3
+@@
++dd|||33|3
+@@
+-4|44||
+@@
++4|44||
+=== aggregates
+@@
+-f2|count
+---
+-0 rows
+-
++ERROR: failed to find conversion function from oid to number
+=== transactions
+@@
+-ERROR: invalid input syntax for type integer: "error"
++ERROR: invalid input syntax for type numeric: "error"
+@@
+-ERROR: invalid input syntax for type integer: "error"
++ERROR: invalid input syntax for type numeric: "error"
+@@
+-ERROR: invalid input syntax for type integer: "error"
++ERROR: invalid input syntax for type numeric: "error"
+@@
+-ERROR: invalid input syntax for type integer: "error"
++ERROR: invalid input syntax for type numeric: "error"
+@@
+-ERROR: invalid input syntax for type integer: "error"
++ERROR: invalid input syntax for type numeric: "error"
+=== update
+@@
+-ERROR: column "a" is of type integer but expression is of type record
++ERROR: column "a" is of type number but expression is of type record
+@@
++ERROR: operator class "custom_opclass" does not accept data type number
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "hpart1" does not exist
++LINE 1: insert into hpart1 values 1, 1;
++^
+@@
++ERROR: ORA-00942: table or view "hpart2" does not exist
++LINE 1: insert into hpart2 values 2, 5;
++^
+@@
++ERROR: ORA-00942: table or view "hpart4" does not exist
++LINE 1: insert into hpart4 values 3, 4;
++^
+@@
+-ERROR: new row for relation "hpart1" violates partition constraint
+-DETAIL: Failing row contains 3, 4.
++ERROR: ORA-00942: table or view "hpart1" does not exist
++LINE 1: update hpart1 set a = 3, b=4 where a = 1;
++^
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
++LINE 1: update hash_parted set b = b - 1 where b = 1;
++^
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
++LINE 1: update hash_parted set b = b + 8 where b = 1;
++^
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
 === privileges
 @@
 +ERROR: operator does not exist: number <<< integer
@@ -503,133 +1095,83 @@
 +DETAIL: No operator of that name accepts the given argument types.
 +HINT: You might need to add explicit type casts.
 @@
--QUERY PLAN
----
--Nested Loop
---> Seq Scan on atest12 atest12_1
--Filter: b <<< 5
---> Index Scan using atest12_a_idx on atest12
--Index Cond: a = atest12_1.b
--Filter: b <<< 5
--6 rows
 -
-+ERROR: relation "atest12v" does not exist
++ERROR: ORA-00942: table or view "atest12v" does not exist
 +LINE 1: EXPLAIN COSTS OFF SELECT * FROM atest12v x, atest12v y WHE...
 +^
 @@
--Nested Loop
-+Hash Join
-+Hash Cond: x.a = y.b
-+-> Seq Scan on atest12 x
-+-> Hash
-@@
---> Index Scan using atest12_a_idx on atest12 x
--Index Cond: a = y.b
--5 rows
-+6 rows
-@@
--QUERY PLAN
----
--Nested Loop
--Join Filter: atest12.a = atest12_1.b
---> Seq Scan on atest12
--Filter: b <<< 5
---> Materialize
---> Seq Scan on atest12 atest12_1
--Filter: b <<< 5
--7 rows
 -
-+ERROR: relation "atest12sbv" does not exist
++ERROR: ORA-00942: table or view "atest12sbv" does not exist
 +LINE 1: EXPLAIN COSTS OFF SELECT * FROM atest12sbv x, atest12sbv y...
 +^
 @@
 -ERROR: permission denied for view atest12v
-+ERROR: relation "atest12v" does not exist
++ERROR: ORA-00942: table or view "atest12v" does not exist
 +LINE 1: EXPLAIN COSTS OFF SELECT * FROM atest12v WHERE a >>> 0;
 +^
 @@
 -ERROR: permission denied for view atest12sbv
-+ERROR: relation "atest12sbv" does not exist
++ERROR: ORA-00942: table or view "atest12sbv" does not exist
 +LINE 1: EXPLAIN COSTS OFF SELECT * FROM atest12sbv WHERE a >>> 0;
 +^
 @@
-+ERROR: relation "atest12v" does not exist
++ERROR: ORA-00942: table or view "atest12v" does not exist
 @@
-+ERROR: relation "atest12sbv" does not exist
++ERROR: ORA-00942: table or view "atest12sbv" does not exist
 @@
--QUERY PLAN
----
--Nested Loop
---> Seq Scan on atest12 atest12_1
--Filter: b <<< 5
---> Index Scan using atest12_a_idx on atest12
--Index Cond: a = atest12_1.b
--Filter: b <<< 5
--6 rows
 -
-+ERROR: relation "atest12v" does not exist
++ERROR: ORA-00942: table or view "atest12v" does not exist
 +LINE 1: EXPLAIN COSTS OFF SELECT * FROM atest12v x, atest12v y WHE...
 +^
 @@
--QUERY PLAN
----
--Nested Loop
--Join Filter: atest12.a = atest12_1.b
---> Seq Scan on atest12
--Filter: b <<< 5
---> Materialize
---> Seq Scan on atest12 atest12_1
--Filter: b <<< 5
--7 rows
 -
-+ERROR: relation "atest12sbv" does not exist
++ERROR: ORA-00942: table or view "atest12sbv" does not exist
 +LINE 1: EXPLAIN COSTS OFF SELECT * FROM atest12sbv x, atest12sbv y...
 +^
 @@
--QUERY PLAN
----
--Nested Loop
---> Seq Scan on atest12 atest12_1
--Filter: b <<< 5 AND absa <<< 5
---> Index Scan using atest12_a_idx on atest12
--Index Cond: a = atest12_1.b
--Filter: b <<< 5
--6 rows
 -
-+ERROR: relation "atest12v" does not exist
++ERROR: ORA-00942: table or view "atest12v" does not exist
 +LINE 1: EXPLAIN COSTS OFF SELECT * FROM atest12v x, atest12v y
 +^
 @@
--QUERY PLAN
----
--Nested Loop
--Join Filter: atest12_1.a = y.b
---> Subquery Scan on y
--Filter: absy.a <<< 5
---> Seq Scan on atest12
--Filter: b <<< 5
---> Seq Scan on atest12 atest12_1
--Filter: b <<< 5
--8 rows
 -
-+ERROR: relation "atest12sbv" does not exist
++ERROR: ORA-00942: table or view "atest12sbv" does not exist
 +LINE 1: EXPLAIN COSTS OFF SELECT * FROM atest12sbv x, atest12sbv y
 +^
 @@
--QUERY PLAN
----
--Nested Loop
---> Seq Scan on atest12 atest12_1
--Filter: b <<< 5
---> Index Scan using atest12_a_idx on atest12
--Index Cond: a = atest12_1.b
--Filter: b <<< 5
--6 rows
 -
-+ERROR: relation "atest12v" does not exist
++ERROR: ORA-00942: table or view "atest12v" does not exist
 +LINE 1: EXPLAIN COSTS OFF SELECT * FROM atest12v x, atest12v y WHE...
 +^
+@@
+-ERROR: function priv_testfunc_nosuchinteger does not exist
++ERROR: function priv_testfunc_nosuchnumber does not exist
+@@
++ERROR: function int4_sumpg_catalog.int8, priv_testdomain1 does not exist
+@@
++ERROR: argument of cast function must match or be binary-coercible from source data type
+@@
++ERROR: table "test6b2" has different type for column "a"
+@@
++ERROR: aggregate priv_testagg1bpriv_testdomain1 does not exist
+@@
++ERROR: cast from type priv_testdomain1 to type priv_testdomain3b does not exist
 === collate
+@@
+-ERROR: collations are not supported by type integer
++ERROR: collations are not supported by type number
+@@
+-ERROR: collations are not supported by type integer
++ERROR: collations are not supported by type number
+@@
+-ERROR: collations are not supported by type integer
++ERROR: collations are not supported by type number
+@@
+-ERROR: collations are not supported by type integer
++ERROR: collations are not supported by type number
+@@
+-ERROR: collations are not supported by type integer
++ERROR: collations are not supported by type number
 @@
 -c1p|integer||||plain|
 +c1p|number||||main|
@@ -642,150 +1184,987 @@
 +?column?|number||||main||
 === rowsecurity
 @@
---> Index Scan using r1_expr_idx on r1
--Index Cond: a * 10 > 10
--Filter: SubPlan expr_1 < 400 AND a * 10 * 10 = a * 100
-+-> Seq Scan on r1
-+Disabled: true
-+Filter: a * 10 > 10 AND SubPlan expr_1 < 400 AND a * 10 * 10 = a * 100
+-NOTICE: SELECT USING on rls_test_tgt.1,"tgt a","TGT A"
+@@
++NOTICE: SELECT USING on rls_test_tgt.1,"tgt a","TGT A"
+@@
+-NOTICE: SELECT USING on rls_test_tgt.1,"tgt b","TGT B"
+@@
++NOTICE: SELECT USING on rls_test_tgt.1,"tgt b","TGT B"
+@@
++NOTICE: f_leak => abc
+@@
++NOTICE: f_leak => xxx
++NOTICE: f_leak => zzz
+@@
++NOTICE: f_leak => abc
+@@
++NOTICE: f_leak => bbbbbb_updt
++NOTICE: f_leak => daddad_updt
++NOTICE: f_leak => bcdbcd
++NOTICE: f_leak => defdef
++NOTICE: f_leak => yyyyyy
+@@
++NOTICE: f_leak => abc
+@@
++NOTICE: f_leak => bbbbbb_updt
++NOTICE: f_leak => daddad_updt
++NOTICE: f_leak => bcdbcd
++NOTICE: f_leak => defdef
++NOTICE: f_leak => yyyyyy
+@@
++NOTICE: f_leak => abc
+@@
++NOTICE: f_leak => abc
+@@
++NOTICE: f_leak => bbbbbb_updt
+@@
++NOTICE: f_leak => bbbbbb_updt
+@@
++NOTICE: f_leak => bcdbcd
+@@
++NOTICE: f_leak => yyyyyy
++NOTICE: f_leak => bcdbcd
+@@
++NOTICE: f_leak => yyyyyy
+@@
++NOTICE: f_leak => d4735e3a265e16eee03f59718b9b5d03
+@@
++NOTICE: f_leak => e7f6c011776e8db7cd330b54174fd76f
++NOTICE: f_leak => 2c624232cdd221771294dfbb310aca00
++NOTICE: f_leak => 4a44dc15364204a80fe80e9039455cc1
++NOTICE: f_leak => xxx
+@@
++NOTICE: f_leak => d4735e3a265e16eee03f59718b9b5d03
+@@
++NOTICE: f_leak => 2c624232cdd221771294dfbb310aca00
++NOTICE: f_leak => 4a44dc15364204a80fe80e9039455cc1
++NOTICE: f_leak => xxx
++NOTICE: f_leak => yyy
+@@
+-a
+---
+-0 rows
+-
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM rls_tbl WHERE a <<< 1000;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
+-
++ERROR: operator does not exist: number <<< integer
++LINE 1: EXPLAIN COSTS OFF SELECT * FROM rls_tbl WHERE a <<< 1000 o...
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
+-a
+---
+-0 rows
+-
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM rls_tbl WHERE a <<< 1000;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
+-ERROR: permission denied for table rls_child_tbl
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM rls_child_tbl WHERE a <<< 1000;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
+-a
+---
+-0 rows
+-
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM rls_ptbl WHERE a <<< 1000;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
+-a
+---
+-0 rows
+-
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM rls_part WHERE a <<< 1000;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
+-a
+---
+-0 rows
+-
++ERROR: operator does not exist: number <<< integer
++LINE 2: SELECT * FROM rls_tbl t WHERE a <<< 1000;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
+-ERROR: permission denied for table rls_child_tbl
++ERROR: operator does not exist: number <<< integer
++LINE 2: ... SELECT * FROM rls_child_tbl t WHERE a <<< 1000;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
+-ERROR: permission denied for table rls_tbl
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM rls_tbl WHERE a <<< 1000;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
+-ERROR: permission denied for view rls_tbl_view
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM rls_tbl_view WHERE a <<< 1000;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
+-a
+---
+-0 rows
+-
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM rls_child_tbl WHERE a <<< 1000;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
+-ERROR: permission denied for table rls_tbl
++ERROR: operator does not exist: number <<< integer
++LINE 2: SELECT * FROM rls_tbl t WHERE a <<< 1000;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
+-a
+---
+-0 rows
+-
++ERROR: operator does not exist: number <<< integer
++LINE 2: ... SELECT * FROM rls_child_tbl t WHERE a <<< 1000;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
++ERROR: cannot compare dissimilar column types number and integer at record column 1
+@@
+-10|20|30
+-20|30|
+-2 rows
++0 rows
+=== object_address
+@@
++ERROR: transform for type number language "sql" does not exist
+=== identity
+@@
+-pg_catalog.int8|1|1|9223372036854775807|1|no|20
++number|1|1|9223372036854775807|1|no|20
+@@
+-integer
++number
+@@
+-c|pg_catalog.int8||not null|generated always as identity
++c|integer||not null|generated always as identity
+@@
+-integer|1|1|2147483647|1|no|1
++number|1|1|9223372036854775807|1|no|1
+@@
+-pg_catalog.int8|1|1|9223372036854775807|1|no|20
++number|1|1|9223372036854775807|1|no|20
+@@
+-integer|1|1|2147483647|1|no|1
++number|1|1|9223372036854775807|1|no|1
+@@
+-integer|1|1|2147483647|1|no|1
++number|1|1|9223372036854775807|1|no|1
+@@
+-integer|1|1|2147483647|1|no|1
++number|1|1|9223372036854775807|1|no|1
+@@
+-c|pg_catalog.int8||not null|generated always as identity
++c|integer||not null|generated always as identity
+@@
+-ERROR: column "a" has a type conflict
+-DETAIL: integer versus pg_catalog.int8
+@@
+-ERROR: ORA-00942: table or view "itest7c" does not exist
+-LINE 1: INSERT INTO itest7c DEFAULT VALUES;
+-^
+@@
+-ERROR: ORA-00942: table or view "itest7c" does not exist
+-LINE 1: SELECT * FROM itest7c;
+-^
++a
++--
++1
++1 row
++
+@@
++itest7c|a|NO|YES|ALWAYS
+@@
+-6 rows
++7 rows
+@@
+-integer|1|1|2147483647|1|no|1
++number|1|1|9223372036854775807|1|no|1
+=== generated_stored
+@@
+-ERROR: integer out of range
+@@
+-2 rows
++2000000000|4000000000
++3 rows
+@@
+-ERROR: column "b" has a type conflict
+-DETAIL: integer versus pg_catalog.int8
++ERROR: column "b" inherits from generated column but specifies identity
+@@
++ERROR: cannot compare dissimilar column types number and integer at record column 1
+@@
++ERROR: cannot compare dissimilar column types number and integer at record column 1
+@@
+-ERROR: duplicate key value violates unique constraint "gtest22a_b_key"
+-DETAIL: Key b=1 already exists.
+@@
++ERROR: duplicate key value violates unique constraint "gtest22a_b_key"
++DETAIL: Key b=2 already exists.
+=== brin_multi
+@@
++ERROR: operator class "int4_minmax_multi_ops" does not accept data type number
+=== create_table_like
+@@
+-"public.test_like_6c_expr_stat" ON a||b FROM test_like_6c
++"public.test_like_6c_expr_stat" ON a::text||b FROM test_like_6c
+=== collate.icu.utf8
+@@
+-ERROR: collations are not supported by type integer
++ERROR: collations are not supported by type number
+@@
+-ERROR: collations are not supported by type integer
++ERROR: collations are not supported by type number
+@@
+-ERROR: collations are not supported by type integer
++ERROR: collations are not supported by type number
+@@
+-ERROR: collations are not supported by type integer
++ERROR: collations are not supported by type number
 === generated_virtual
 @@
--Result
--Replaces: Scan on gtest33
--One-Time Filter: false
--3 rows
-+Seq Scan on gtest33
-+Filter: a * 2 < 10
-+2 rows
+-ERROR: integer out of range
++a|b
++--
++2|4
++1|2
++2000000000|4000000000
++3 rows
++
 @@
--Result
--Replaces: Scan on gtest33
--One-Time Filter: false
+-ERROR: column "b" has a type conflict
+-DETAIL: integer versus pg_catalog.int8
++ERROR: column "b" inherits from generated column but specifies identity
+@@
++ERROR: cannot compare dissimilar column types number and integer at record column 1
+@@
++ERROR: cannot compare dissimilar column types number and integer at record column 1
+=== rules
+@@
++ERROR: column "id" has a type conflict
++DETAIL: integer versus integer
+@@
++ERROR: column "id" has a type conflict
++DETAIL: integer versus integer
+@@
++ERROR: column "id" has a type conflict
++DETAIL: integer versus integer
+@@
++ERROR: ORA-00942: table or view "test_1" does not exist
++LINE 1: insert into test_1 name values 'Test 1';
++^
+@@
++ERROR: ORA-00942: table or view "test_1" does not exist
++LINE 1: insert into test_1 name values 'Test 2';
++^
+@@
++ERROR: ORA-00942: table or view "test_2" does not exist
++LINE 1: insert into test_2 name values 'Test 3';
++^
+@@
++ERROR: ORA-00942: table or view "test_2" does not exist
++LINE 1: insert into test_2 name values 'Test 4';
++^
+@@
++ERROR: ORA-00942: table or view "test_3" does not exist
++LINE 1: insert into test_3 name values 'Test 5';
++^
+@@
++ERROR: ORA-00942: table or view "test_3" does not exist
++LINE 1: insert into test_3 name values 'Test 6';
++^
+@@
+-1|Test 1
+-2|Test 2
+-3|Test 3
+-4|Test 4
+-5|Test 5
+-6|Test 6
+-6 rows
++0 rows
+@@
+-1|Test 1
+-2|update 2
+-3|Test 3
+-4|update 4
+-5|update 5
+-6|Test 6
+-6 rows
++0 rows
+@@
+-NOTICE: drop cascades to 4 other objects
+-DETAIL: drop cascades to table test_1
+-drop cascades to table test_2
+-drop cascades to table test_3
+-drop cascades to view id_ordered
++NOTICE: drop cascades to view id_ordered
+=== psql
+@@
+-tableam_display|mat_view_heap_psql|materialized view|regress_display_role|permanent|heap_psql|0 bytes|
++tableam_display|mat_view_heap_psql|materialized view|regress_display_role|permanent|heap_psql|8192 bytes|
+@@
+-tableam_display|mat_view_heap_psql|materialized view|regress_display_role|permanent|heap_psql|0 bytes|
++tableam_display|mat_view_heap_psql|materialized view|regress_display_role|permanent|heap_psql|8192 bytes|
+@@
+-tableam_display|mat_view_heap_psql|materialized view|regress_display_role|permanent|0 bytes|
++tableam_display|mat_view_heap_psql|materialized view|regress_display_role|permanent|8192 bytes|
+@@
+-Size|0 bytes
++Size|8192 bytes
+@@
+-integer & 1 & 1 & 2147483647 & 1 & no & 1 \\
++pg\_catalog.int4 & 1 & 1 & 2147483647 & 1 & no & 1 \\
+@@
+-Type & integer \\
++Type & pg\_catalog.int4 \\
+@@
+-\raggedright{integer}
++\raggedright{pg\_catalog.int4}
+@@
+-Type & integer \\
++Type & pg\_catalog.int4 \\
+@@
+-pg_catalog|bit_and|integer|integer|agg
+-pg_catalog|bit_or|integer|integer|agg
+-pg_catalog|bit_xor|integer|integer|agg
 -3 rows
-+Seq Scan on gtest33
-+Filter: a * 2 IS NULL
-+2 rows
++0 rows
+@@
+-ERROR: invalid input syntax for type integer: "foo"
++ERROR: invalid input syntax for type numeric: "foo"
 === stats_ext
 @@
--221|221
-+100|221
+-ERROR: permission denied for table priv_test_tbl
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM tststats.priv_test_tbl WHERE a <<< 0 AND b <<<...
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
 @@
--1000|1000
-+100|1000
+-ERROR: permission denied for table priv_test_tbl
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM tststats.priv_test_tbl WHERE a <<< 0 OR b <<< ...
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
 @@
--221|221
-+100|221
+-ERROR: permission denied for table priv_test_tbl
++ERROR: operator does not exist: number <<< integer
++LINE 1: DELETE FROM tststats.priv_test_tbl WHERE a <<< 0 AND b <<< 0...
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
 @@
--247|247
-+100|247
+-a|b
+---
+-0 rows
+-
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM tststats.priv_test_view WHERE a <<< 0 AND b <<...
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
 @@
--1000|1000
-+221|1000
+-a|b
+---
+-0 rows
+-
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM tststats.priv_test_view WHERE a <<< 0 OR b <<<...
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
 @@
--100|45
-+45|45
++ERROR: operator does not exist: number <<< integer
++LINE 1: DELETE FROM tststats.priv_test_view WHERE a <<< 0 AND b <<< ...
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
 @@
--50|50
-+1|50
+-a|b
+---
+-0 rows
+-
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM tststats.priv_test_tbl WHERE a <<< 0 AND b <<<...
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
 @@
--50|50
-+1|50
+-a|b
+---
+-0 rows
+-
++ERROR: operator does not exist: number <<< integer
++LINE 1: SELECT * FROM tststats.priv_test_tbl WHERE a <<< 0 OR b <<< ...
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
 @@
--100|100
-+1|100
++ERROR: operator does not exist: number <<< integer
++LINE 1: DELETE FROM tststats.priv_test_tbl WHERE a <<< 0 AND b <<< 0...
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+=== select_parallel
 @@
--100|100
-+2|100
++ERROR: operator does not exist: number[] = integer[]
++LINE 1: ...t, int[] AS SELECT * FROM fooarr WHERE f1 = $1 AND f2 = $2;
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
 @@
--200|200
-+4|200
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
 @@
--100|100
-+2|100
+-f1|f2|f3
+---
+-1|{1,2}|one
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
 @@
--200|200
-+4|200
++ERROR: current transaction is aborted, commands ignored until end of transaction block
 @@
--200|200
-+4|200
++ERROR: current transaction is aborted, commands ignored until end of transaction block
 @@
--400|400
-+16|400
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+=== publication
 @@
--99|100
-+1|100
+-ERROR: invalid publication WHERE expression
++ERROR: operator does not exist: number =#> integer
 @@
--99|100
-+2|100
+-DETAIL: User-defined operators are not allowed.
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
 @@
--197|200
-+4|200
++ERROR: operator does not exist: number[] <@ integer[]
++LINE 1: ...estpub5 SET TABLE testpub_rf_tbl1 WHERE ARRAY[a] <@ ARRAY[2...
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+=== foreign_key
 @@
--3|100
-+2|100
++ERROR: foreign key constraint "fktable_ftest1_fkey" cannot be implemented
++DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: fk_acl_enum and number.
 @@
--100|100
-+1|100
++ERROR: ORA-00942: table or view "fktable" does not exist
++LINE 1: INSERT INTO FKTABLE VALUES 'one', 1;
++^
 @@
--100|100
-+2|100
++ERROR: ORA-00942: table or view "fktable" does not exist
 @@
--200|200
-+4|200
+-ERROR: permission denied for function fk_acl_enum_to_int4
++ERROR: ORA-00942: table or view "fktable" does not exist
++LINE 1: UPDATE FKTABLE SET ftest2 = 2;
++^
 @@
--200|200
-+4|200
++ERROR: ORA-00942: table or view "fktable" does not exist
 @@
--200|200
-+4|200
+-DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and integer.
++DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and number.
 @@
--400|400
-+16|400
+-DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and integer.
++DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and number.
 @@
--2472|2400
-+2667|2400
+-ERROR: foreign key constraint "fktable_ftest1_fkey" cannot be implemented
+-DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: pg_catalog.numeric and integer.
 @@
--1441|1250
-+804|1250
++ERROR: cannot drop table pktable because other objects depend on it
++DETAIL: constraint fktable_ftest1_fkey on table fktable depends on table pktable
++HINT: Use DROP ... CASCADE to drop the dependent objects too.
 @@
--3909|2550
-+3993|2550
++ERROR: relation "pktable" already exists
 @@
--2|100
-+1|100
++ERROR: duplicate key value violates unique constraint "pktable_pkey"
++DETAIL: Key ptest1=42 already exists.
 @@
--100|100
-+1|100
++ERROR: relation "fktable" already exists
 @@
--100|100
-+1|100
+-DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: cidr and integer.
++DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: cidr and number.
 @@
--100|100
-+1|100
+-DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: cidr and integer.
++DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: cidr and number.
 @@
--100|100
-+1|100
+-DETAIL: Key columns "ftest2" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and integer.
++DETAIL: Key columns "ftest2" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and number.
 @@
--10|10
-+1|10
+-DETAIL: Key columns "ftest2" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and integer.
++DETAIL: Key columns "ftest2" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and number.
 @@
--10|10
-+1|10
+-DETAIL: Key columns "ftest1" of the referencing table and "ptest2" of the referenced table are of incompatible types: integer and inet.
++DETAIL: Key columns "ftest1" of the referencing table and "ptest2" of the referenced table are of incompatible types: number and inet.
+@@
+-DETAIL: Key columns "ptest3" of the referencing table and "ptest2" of the referenced table are of incompatible types: integer and inet.
++DETAIL: Key columns "ptest3" of the referencing table and "ptest2" of the referenced table are of incompatible types: number and inet.
+@@
+-DETAIL: Key columns "ptest4" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and integer.
++DETAIL: Key columns "ptest4" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and number.
+@@
+-DETAIL: Key columns "ptest4" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and integer.
++DETAIL: Key columns "ptest4" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and number.
+@@
++ERROR: operator class "int_ops" does not accept data type number
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-ERROR: insert or update on table "warm" violates foreign key constraint "warm_k_fkey"
+-DETAIL: Key k=99 is not present in table "p".
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: savepoint "s" does not exist
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-ERROR: insert or update on table "cold" violates foreign key constraint "cold_k_fkey"
+-DETAIL: Key k=99 is not present in table "p".
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: savepoint "s" does not exist
+@@
+-k
+---
+-1
+-2
+-2 rows
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-k
+---
+-2
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-DETAIL: Key columns "ftest1" of the referencing table and "base1" of the referenced table are of incompatible types: cidr and integer.
++DETAIL: Key columns "ftest1" of the referencing table and "base1" of the referenced table are of incompatible types: cidr and number.
+@@
+-DETAIL: Key columns "ftest1" of the referencing table and "base1" of the referenced table are of incompatible types: cidr and integer.
++DETAIL: Key columns "ftest1" of the referencing table and "base1" of the referenced table are of incompatible types: cidr and number.
+@@
+-DETAIL: Key columns "ftest2" of the referencing table and "base1" of the referenced table are of incompatible types: inet and integer.
++DETAIL: Key columns "ftest2" of the referencing table and "base1" of the referenced table are of incompatible types: inet and number.
+@@
+-DETAIL: Key columns "ftest2" of the referencing table and "base1" of the referenced table are of incompatible types: inet and integer.
++DETAIL: Key columns "ftest2" of the referencing table and "base1" of the referenced table are of incompatible types: inet and number.
+@@
+-DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: integer and inet.
++DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: number and inet.
+@@
+-DETAIL: Key columns "base2" of the referencing table and "ptest1" of the referenced table are of incompatible types: integer and inet.
++DETAIL: Key columns "base2" of the referencing table and "ptest1" of the referenced table are of incompatible types: number and inet.
+@@
+-DETAIL: Key columns "ptest2" of the referencing table and "base1" of the referenced table are of incompatible types: inet and integer.
++DETAIL: Key columns "ptest2" of the referencing table and "base1" of the referenced table are of incompatible types: inet and number.
+@@
+-DETAIL: Key columns "ptest2" of the referencing table and "base1" of the referenced table are of incompatible types: inet and integer.
++DETAIL: Key columns "ptest2" of the referencing table and "base1" of the referenced table are of incompatible types: inet and number.
+@@
+-ERROR: insert or update on table "fk_partitioned_fk_3_1" violates foreign key constraint "fk_partitioned_fk_a_b_fkey"
+-DETAIL: Key a, b=2500, 2502 is not present in table "fk_notpartitioned_pk".
++ERROR: no partition of relation "fk_partitioned_fk_3" found for row
++DETAIL: Partition key of the failing row contains a = 2500.
+@@
+-ERROR: insert or update on table "fk_partitioned_fk_3_1" violates foreign key constraint "fk_partitioned_fk_a_b_fkey"
+-DETAIL: Key a, b=2500, 2502 is not present in table "fk_notpartitioned_pk".
++ERROR: no partition of relation "fk_partitioned_fk_3" found for row
++DETAIL: Partition key of the failing row contains a = 2500.
+@@
++ERROR: no partition of relation "fk_partitioned_fk_3" found for row
++DETAIL: Partition key of the failing row contains a = 2500.
+@@
+-ERROR: insert or update on table "fk_partitioned_fk_3_1" violates foreign key constraint "fk_partitioned_fk_a_b_fkey"
+-DETAIL: Key a, b=2502, 2503 is not present in table "fk_notpartitioned_pk".
++ERROR: no partition of relation "fk_partitioned_fk_3" found for row
++DETAIL: Partition key of the failing row contains a = 2502.
+@@
++ERROR: no partition of relation "fk_partitioned_fk_3" found for row
++DETAIL: Partition key of the failing row contains a = 2502.
+@@
+-ERROR: update or delete on table "fk_notpartitioned_pk" violates foreign key constraint "fk_partitioned_fk_a_b_fkey" on table "fk_partitioned_fk"
+-DETAIL: Key a, b=2500, 2502 is still referenced from table "fk_partitioned_fk".
+@@
++ERROR: foreign key constraint "fk_defer_main_a_fkey" cannot be implemented
++DETAIL: Key columns "a" of the referencing table and "id" of the referenced table are of incompatible types: fk_defer_vch and number.
+@@
++ERROR: ORA-00942: table or view "fk_defer_main" does not exist
++LINE 1: INSERT INTO fk_defer_main VALUES row1::fk_defer_vch;
++^
+@@
+-ERROR: insert or update on table "fk_defer_t2" violates foreign key constraint "fk_defer_t2_a_fkey"
+-DETAIL: Key a=999 is not present in table "fk_defer_t2_pk".
+@@
++ERROR: ORA-00942: table or view "fk_defer_main" does not exist
++LINE 1: INSERT INTO fk_defer_main VALUES row1::fk_defer_vch;
++^
+@@
++ERROR: ORA-00942: table or view "fk_defer_main" does not exist
+@@
++ERROR: operator class "lookup_ops" does not accept data type number
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-count
+---
+-1
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-count
+---
+-1
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: foreign key constraint "fp_reentry_fk_a_fkey" cannot be implemented
++DETAIL: Key columns "a" of the referencing table and "id" of the referenced table are of incompatible types: fp_vch and number.
+@@
++ERROR: ORA-00942: table or view "fp_reentry_fk" does not exist
++LINE 1: INSERT INTO fp_reentry_fk SELECT row1::fp_vch FROM generat...
++^
+@@
+-a|count
+---
+-1|2
+-2|2
+-2 rows
+-
++ERROR: ORA-00942: table or view "fp_reentry_fk" does not exist
++LINE 1: SELECT a, count* FROM fp_reentry_fk GROUP BY a ORDER BY a;
++^
+@@
++ERROR: ORA-00942: table or view "fp_reentry_fk" does not exist
+@@
++ERROR: foreign key constraint "fk_err_fk_a_fkey" cannot be implemented
++DETAIL: Key columns "a" of the referencing table and "id" of the referenced table are of incompatible types: fk_err_vch and number.
+@@
++ERROR: ORA-00942: table or view "fk_err_fk" does not exist
++LINE 1: INSERT INTO fk_err_fk SELECT row1::fk_err_vch FROM generat...
++^
+@@
++ERROR: ORA-00942: table or view "fk_err_fk" does not exist
++LINE 1: INSERT INTO fk_err_fk VALUES row97::fk_err_vch
++^
++QUERY: INSERT INTO fk_err_fk VALUES row97::fk_err_vch
++CONTEXT: PL/iSQL function inline_code_block line 5 at SQL statement
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-ERROR: fk_err_vcast: 97
+-CONTEXT: PL/pgSQL function fk_err_vcastfk_err_vch line 4 at RAISE
+-SQL statement "SELECT 1 FROM ONLY "public"."fk_err_pk" x WHERE "id" OPERATORpg_catalog.= $1 FOR KEY SHARE OF x"
++ERROR: ORA-00942: table or view "fk_err_fk" does not exist
++LINE 1: INSERT INTO fk_err_fk VALUES row97::fk_err_vch;
++^
+@@
++ERROR: ORA-00942: table or view "fk_err_fk" does not exist
++LINE 1: INSERT INTO fk_err_fk SELECT row2::fk_err_vch FROM generat...
++^
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: savepoint "s2" does not exist
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-a|count
+---
+-1|6
+-2|6
+-2 rows
+-
++ERROR: ORA-00942: table or view "fk_err_fk" does not exist
++LINE 1: SELECT a, count* FROM fk_err_fk GROUP BY a ORDER BY a;
++^
+@@
++ERROR: ORA-00942: table or view "fk_err_fk" does not exist
+@@
++ERROR: operator class "fp_cid_ops" does not accept data type number
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-ERROR: insert or update on table "fp_fk_cid" violates foreign key constraint "fp_fk_cid_a_fkey"
+-DETAIL: Key a=1 is not present in table "fp_pk_cid".
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: savepoint "fp_cid" does not exist
+=== xmlmap
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:element name="a" type="INTEGER" minOccurs="0"></xsd:element>
++<xsd:element name="a" type="NUMBER" minOccurs="0"></xsd:element>
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:element name="a" type="INTEGER" nillable="true"></xsd:element>
++<xsd:element name="a" type="NUMBER" nillable="true"></xsd:element>
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:element name="a" type="INTEGER" minOccurs="0"></xsd:element>
++<xsd:element name="a" type="NUMBER" minOccurs="0"></xsd:element>
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:element name="a" type="INTEGER" nillable="true"></xsd:element>
++<xsd:element name="a" type="NUMBER" nillable="true"></xsd:element>
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:simpleType name="SMALLINT">
+-<xsd:restriction base="xsd:short">
+-<xsd:maxInclusive value="32767"/>
+-<xsd:minInclusive value="-32768"/>
+-</xsd:restriction>
+-</xsd:simpleType>
+-
+@@
+-<xsd:element name="z" type="INTEGER" minOccurs="0"></xsd:element>
++<xsd:element name="z" type="NUMBER" minOccurs="0"></xsd:element>
+@@
+-<xsd:element name="v" type="SMALLINT" minOccurs="0"></xsd:element>
++<xsd:element name="v" type="NUMBER" minOccurs="0"></xsd:element>
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:element name="a" type="INTEGER" minOccurs="0"></xsd:element>
++<xsd:element name="a" type="NUMBER" minOccurs="0"></xsd:element>
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:element name="a" type="INTEGER" nillable="true"></xsd:element>
++<xsd:element name="a" type="NUMBER" nillable="true"></xsd:element>
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:element name="a" type="INTEGER" minOccurs="0"></xsd:element>
++<xsd:element name="a" type="NUMBER" minOccurs="0"></xsd:element>
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:element name="a" type="INTEGER" nillable="true"></xsd:element>
++<xsd:element name="a" type="NUMBER" nillable="true"></xsd:element>
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:element name="a" type="INTEGER" minOccurs="0"></xsd:element>
++<xsd:element name="a" type="NUMBER" minOccurs="0"></xsd:element>
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:element name="a" type="INTEGER" nillable="true"></xsd:element>
++<xsd:element name="a" type="NUMBER" nillable="true"></xsd:element>
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:element name="a" type="INTEGER" minOccurs="0"></xsd:element>
++<xsd:element name="a" type="NUMBER" minOccurs="0"></xsd:element>
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:element name="a" type="INTEGER" nillable="true"></xsd:element>
++<xsd:element name="a" type="NUMBER" nillable="true"></xsd:element>
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:simpleType name="SMALLINT">
+-<xsd:restriction base="xsd:short">
+-<xsd:maxInclusive value="32767"/>
+-<xsd:minInclusive value="-32768"/>
+-</xsd:restriction>
+-</xsd:simpleType>
+-
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-<xsd:simpleType name="SMALLINT">
+-<xsd:restriction base="xsd:short">
+-<xsd:maxInclusive value="32767"/>
+-<xsd:minInclusive value="-32768"/>
+-</xsd:restriction>
+-</xsd:simpleType>
+-
+@@
+-<xsd:simpleType name="INTEGER">
+-<xsd:restriction base="xsd:int">
+-<xsd:maxInclusive value="2147483647"/>
+-<xsd:minInclusive value="-2147483648"/>
+-</xsd:restriction>
++<xsd:simpleType name="NUMBER">
+@@
+-</xsd:simpleType>
+-
+-<xsd:simpleType name="SMALLINT">
+-<xsd:restriction base="xsd:short">
+-<xsd:maxInclusive value="32767"/>
+-<xsd:minInclusive value="-32768"/>
+-</xsd:restriction>
 === equivclass
 @@
--QUERY PLAN
----
--Nested Loop
---> Index Scan using ec1_pkey on ec1
--Index Cond: ff = 42
---> Append
---> Index Scan using ec1_expr2 on ec1 ec1_1
--Index Cond: ff + 2 + 1 = ec1.f1
---> Index Scan using ec1_expr3 on ec1 ec1_2
--Index Cond: ff + 3 + 1 = ec1.f1
---> Index Scan using ec1_expr4 on ec1 ec1_3
--Index Cond: ff + 4 = ec1.f1
--10 rows
 -
 +ERROR: operator does not exist: number = int8alias1
 +LINE 9: where ss1.x = ec1.f1 and ec1.ff = 42::int8;
@@ -793,21 +2172,6 @@
 +DETAIL: No operator of that name accepts the given argument types.
 +HINT: You might need to add explicit type casts.
 @@
--QUERY PLAN
----
--Nested Loop
--Join Filter: ec1_1.ff + 2 + 1 = ec1.f1
---> Index Scan using ec1_pkey on ec1
--Index Cond: ff = 42 AND ff = 42
--Filter: ff = f1
---> Append
---> Index Scan using ec1_expr2 on ec1 ec1_1
--Index Cond: ff + 2 + 1 = 42
---> Index Scan using ec1_expr3 on ec1 ec1_2
--Index Cond: ff + 3 + 1 = 42
---> Index Scan using ec1_expr4 on ec1 ec1_3
--Index Cond: ff + 4 = 42
--12 rows
 -
 +ERROR: operator does not exist: number = int8alias1
 +LINE 9: where ss1.x = ec1.f1 and ec1.ff = 42::int8 and ec1.ff = ec...
@@ -815,27 +2179,6 @@
 +DETAIL: No operator of that name accepts the given argument types.
 +HINT: You might need to add explicit type casts.
 @@
--QUERY PLAN
----
--Nested Loop
---> Nested Loop
---> Index Scan using ec1_pkey on ec1
--Index Cond: ff = 42
---> Append
---> Index Scan using ec1_expr2 on ec1 ec1_1
--Index Cond: ff + 2 + 1 = ec1.f1
---> Index Scan using ec1_expr3 on ec1 ec1_2
--Index Cond: ff + 3 + 1 = ec1.f1
---> Index Scan using ec1_expr4 on ec1 ec1_3
--Index Cond: ff + 4 = ec1.f1
---> Append
---> Index Scan using ec1_expr2 on ec1 ec1_4
--Index Cond: ff + 2 + 1 = ec1_1.ff + 2 + 1
---> Index Scan using ec1_expr3 on ec1 ec1_5
--Index Cond: ff + 3 + 1 = ec1_1.ff + 2 + 1
---> Index Scan using ec1_expr4 on ec1 ec1_6
--Index Cond: ff + 4 = ec1_1.ff + 2 + 1
--18 rows
 -
 +ERROR: operator does not exist: number = int8alias1
 +LINE 15: where ss1.x = ec1.f1 and ss1.x = ss2.x and ec1.ff = 42::in...
@@ -843,28 +2186,6 @@
 +DETAIL: No operator of that name accepts the given argument types.
 +HINT: You might need to add explicit type casts.
 @@
--QUERY PLAN
----
--Merge Join
--Merge Cond: ec1_4.ff + 2 + 1 = ec1_1.ff + 2 + 1
---> Merge Append
--Sort Key: ec1_4.ff + 2 + 1
---> Index Scan using ec1_expr2 on ec1 ec1_4
---> Index Scan using ec1_expr3 on ec1 ec1_5
---> Index Scan using ec1_expr4 on ec1 ec1_6
---> Materialize
---> Merge Join
--Merge Cond: ec1_1.ff + 2 + 1 = ec1.f1
---> Merge Append
--Sort Key: ec1_1.ff + 2 + 1
---> Index Scan using ec1_expr2 on ec1 ec1_1
---> Index Scan using ec1_expr3 on ec1 ec1_2
---> Index Scan using ec1_expr4 on ec1 ec1_3
---> Sort
--Sort Key: ec1.f1 USING <
---> Index Scan using ec1_pkey on ec1
--Index Cond: ff = 42
--19 rows
 -
 +ERROR: operator does not exist: number = int8alias1
 +LINE 15: where ss1.x = ec1.f1 and ss1.x = ss2.x and ec1.ff = 42::in...
@@ -872,19 +2193,6 @@
 +DETAIL: No operator of that name accepts the given argument types.
 +HINT: You might need to add explicit type casts.
 @@
--QUERY PLAN
----
--Nested Loop
---> Index Scan using ec1_pkey on ec1
--Index Cond: ff = 42
---> Append
---> Index Scan using ec1_expr2 on ec1 ec1_1
--Index Cond: ff + 2 + 1 = ec1.f1
---> Seq Scan on ec1 ec1_2
--Filter: ff + 3 + 1 = ec1.f1
---> Index Scan using ec1_expr4 on ec1 ec1_3
--Index Cond: ff + 4 = ec1.f1
--10 rows
 -
 +ERROR: operator does not exist: number = int8alias1
 +LINE 9: where ss1.x = ec1.f1 and ec1.ff = 42::int8;
@@ -892,22 +2200,6 @@
 +DETAIL: No operator of that name accepts the given argument types.
 +HINT: You might need to add explicit type casts.
 @@
--QUERY PLAN
----
--Merge Join
--Merge Cond: ec1_1.ff + 2 + 1 = ec1.f1
---> Merge Append
--Sort Key: ec1_1.ff + 2 + 1
---> Index Scan using ec1_expr2 on ec1 ec1_1
---> Sort
--Sort Key: ec1_2.ff + 3 + 1
---> Seq Scan on ec1 ec1_2
---> Index Scan using ec1_expr4 on ec1 ec1_3
---> Sort
--Sort Key: ec1.f1 USING <
---> Index Scan using ec1_pkey on ec1
--Index Cond: ff = 42
--13 rows
 -
 +ERROR: operator does not exist: number = int8alias1
 +LINE 9: where ss1.x = ec1.f1 and ec1.ff = 42::int8;
@@ -915,625 +2207,1788 @@
 +DETAIL: No operator of that name accepts the given argument types.
 +HINT: You might need to add explicit type casts.
 @@
--QUERY PLAN
----
--Nested Loop
--Join Filter: p.f1 = n.ff + n.ff::int8alias1
---> Seq Scan on ec0 n
---> Materialize
---> Seq Scan on ec1 p
--5 rows
 -
 +ERROR: cannot cast type number to int8alias1
 +LINE 3: join ec1 p on p.f1::int8 = m.ff + n.ff::int8alias1;
 +^
+=== sqljson_queryfuncs
+@@
+-
++1
+@@
+-ERROR: invalid input syntax for type integer: "1.23"
++json_value
++--
++1
++1 row
++
+@@
+-ERROR: invalid input syntax for type integer: "aaa"
++ERROR: invalid input syntax for type numeric: "aaa"
+@@
+-ERROR: invalid input syntax for type integer: " "
++ERROR: invalid input syntax for type numeric: " "
+@@
+-ERROR: invalid input syntax for type integer: "1.234"
++json_value
++--
++1
++1 row
++
+@@
+-ERROR: invalid input syntax for type integer: "1.234"
++json_value
++--
++1
++1 row
++
+@@
+-ERROR: invalid input syntax for type integer: "a"
++ERROR: invalid input syntax for type numeric: "a"
+@@
+-DETAIL: invalid input syntax for type integer: "y"
++DETAIL: invalid input syntax for type numeric: "y"
+=== sqljson_jsontable
+@@
+-[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]|2||1.23|1.23||1.23|1.23|1.23|1.23
++[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]|2|1|1.23|1.23||1.23|1.23|1.23|1.23
+@@
+-js|id|exists1|exists2|exists3|exists4
+---
+-1|1|f|0||false
+-[]|||||
+-{}|1|f|0||false
+-[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]|1|f|0||false
+-[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]|2|f|0||false
+-[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]|3|f|0||false
+-[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]|4|f|0||false
+-[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]|5|f|0||false
+-[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]|6|f|0||false
+-[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]|7|f|0||false
+-[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]|8|f|0||false
+-[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]|9|t|1|1|true
+-[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]|10|f|0||false
+-[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]|11|f|0||false
+-14 rows
+-
++ERROR: could not coerce ON ERROR expression FALSE to the RETURNING type
++DETAIL: invalid input syntax for type numeric: "false"
+@@
+-ERROR: invalid input syntax for type integer: "err"
++ERROR: invalid input syntax for type numeric: "err"
+@@
+-ERROR: invalid input syntax for type integer: "err"
++ERROR: invalid input syntax for type numeric: "err"
+@@
+-a|a
+---
+-0|f
+-1 row
+-
++ERROR: cannot cast type dint4 to pg_catalog.bool
++LINE 1: SELECT a, a::bool FROM JSON_TABLEjsonb '"a"', '$' COLUMNS ...
++^
+@@
+-ERROR: could not coerce ON ERROR expression FALSE to the RETURNING type
+-DETAIL: value for domain dint4_0 violates check constraint "dint4_0_check"
++ERROR: cannot cast type dint4_0 to pg_catalog.bool
++LINE 1: SELECT a, a::bool FROM JSON_TABLEjsonb '{"a":1}', '$' COLUM...
++^
+@@
+-ERROR: value for domain dint4_0 violates check constraint "dint4_0_check"
++ERROR: cannot cast type dint4_0 to pg_catalog.bool
++LINE 1: SELECT a, a::bool FROM JSON_TABLEjsonb '{"a":1}', '$' COLUM...
++^
+@@
+-ERROR: could not coerce ON ERROR expression FALSE to the RETURNING type
+-DETAIL: value for domain dint4_0 violates check constraint "dint4_0_check"
++ERROR: cannot cast type dint4_0 to pg_catalog.bool
++LINE 1: SELECT a, a::bool FROM JSON_TABLEjsonb '{"a":1}', '$' COLUM...
++^
+@@
+-a|a
+---
+-1|t
+-1 row
+-
++ERROR: cannot cast type dint4_0 to pg_catalog.bool
++LINE 1: SELECT a, a::bool FROM JSON_TABLEjsonb '{"a":1}', '$' COLUM...
++^
+@@
+-a
+---
+-0
+-1 row
+-
++ERROR: could not coerce ON ERROR expression FALSE to the RETURNING type
++DETAIL: invalid input syntax for type numeric: "false"
+=== plpgsql
+@@
+-ERROR: function tg_hub_adjustslots_wrongchar, integer, integer does not exist
++ERROR: function tg_hub_adjustslots_wrongchar, number, number does not exist
+@@
++ERROR: function plpgsql_arr_domain_checknumber[] does not exist
++DETAIL: No function of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+@@
++ERROR: type "plpgsql_arr_domain" does not exist
++LINE 2: declare v_test plpgsql_arr_domain;
++^
+@@
+-ERROR: value for domain plpgsql_arr_domain violates check constraint "plpgsql_arr_domain_check"
+-CONTEXT: PL/iSQL function inline_code_block line 4 at assignment
++ERROR: type "plpgsql_arr_domain" does not exist
++LINE 2: declare v_test plpgsql_arr_domain := array[1];
++^
+@@
+-NOTICE: type reference partitioned_table.a%TYPE converted to integer
++NOTICE: type reference partitioned_table.a%TYPE converted to number
+@@
+-NOTICE: type reference partitioned_table.a%TYPE converted to integer
++NOTICE: type reference partitioned_table.a%TYPE converted to number
+=== copy2
+@@
+-ERROR: invalid input syntax for type integer: "a"
++ERROR: invalid input syntax for type numeric: "a"
+@@
+-NOTICE: skipping row due to data type incompatibility at line 3 for column "k": "3333333333"
+-CONTEXT: COPY check_ign_err
+@@
+-NOTICE: 6 rows were skipped due to data type incompatibility
++NOTICE: 5 rows were skipped due to data type incompatibility
+@@
++3|{3}|3333333333
+@@
+-3 rows
++4 rows
+@@
+-ERROR: skipped more than REJECT_LIMIT 3 rows due to data type incompatibility
+-CONTEXT: COPY check_ign_err, line 5: ""
++NOTICE: 3 rows were skipped due to data type incompatibility
+@@
+-NOTICE: 4 rows were skipped due to data type incompatibility
++NOTICE: 3 rows were skipped due to data type incompatibility
+=== domain
+@@
+-integer[]
++number[]
+@@
+-CONTEXT: PL/iSQL function array_elem_checkinteger line 5 at assignment
++CONTEXT: PL/iSQL function array_elem_checknumber line 5 at assignment
+@@
+-CONTEXT: PL/iSQL function dom_checkinteger line 4 at assignment
++CONTEXT: PL/iSQL function dom_checknumber line 4 at assignment
+@@
+-CONTEXT: PL/iSQL function dom_checkinteger line 4 at assignment
++CONTEXT: PL/iSQL function dom_checknumber line 4 at assignment
+@@
+-regression|public|con|integer|||||||||32|2|0|||||regression|pg_catalog|int4|||||1
+-regression|public|dom|integer|||||||||32|2|0|||||regression|pg_catalog|int4|||||1
++regression|public|con|USER-DEFINED|||||||||38|10|0|||||regression|sys|number|||||1
++regression|public|dom|USER-DEFINED|||||||||38|10|0|||||regression|sys|number|||||1
+@@
+-regression|public|things|integer|||||||||32|2|0|||||regression|pg_catalog|int4|||||1
++regression|public|things|USER-DEFINED|||||||||38|10|0|||||regression|sys|number|||||1
+=== truncate
+@@
+-pktb|pkval|fktb|fkval
+---
+-0 rows
+-
++ERROR: structure of query does not match function result type
++DETAIL: Returned type integer does not match expected type integer in column "pkval" position 2.
++CONTEXT: SQL statement "SELECT
++pk.tableoid::regclass, pk.a, fk.tableoid::regclass, fk.a
++FROM truncprim pk FULL JOIN truncpart fk USING a
++ORDER BY 2, 4"
++PL/pgSQL function tp_chk_data line 3 at RETURN QUERY
+@@
+-pktb|pkval|fktb|fkval
+---
+-0 rows
+-
++ERROR: structure of query does not match function result type
++DETAIL: Returned type integer does not match expected type integer in column "pkval" position 2.
++CONTEXT: SQL statement "SELECT
++pk.tableoid::regclass, pk.a, fk.tableoid::regclass, fk.a
++FROM truncprim pk FULL JOIN truncpart fk USING a
++ORDER BY 2, 4"
++PL/pgSQL function tp_chk_data line 3 at RETURN QUERY
+@@
+-pktb|pkval|fktb|fkval
+---
+-truncprim|1||
+-truncprim|100||
+-truncprim|150||
+-3 rows
+-
++ERROR: structure of query does not match function result type
++DETAIL: Returned type integer does not match expected type integer in column "pkval" position 2.
++CONTEXT: SQL statement "SELECT
++pk.tableoid::regclass, pk.a, fk.tableoid::regclass, fk.a
++FROM truncprim pk FULL JOIN truncpart fk USING a
++ORDER BY 2, 4"
++PL/pgSQL function tp_chk_data line 3 at RETURN QUERY
 === alter_table
+@@
+-DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and integer.
++DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and number.
+@@
+-DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and integer.
++DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and number.
+@@
+-ERROR: foreign key constraint "fktable_ftest1_fkey" cannot be implemented
+-DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: pg_catalog.numeric and integer.
+@@
+-DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: cidr and integer.
++DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: cidr and number.
+@@
+-DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: cidr and integer.
++DETAIL: Key columns "ftest1" of the referencing table and "ptest1" of the referenced table are of incompatible types: cidr and number.
+@@
+-DETAIL: Key columns "ftest1" of the referencing table and "ptest2" of the referenced table are of incompatible types: integer and inet.
++DETAIL: Key columns "ftest1" of the referencing table and "ptest2" of the referenced table are of incompatible types: number and inet.
+@@
+-DETAIL: Key columns "ftest2" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and integer.
++DETAIL: Key columns "ftest2" of the referencing table and "ptest1" of the referenced table are of incompatible types: inet and number.
+@@
+-ERROR: column "f1" cannot be cast automatically to type integer
++ERROR: column "f1" cannot be cast automatically to type number
+@@
+-ERROR: operator does not exist: pg_catalog.bool <= integer
++ERROR: operator does not exist: pg_catalog.bool <= number
+@@
+-f
++t
+@@
+-ERROR: column data type integer can only have storage PLAIN
 @@
 -more|integer||||plain|
 +more|number||||main|
+@@
++ERROR: table "tt0" has different type for column "x"
+@@
+-ERROR: table "tt1" has different type for column "y"
++ERROR: table "tt1" has different type for column "x"
+@@
+-ERROR: table "tt2" has different type for column "y"
++ERROR: table "tt2" has different type for column "x"
+@@
+-ERROR: table is missing column "y"
++ERROR: table "tt4" has different type for column "x"
+@@
+-ERROR: table has extra column "z"
++ERROR: table "tt5" has different type for column "x"
+@@
++ERROR: table "tt7" has different type for column "x"
+@@
++ERROR: table "tt7" has different type for column "x"
+@@
++ERROR: "tt7" is not a typed table
+@@
+-ERROR: collations are not supported by type integer
++ERROR: collations are not supported by type number
+@@
+-DETAIL: Key columns "id" of the referencing table and "id" of the referenced table are of incompatible types: text and integer.
++DETAIL: Key columns "id" of the referencing table and "id" of the referenced table are of incompatible types: text and number.
+@@
++ERROR: operator class "part_test_int4_ops" does not accept data type number
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
+-ALTER TABLE hash_parted ATTACH PARTITION fail_part FOR VALUES WITH MODULUS 8, REMAINDER 4;
+-ERROR: partition "fail_part" would overlap partition "hpart_1"
+-LINE 1: ...hash_parted ATTACH PARTITION fail_part FOR VALUES WITH MODU...
++ERROR: ORA-00942: table or view "hpart_1" does not exist
++LINE 1: CREATE TABLE fail_part LIKE hpart_1;
+@@
++ALTER TABLE hash_parted ATTACH PARTITION fail_part FOR VALUES WITH MODULUS 8, REMAINDER 4;
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
+-ERROR: partition "fail_part" would overlap partition "hpart_1"
+-LINE 1: ...hash_parted ATTACH PARTITION fail_part FOR VALUES WITH MODU...
+-^
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "fail_part" does not exist
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
++LINE 1: CREATE TABLE hpart_2 LIKE hash_parted;
++^
+@@
++ERROR: ORA-00942: table or view "hpart_2" does not exist
++LINE 1: INSERT INTO hpart_2 VALUES 3, 0;
++^
+@@
+-ERROR: partition constraint of relation "hpart_2" is violated by some row
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "hpart_2" does not exist
++LINE 1: DELETE FROM hpart_2;
++^
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
++LINE 2: LIKE hash_parted
++^
+@@
++ERROR: ORA-00942: table or view "hpart_5" does not exist
+@@
++ERROR: ORA-00942: table or view "hpart_5_a" does not exist
++LINE 1: INSERT INTO hpart_5_a a, b VALUES 7, 1;
++^
+@@
+-ERROR: partition constraint of relation "hpart_5_a" is violated by some row
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "hpart_5_a" does not exist
++LINE 1: DELETE FROM hpart_5_a;
++^
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
++LINE 1: CREATE TABLE fail_partLIKE hash_parted;
++^
+@@
+-ERROR: modulus for hash partition must be an integer value greater than zero
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
+-ERROR: remainder for hash partition must be less than modulus
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
+-ERROR: every hash partition modulus must be a factor of the next larger modulus
+-DETAIL: The new modulus 3 is not a factor of 4, the modulus of existing partition "hpart_1".
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "fail_part" does not exist
+@@
+-ERROR: ORA-00942: table or view "hpart_4" does not exist
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
+-ERROR: relation "not_a_part" is not a partition of relation "hash_parted"
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: ORA-00942: table or view "hash_parted" does not exist
+@@
++ERROR: operator class "at_test_sql_partop" does not accept data type number
+@@
++ERROR: ORA-00942: table or view "at_test_sql_partop" does not exist
+@@
++ERROR: ORA-00942: table or view "at_test_sql_partop" does not exist
+=== polymorphism
+@@
+-ERROR: function dfuncinteger does not exist
++ERROR: function dfuncnumber does not exist
+=== rowtypes
+@@
+-ERROR: column "f1" is of type integer but expression is of type compos
++ERROR: column "f1" is of type number but expression is of type compos
+=== largeobject
+@@
++ERROR: cannot cast type pg_catalog.bit to number
++LINE 1: UPDATE lotest_stash_values SET fd = lo_openloid, CASTx'200...
++^
+@@
+-lowrite
+---
+-848
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_close
+---
+-0
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: cannot cast type pg_catalog.bit to number
++LINE 1: UPDATE lotest_stash_values SET fd=lo_openloid, CASTx'20000...
++^
+@@
+-lo_lseek
+---
+-104
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-loread
+---
+-A host, of golden daffodils;
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_lseek
+---
+-113
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lowrite
+---
+-1
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_tell
+---
+-114
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_lseek
+---
+-104
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-loread
+---
+-A host, on golden daffodils;
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_close
+---
+-0
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: cannot cast type pg_catalog.bit to number
++LINE 1: UPDATE lotest_stash_values SET fd=lo_openloid, CASTx'20000...
++^
+@@
+-lo_truncate
+---
+-0
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-loread
+---
+-\012I wandered
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_truncate
+---
+-0
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-loread
+---
+-\000\000\000\000\000\000\000\000\000\000
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_lseek
+---
+-10000
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_tell
+---
+-10000
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_truncate
+---
+-0
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_lseek
+---
+-5000
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_tell
+---
+-5000
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_close
+---
+-0
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: cannot cast type pg_catalog.bit to number
++LINE 1: UPDATE lotest_stash_values SET fd = lo_openloid, CASTx'200...
++^
+@@
+-lo_lseek64
+---
+-4294967296
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lowrite
+---
+-10
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_tell64
+---
+-4294967306
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_lseek64
+---
+-4294967296
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_tell64
+---
+-4294967296
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-loread
+---
+-offset:4GB
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_truncate64
+---
+-0
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_lseek64
+---
+-5000000000
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_tell64
+---
+-5000000000
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_truncate64
+---
+-0
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_lseek64
+---
+-3000000000
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_tell64
+---
+-3000000000
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_close
+---
+-0
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
++ERROR: cannot cast type pg_catalog.bit to number
++LINE 1: UPDATE lotest_stash_values SET fd=lo_openloid, CASTx'20000...
++^
+@@
+-lo_lseek
+---
+-680800
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_lseek
+---
+-2030
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-loread
+---
+-44\011144\0111144\0114144\0119144\01188\01189\011SNAAAA\011F
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_tell
+---
+-2066
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_lseek
+---
+-2040
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lowrite
+---
+-16
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_lseek
+---
+-2030
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-loread
+---
+-44\011144\011114abcdefghijklmnop9\011SNAAAA\011F
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
+@@
+-lo_close
+---
+-0
+-1 row
+-
++ERROR: current transaction is aborted, commands ignored until end of transaction block
 === with
 @@
 -sum|pg_catalog.int8||||plain|
 +sum|number||||main|
-=== partition_join
-@@
--Hash Cond: t2_1.b + t2_1.a OPERATORpg_catalog./ 2 = t1_1.a + t1_1.b OPERATORpg_catalog./ 2
---> Seq Scan on prt2_e_p1 t2_1
---> Hash
-+Hash Cond: t1_1.a + t1_1.b::pg_catalog.float8 / 2::pg_catalog.float8 = t2_1.b + t2_1.a::pg_catalog.float8 / 2::pg_catalog.float8
-@@
---> Hash Join
--Hash Cond: t2_2.b + t2_2.a OPERATORpg_catalog./ 2 = t1_2.a + t1_2.b OPERATORpg_catalog./ 2
---> Seq Scan on prt2_e_p2 t2_2
-@@
-+-> Seq Scan on prt2_e_p1 t2_1
-+-> Hash Join
-+Hash Cond: t1_2.a + t1_2.b::pg_catalog.float8 / 2::pg_catalog.float8 = t2_2.b + t2_2.a::pg_catalog.float8 / 2::pg_catalog.float8
-@@
---> Hash Join
--Hash Cond: t2_3.b + t2_3.a OPERATORpg_catalog./ 2 = t1_3.a + t1_3.b OPERATORpg_catalog./ 2
---> Seq Scan on prt2_e_p3 t2_3
-@@
-+-> Seq Scan on prt2_e_p2 t2_2
-+-> Hash Join
-+Hash Cond: t1_3.a + t1_3.b::pg_catalog.float8 / 2::pg_catalog.float8 = t2_3.b + t2_3.a::pg_catalog.float8 / 2::pg_catalog.float8
-@@
-+-> Hash
-+-> Seq Scan on prt2_e_p3 t2_3
-@@
-+-> Hash Join
-+Hash Cond: t3.a + t3.b::pg_catalog.float8 / 2::pg_catalog.float8 = t1.a::pg_catalog.float8
-+-> Append
-+-> Seq Scan on prt1_e_p1 t3_1
-+-> Seq Scan on prt1_e_p2 t3_2
-+-> Seq Scan on prt1_e_p3 t3_3
-+-> Hash
-@@
---> Nested Loop
--Join Filter: t1_1.a = t3_1.a + t3_1.b OPERATORpg_catalog./ 2
-@@
---> Index Scan using iprt1_e_p1_ab2 on prt1_e_p1 t3_1
--Index Cond: a + b OPERATORpg_catalog./ 2 = t2_1.b
---> Nested Loop
--Join Filter: t1_2.a = t3_2.a + t3_2.b OPERATORpg_catalog./ 2
-@@
---> Index Scan using iprt1_e_p2_ab2 on prt1_e_p2 t3_2
--Index Cond: a + b OPERATORpg_catalog./ 2 = t2_2.b
---> Nested Loop
--Join Filter: t1_3.a = t3_3.a + t3_3.b OPERATORpg_catalog./ 2
-@@
---> Index Scan using iprt1_e_p3_ab2 on prt1_e_p3 t3_3
--Index Cond: a + b OPERATORpg_catalog./ 2 = t2_3.b
--33 rows
-+28 rows
-@@
---> Append
-@@
--Hash Cond: t3_1.a + t3_1.b OPERATORpg_catalog./ 2 = t1_1.a
-+Hash Cond: t3.a + t3.b::pg_catalog.float8 / 2::pg_catalog.float8 = t1.a::pg_catalog.float8
-+-> Append
-@@
-+-> Seq Scan on prt1_e_p2 t3_2
-+-> Seq Scan on prt1_e_p3 t3_3
-@@
-+-> Append
-@@
--Hash Cond: t3_2.a + t3_2.b OPERATORpg_catalog./ 2 = t1_2.a
---> Seq Scan on prt1_e_p2 t3_2
---> Hash
---> Hash Right Join
-@@
--Hash Cond: t3_3.a + t3_3.b OPERATORpg_catalog./ 2 = t1_3.a
---> Seq Scan on prt1_e_p3 t3_3
---> Hash
---> Hash Right Join
-@@
--33 rows
-+28 rows
-@@
-+-> Hash Right Join
-+Hash Cond: t2.b = t1.a
-@@
---> Nested Loop Left Join
-+-> Seq Scan on prt2_p1 t2_1
-+-> Seq Scan on prt2_p2 t2_2
-+-> Seq Scan on prt2_p3 t2_3
-+-> Hash
-@@
--Hash Cond: t1_1.a = t3_1.a + t3_1.b OPERATORpg_catalog./ 2
-+Hash Cond: t1.a::pg_catalog.float8 = t3.a + t3.b::pg_catalog.float8 / 2::pg_catalog.float8
-+-> Append
-@@
-+-> Seq Scan on prt1_p2 t1_2
-+-> Seq Scan on prt1_p3 t1_3
-@@
-+-> Append
-@@
---> Index Scan using iprt2_p1_b on prt2_p1 t2_1
--Index Cond: b = t1_1.a
---> Nested Loop Left Join
---> Hash Right Join
--Hash Cond: t1_2.a = t3_2.a + t3_2.b OPERATORpg_catalog./ 2
---> Seq Scan on prt1_p2 t1_2
---> Hash
-@@
---> Index Scan using iprt2_p2_b on prt2_p2 t2_2
--Index Cond: b = t1_2.a
---> Nested Loop Left Join
---> Hash Right Join
--Hash Cond: t1_3.a = t3_3.a + t3_3.b OPERATORpg_catalog./ 2
---> Seq Scan on prt1_p3 t1_3
---> Hash
-@@
---> Index Scan using iprt2_p3_b on prt2_p3 t2_3
--Index Cond: b = t1_3.a
--30 rows
-+23 rows
-@@
---> Append
-@@
--Hash Cond: prt1_1.a = prt1_e_1.a + prt1_e_1.b OPERATORpg_catalog./ 2
--Filter: prt1_1.a = 50 OR prt2_1.b = 75 OR prt1_e_1.a + prt1_e_1.b OPERATORpg_catalog./ 2 = 50
-+Hash Cond: prt1.a::pg_catalog.float8 = prt1_e.a + prt1_e.b::pg_catalog.float8 / 2::pg_catalog.float8
-+Filter: prt1.a = 50 OR prt2.b = 75 OR prt1_e.a + prt1_e.b::pg_catalog.float8 / 2::pg_catalog.float8 = 50::pg_catalog.float8
-+-> Append
-@@
---> Hash
---> Seq Scan on prt1_e_p1 prt1_e_1
--Filter: c = 0
---> Hash Full Join
--Hash Cond: prt1_2.a = prt1_e_2.a + prt1_e_2.b OPERATORpg_catalog./ 2
--Filter: prt1_2.a = 50 OR prt2_2.b = 75 OR prt1_e_2.a + prt1_e_2.b OPERATORpg_catalog./ 2 = 50
-@@
---> Hash
---> Seq Scan on prt1_e_p2 prt1_e_2
--Filter: c = 0
---> Hash Full Join
--Hash Cond: prt1_3.a = prt1_e_3.a + prt1_e_3.b OPERATORpg_catalog./ 2
--Filter: prt1_3.a = 50 OR prt2_3.b = 75 OR prt1_e_3.a + prt1_e_3.b OPERATORpg_catalog./ 2 = 50
-@@
-+-> Append
-+-> Seq Scan on prt1_e_p1 prt1_e_1
-+Filter: c = 0
-+-> Seq Scan on prt1_e_p2 prt1_e_2
-+Filter: c = 0
-@@
--42 rows
-+35 rows
-@@
--Merge Append
-+Sort
-@@
---> Nested Loop
--Join Filter: t1_2.a = t1_5.b
---> Unique
---> Sort
--Sort Key: t1_5.b
-+-> Hash Right Semi Join
-+Hash Cond: t1_1.b = t1.a
-@@
--Hash Cond: t2_1.a + t2_1.b OPERATORpg_catalog./ 2 = t1_5.b
-+Hash Cond: t2.a + t2.b::pg_catalog.float8 / 2::pg_catalog.float8 = t1_1.b::pg_catalog.float8
-+-> Append
-@@
-+-> Seq Scan on prt1_e_p2 t2_2
-+-> Seq Scan on prt1_e_p3 t2_3
-@@
-+-> Append
-@@
---> Index Scan using iprt1_p1_a on prt1_p1 t1_2
--Index Cond: a = t2_1.a + t2_1.b OPERATORpg_catalog./ 2
--Filter: b = 0
---> Nested Loop
--Join Filter: t1_3.a = t1_6.b
---> Unique
---> Sort
--Sort Key: t1_6.b
---> Hash Join
--Hash Cond: t2_2.a + t2_2.b OPERATORpg_catalog./ 2 = t1_6.b
---> Seq Scan on prt1_e_p2 t2_2
---> Hash
-@@
---> Index Scan using iprt1_p2_a on prt1_p2 t1_3
--Index Cond: a = t2_2.a + t2_2.b OPERATORpg_catalog./ 2
--Filter: b = 0
---> Nested Loop
--Join Filter: t1_4.a = t1_7.b
---> Unique
---> Sort
--Sort Key: t1_7.b
---> Nested Loop
-@@
---> Index Scan using iprt1_e_p3_ab2 on prt1_e_p3 t2_3
--Index Cond: a + b OPERATORpg_catalog./ 2 = t1_7.b
---> Index Scan using iprt1_p3_a on prt1_p3 t1_4
--Index Cond: a = t2_3.a + t2_3.b OPERATORpg_catalog./ 2
-+-> Hash
-+-> Append
-+-> Seq Scan on prt1_p1 t1_2
-+Filter: b = 0
-+-> Seq Scan on prt1_p2 t1_3
-+Filter: b = 0
-+-> Seq Scan on prt1_p3 t1_4
-@@
--43 rows
-+26 rows
-@@
--Merge Append
-+Sort
-@@
---> Nested Loop
---> Unique
---> Sort
--Sort Key: t1_6.b
-@@
--Hash Cond: t1_6.b = t1_9.a + t1_9.b OPERATORpg_catalog./ 2
---> Seq Scan on prt2_p1 t1_6
---> Hash
---> Seq Scan on prt1_e_p1 t1_9
--Filter: c = 0
---> Index Scan using iprt1_p1_a on prt1_p1 t1_3
--Index Cond: a = t1_6.b
-+Hash Cond: t1.a = t1_1.b
-+-> Append
-+-> Seq Scan on prt1_p1 t1_3
-@@
---> Nested Loop
---> Unique
---> Sort
--Sort Key: t1_7.b
-+-> Seq Scan on prt1_p2 t1_4
-+Filter: b = 0
-+-> Seq Scan on prt1_p3 t1_5
-+Filter: b = 0
-+-> Hash
-@@
--Hash Cond: t1_7.b = t1_10.a + t1_10.b OPERATORpg_catalog./ 2
-+Hash Cond: t1_1.b::pg_catalog.float8 = t1_2.a + t1_2.b::pg_catalog.float8 / 2::pg_catalog.float8
-+-> Append
-+-> Seq Scan on prt2_p1 t1_6
-@@
-+-> Seq Scan on prt2_p3 t1_8
-@@
-+-> Append
-+-> Seq Scan on prt1_e_p1 t1_9
-+Filter: c = 0
-@@
---> Index Scan using iprt1_p2_a on prt1_p2 t1_4
--Index Cond: a = t1_7.b
--Filter: b = 0
---> Nested Loop
---> Unique
---> Sort
--Sort Key: t1_8.b
---> Hash Semi Join
--Hash Cond: t1_8.b = t1_11.a + t1_11.b OPERATORpg_catalog./ 2
---> Seq Scan on prt2_p3 t1_8
---> Hash
-@@
---> Index Scan using iprt1_p3_a on prt1_p3 t1_5
--Index Cond: a = t1_8.b
--Filter: b = 0
--41 rows
-+26 rows
-@@
--Merge Append
--Sort Key: t1.a
---> Merge Semi Join
--Merge Cond: t1_3.a = t1_6.b
-+Merge Semi Join
-+Merge Cond: t1.a = t1_1.b
-@@
--Sort Key: t1_3.a
-+Sort Key: t1.a
-+-> Append
-@@
-+-> Seq Scan on prt1_p2 t1_4
-+-> Seq Scan on prt1_p3 t1_5
-+-> Sort
-+Sort Key: t1_1.b
-@@
--Merge Cond: t1_6.b = t1_9.a + t1_9.b OPERATORpg_catalog./ 2
-+Merge Cond: t1_1.b::pg_catalog.float8 = t1_2.a + t1_2.b::pg_catalog.float8 / 2::pg_catalog.float8
-@@
--Sort Key: t1_6.b
-+Sort Key: t1_1.b::pg_catalog.float8
-+-> Result
-+-> Append
-@@
-+-> Seq Scan on prt2_p2 t1_7
-+-> Seq Scan on prt2_p3 t1_8
-@@
--Sort Key: t1_9.a + t1_9.b OPERATORpg_catalog./ 2
-+Sort Key: t1_2.a + t1_2.b::pg_catalog.float8 / 2::pg_catalog.float8
-+-> Result
-+-> Append
-@@
---> Merge Semi Join
--Merge Cond: t1_4.a = t1_7.b
---> Sort
--Sort Key: t1_4.a
---> Seq Scan on prt1_p2 t1_4
---> Merge Semi Join
--Merge Cond: t1_7.b = t1_10.a + t1_10.b OPERATORpg_catalog./ 2
---> Sort
--Sort Key: t1_7.b
---> Seq Scan on prt2_p2 t1_7
---> Sort
--Sort Key: t1_10.a + t1_10.b OPERATORpg_catalog./ 2
-@@
---> Merge Semi Join
--Merge Cond: t1_5.a = t1_8.b
---> Sort
--Sort Key: t1_5.a
---> Seq Scan on prt1_p3 t1_5
---> Merge Semi Join
--Merge Cond: t1_8.b = t1_11.a + t1_11.b OPERATORpg_catalog./ 2
---> Sort
--Sort Key: t1_8.b
---> Seq Scan on prt2_p3 t1_8
---> Sort
--Sort Key: t1_11.a + t1_11.b OPERATORpg_catalog./ 2
-@@
--44 rows
-+29 rows
-@@
--Sort
-+Incremental Sort
-@@
---> Append
-+Presorted Key: t1.a
-@@
--Merge Cond: t1_1.a = t2_1.b
-+Merge Cond: t1.a = t2.b
-@@
--Sort Key: t1_1.a
-+Sort Key: t1.a
-@@
--Merge Cond: t3_1.a + t3_1.b OPERATORpg_catalog./ 2 = t1_1.a
-+Merge Cond: t3.a + t3.b::pg_catalog.float8 / 2::pg_catalog.float8 = t1.a::pg_catalog.float8
-@@
--Sort Key: t3_1.a + t3_1.b OPERATORpg_catalog./ 2
-+Sort Key: t3.a + t3.b::pg_catalog.float8 / 2::pg_catalog.float8
-+-> Result
-+-> Append
-@@
---> Sort
--Sort Key: t1_1.a
---> Seq Scan on prt1_p1 t1_1
---> Sort
--Sort Key: t2_1.b
---> Seq Scan on prt2_p1 t2_1
---> Merge Left Join
--Merge Cond: t1_2.a = t2_2.b
---> Sort
--Sort Key: t1_2.a
---> Merge Left Join
--Merge Cond: t3_2.a + t3_2.b OPERATORpg_catalog./ 2 = t1_2.a
---> Sort
--Sort Key: t3_2.a + t3_2.b OPERATORpg_catalog./ 2
-@@
---> Sort
--Sort Key: t1_2.a
---> Seq Scan on prt1_p2 t1_2
---> Sort
--Sort Key: t2_2.b
---> Seq Scan on prt2_p2 t2_2
---> Merge Left Join
--Merge Cond: t1_3.a = t2_3.b
---> Sort
--Sort Key: t1_3.a
---> Merge Left Join
--Merge Cond: t3_3.a + t3_3.b OPERATORpg_catalog./ 2 = t1_3.a
---> Sort
--Sort Key: t3_3.a + t3_3.b OPERATORpg_catalog./ 2
-@@
--Sort Key: t1_3.a
-+Sort Key: t1.a::pg_catalog.float8
-+-> Result
-+-> Append
-+-> Seq Scan on prt1_p1 t1_1
-+-> Seq Scan on prt1_p2 t1_2
-@@
--Sort Key: t2_3.b
-+Sort Key: t2.b
-+-> Append
-+-> Seq Scan on prt2_p1 t2_1
-+-> Seq Scan on prt2_p2 t2_2
-@@
--51 rows
-+32 rows
-@@
---> Append
-@@
--Hash Cond: prt1_m_1.a = prt2_m_1.b + prt2_m_1.a OPERATORpg_catalog./ 2 AND prt1_m_1.a + prt1_m_1.b OPERATORpg_catalog./ 2 = prt2_m_1.b
-+Hash Cond: prt1_m.a::pg_catalog.float8 = prt2_m.b + prt2_m.a::pg_catalog.float8 / 2::pg_catalog.float8 AND prt1_m.a + prt1_m.b::pg_catalog.float8 / 2::pg_catalog.float8 = prt2_m.b::pg_catalog.float8
-+-> Append
-@@
---> Hash
---> Seq Scan on prt2_m_p1 prt2_m_1
--Filter: c = 0
---> Hash Full Join
--Hash Cond: prt1_m_2.a = prt2_m_2.b + prt2_m_2.a OPERATORpg_catalog./ 2 AND prt1_m_2.a + prt1_m_2.b OPERATORpg_catalog./ 2 = prt2_m_2.b
-@@
---> Hash
---> Seq Scan on prt2_m_p2 prt2_m_2
--Filter: c = 0
---> Hash Full Join
--Hash Cond: prt1_m_3.a = prt2_m_3.b + prt2_m_3.a OPERATORpg_catalog./ 2 AND prt1_m_3.a + prt1_m_3.b OPERATORpg_catalog./ 2 = prt2_m_3.b
-@@
-+-> Append
-+-> Seq Scan on prt2_m_p1 prt2_m_1
-+Filter: c = 0
-+-> Seq Scan on prt2_m_p2 prt2_m_2
-+Filter: c = 0
-@@
--24 rows
-+19 rows
-@@
--Hash Join
--Hash Cond: t2.b + t2.a OPERATORpg_catalog./ 2 = t1.a
-+Merge Join
-+Merge Cond: t2.b + t2.a::pg_catalog.float8 / 2::pg_catalog.float8 = t1.a::pg_catalog.float8
-+-> Sort
-+Sort Key: t2.b + t2.a::pg_catalog.float8 / 2::pg_catalog.float8
-+-> Result
-@@
---> Hash
-+-> Sort
-+Sort Key: t1.a::pg_catalog.float8
-+-> Result
-@@
--11 rows
-+16 rows
-@@
--Filter: a = prtx1_1.a
-+Filter: a = prtx1_1.a AND b = prtx1_1.b + 1 OR c = 99
-@@
--Index Cond: b = prtx1_1.b + 1
-+Index Cond: b = number_int8_exactprtx1_1.b + 1
-@@
--Filter: a = prtx1_2.a
-+Filter: a = prtx1_2.a AND b = prtx1_2.b + 1 OR c = 99
-@@
--Index Cond: b = prtx1_2.b + 1
-+Index Cond: b = number_int8_exactprtx1_2.b + 1
+@@
+-id|path|id|path
+---
+-2|{2}|4|{2,4}
+-2|{2}|5|{2,5}
+-2|{2}|6|{2,6}
+-2|{2}|9|{2,4,9}
+-2|{2}|10|{2,4,10}
+-2|{2}|14|{2,4,9,14}
+-3|{3}|7|{3,7}
+-3|{3}|8|{3,8}
+-3|{3}|11|{3,7,11}
+-3|{3}|12|{3,7,12}
+-3|{3}|13|{3,7,13}
+-3|{3}|15|{3,7,11,15}
+-3|{3}|16|{3,7,11,16}
+-13 rows
+-
++ERROR: recursive query "t" column 2 has type integer[] in non-recursive term but type number[] overall
++HINT: Cast the output of the non-recursive term to the correct type.
+@@
+-id|count
+---
+-2|6
+-3|7
+-2 rows
+-
++ERROR: recursive query "t" column 2 has type integer[] in non-recursive term but type number[] overall
++HINT: Cast the output of the non-recursive term to the correct type.
+@@
+-id|path|t2
+---
+-1|{}|1,{}
+-2|{2}|2,{2}
+-3|{3}|3,{3}
+-4|{2,4}|4,"{2,4}"
+-5|{2,5}|5,"{2,5}"
+-6|{2,6}|6,"{2,6}"
+-7|{3,7}|7,"{3,7}"
+-8|{3,8}|8,"{3,8}"
+-9|{2,4,9}|9,"{2,4,9}"
+-10|{2,4,10}|10,"{2,4,10}"
+-11|{3,7,11}|11,"{3,7,11}"
+-12|{3,7,12}|12,"{3,7,12}"
+-13|{3,7,13}|13,"{3,7,13}"
+-14|{2,4,9,14}|14,"{2,4,9,14}"
+-15|{3,7,11,15}|15,"{3,7,11,15}"
+-16|{3,7,11,16}|16,"{3,7,11,16}"
+-16 rows
+-
++ERROR: recursive query "t" column 2 has type integer[] in non-recursive term but type number[] overall
++HINT: Cast the output of the non-recursive term to the correct type.
+@@
+-1|2|arc 1 -> 2|f|{"5,1","1,2"}
+-1|3|arc 1 -> 3|f|{"5,1","1,3"}
+-1|4|arc 1 -> 4|f|{"5,1","1,4"}
+@@
+-1|2|arc 1 -> 2|f|{"4,5","5,1","1,2"}
+-1|3|arc 1 -> 3|f|{"4,5","5,1","1,3"}
++1|4|arc 1 -> 4|f|{"5,1","1,4"}
++1|3|arc 1 -> 3|f|{"5,1","1,3"}
++1|2|arc 1 -> 2|f|{"5,1","1,2"}
++5|1|arc 5 -> 1|f|{"1,4","4,5","5,1"}
+@@
+-2|3|arc 2 -> 3|f|{"5,1","1,2","2,3"}
++1|3|arc 1 -> 3|f|{"4,5","5,1","1,3"}
++1|2|arc 1 -> 2|f|{"4,5","5,1","1,2"}
+@@
+-5|1|arc 5 -> 1|f|{"1,4","4,5","5,1"}
+-1|2|arc 1 -> 2|f|{"1,4","4,5","5,1","1,2"}
+-1|3|arc 1 -> 3|f|{"1,4","4,5","5,1","1,3"}
++2|3|arc 2 -> 3|f|{"5,1","1,2","2,3"}
+@@
+-2|3|arc 2 -> 3|f|{"4,5","5,1","1,2","2,3"}
++1|3|arc 1 -> 3|f|{"1,4","4,5","5,1","1,3"}
++1|2|arc 1 -> 2|f|{"1,4","4,5","5,1","1,2"}
+@@
++2|3|arc 2 -> 3|f|{"4,5","5,1","1,2","2,3"}
+@@
+-1|2|arc 1 -> 2|f|{"5,1","1,2"}
+-1|3|arc 1 -> 3|f|{"5,1","1,3"}
+-1|4|arc 1 -> 4|f|{"5,1","1,4"}
+@@
+-1|2|arc 1 -> 2|f|{"4,5","5,1","1,2"}
+-1|3|arc 1 -> 3|f|{"4,5","5,1","1,3"}
++1|4|arc 1 -> 4|f|{"5,1","1,4"}
++1|3|arc 1 -> 3|f|{"5,1","1,3"}
++1|2|arc 1 -> 2|f|{"5,1","1,2"}
++5|1|arc 5 -> 1|f|{"1,4","4,5","5,1"}
+@@
+-2|3|arc 2 -> 3|f|{"5,1","1,2","2,3"}
++1|3|arc 1 -> 3|f|{"4,5","5,1","1,3"}
++1|2|arc 1 -> 2|f|{"4,5","5,1","1,2"}
+@@
+-5|1|arc 5 -> 1|f|{"1,4","4,5","5,1"}
+-1|2|arc 1 -> 2|f|{"1,4","4,5","5,1","1,2"}
+-1|3|arc 1 -> 3|f|{"1,4","4,5","5,1","1,3"}
++2|3|arc 2 -> 3|f|{"5,1","1,2","2,3"}
+@@
+-2|3|arc 2 -> 3|f|{"4,5","5,1","1,2","2,3"}
++1|3|arc 1 -> 3|f|{"1,4","4,5","5,1","1,3"}
++1|2|arc 1 -> 2|f|{"1,4","4,5","5,1","1,2"}
+@@
++2|3|arc 2 -> 3|f|{"4,5","5,1","1,2","2,3"}
+@@
+-1|2|arc 1 -> 2|f|{"5,1","1,2"}
+-1|3|arc 1 -> 3|f|{"5,1","1,3"}
+-1|4|arc 1 -> 4|f|{"5,1","1,4"}
+@@
+-1|2|arc 1 -> 2|f|{"4,5","5,1","1,2"}
+-1|3|arc 1 -> 3|f|{"4,5","5,1","1,3"}
++1|4|arc 1 -> 4|f|{"5,1","1,4"}
++1|3|arc 1 -> 3|f|{"5,1","1,3"}
++1|2|arc 1 -> 2|f|{"5,1","1,2"}
++5|1|arc 5 -> 1|f|{"1,4","4,5","5,1"}
+@@
+-2|3|arc 2 -> 3|f|{"5,1","1,2","2,3"}
++1|3|arc 1 -> 3|f|{"4,5","5,1","1,3"}
++1|2|arc 1 -> 2|f|{"4,5","5,1","1,2"}
+@@
+-5|1|arc 5 -> 1|f|{"1,4","4,5","5,1"}
+-1|2|arc 1 -> 2|f|{"1,4","4,5","5,1","1,2"}
+-1|3|arc 1 -> 3|f|{"1,4","4,5","5,1","1,3"}
++2|3|arc 2 -> 3|f|{"5,1","1,2","2,3"}
+@@
+-2|3|arc 2 -> 3|f|{"4,5","5,1","1,2","2,3"}
++1|3|arc 1 -> 3|f|{"1,4","4,5","5,1","1,3"}
++1|2|arc 1 -> 2|f|{"1,4","4,5","5,1","1,2"}
+@@
++2|3|arc 2 -> 3|f|{"4,5","5,1","1,2","2,3"}
+@@
+-1|2|arc 1 -> 2|N|{"5,1","1,2"}
+-1|3|arc 1 -> 3|N|{"5,1","1,3"}
+-1|4|arc 1 -> 4|N|{"5,1","1,4"}
+@@
+-1|2|arc 1 -> 2|N|{"4,5","5,1","1,2"}
+-1|3|arc 1 -> 3|N|{"4,5","5,1","1,3"}
++1|4|arc 1 -> 4|N|{"5,1","1,4"}
++1|3|arc 1 -> 3|N|{"5,1","1,3"}
++1|2|arc 1 -> 2|N|{"5,1","1,2"}
++5|1|arc 5 -> 1|N|{"1,4","4,5","5,1"}
+@@
+-2|3|arc 2 -> 3|N|{"5,1","1,2","2,3"}
++1|3|arc 1 -> 3|N|{"4,5","5,1","1,3"}
++1|2|arc 1 -> 2|N|{"4,5","5,1","1,2"}
+@@
+-5|1|arc 5 -> 1|N|{"1,4","4,5","5,1"}
+-1|2|arc 1 -> 2|N|{"1,4","4,5","5,1","1,2"}
+-1|3|arc 1 -> 3|N|{"1,4","4,5","5,1","1,3"}
++2|3|arc 2 -> 3|N|{"5,1","1,2","2,3"}
+@@
+-2|3|arc 2 -> 3|N|{"4,5","5,1","1,2","2,3"}
++1|3|arc 1 -> 3|N|{"1,4","4,5","5,1","1,3"}
++1|2|arc 1 -> 2|N|{"1,4","4,5","5,1","1,2"}
+@@
++2|3|arc 2 -> 3|N|{"4,5","5,1","1,2","2,3"}
+@@
+-1|2|arc 1 -> 2|{"5,1","1,2"}|f|{"5,1","1,2"}
+-1|3|arc 1 -> 3|{"5,1","1,3"}|f|{"5,1","1,3"}
+-1|4|arc 1 -> 4|{"5,1","1,4"}|f|{"5,1","1,4"}
+@@
+-1|2|arc 1 -> 2|{"4,5","5,1","1,2"}|f|{"4,5","5,1","1,2"}
+-1|3|arc 1 -> 3|{"4,5","5,1","1,3"}|f|{"4,5","5,1","1,3"}
++1|4|arc 1 -> 4|{"5,1","1,4"}|f|{"5,1","1,4"}
++1|3|arc 1 -> 3|{"5,1","1,3"}|f|{"5,1","1,3"}
++1|2|arc 1 -> 2|{"5,1","1,2"}|f|{"5,1","1,2"}
++5|1|arc 5 -> 1|{"1,4","4,5","5,1"}|f|{"1,4","4,5","5,1"}
+@@
+-2|3|arc 2 -> 3|{"5,1","1,2","2,3"}|f|{"5,1","1,2","2,3"}
++1|3|arc 1 -> 3|{"4,5","5,1","1,3"}|f|{"4,5","5,1","1,3"}
++1|2|arc 1 -> 2|{"4,5","5,1","1,2"}|f|{"4,5","5,1","1,2"}
+@@
+-5|1|arc 5 -> 1|{"1,4","4,5","5,1"}|f|{"1,4","4,5","5,1"}
+-1|2|arc 1 -> 2|{"1,4","4,5","5,1","1,2"}|f|{"1,4","4,5","5,1","1,2"}
+-1|3|arc 1 -> 3|{"1,4","4,5","5,1","1,3"}|f|{"1,4","4,5","5,1","1,3"}
++2|3|arc 2 -> 3|{"5,1","1,2","2,3"}|f|{"5,1","1,2","2,3"}
+@@
+-2|3|arc 2 -> 3|{"4,5","5,1","1,2","2,3"}|f|{"4,5","5,1","1,2","2,3"}
++1|3|arc 1 -> 3|{"1,4","4,5","5,1","1,3"}|f|{"1,4","4,5","5,1","1,3"}
++1|2|arc 1 -> 2|{"1,4","4,5","5,1","1,2"}|f|{"1,4","4,5","5,1","1,2"}
+@@
++2|3|arc 2 -> 3|{"4,5","5,1","1,2","2,3"}|f|{"4,5","5,1","1,2","2,3"}
+@@
+-1|2|arc 1 -> 2|1,1,2|f|{"5,1","1,2"}
+-1|3|arc 1 -> 3|1,1,3|f|{"5,1","1,3"}
+-1|4|arc 1 -> 4|1,1,4|f|{"5,1","1,4"}
+@@
+-1|2|arc 1 -> 2|2,1,2|f|{"4,5","5,1","1,2"}
+-1|3|arc 1 -> 3|2,1,3|f|{"4,5","5,1","1,3"}
++1|4|arc 1 -> 4|1,1,4|f|{"5,1","1,4"}
++1|3|arc 1 -> 3|1,1,3|f|{"5,1","1,3"}
++1|2|arc 1 -> 2|1,1,2|f|{"5,1","1,2"}
++5|1|arc 5 -> 1|2,5,1|f|{"1,4","4,5","5,1"}
+@@
+-2|3|arc 2 -> 3|2,2,3|f|{"5,1","1,2","2,3"}
++1|3|arc 1 -> 3|2,1,3|f|{"4,5","5,1","1,3"}
++1|2|arc 1 -> 2|2,1,2|f|{"4,5","5,1","1,2"}
+@@
+-5|1|arc 5 -> 1|2,5,1|f|{"1,4","4,5","5,1"}
+-1|2|arc 1 -> 2|3,1,2|f|{"1,4","4,5","5,1","1,2"}
+-1|3|arc 1 -> 3|3,1,3|f|{"1,4","4,5","5,1","1,3"}
++2|3|arc 2 -> 3|2,2,3|f|{"5,1","1,2","2,3"}
+@@
+-2|3|arc 2 -> 3|3,2,3|f|{"4,5","5,1","1,2","2,3"}
++1|3|arc 1 -> 3|3,1,3|f|{"1,4","4,5","5,1","1,3"}
++1|2|arc 1 -> 2|3,1,2|f|{"1,4","4,5","5,1","1,2"}
+@@
++2|3|arc 2 -> 3|3,2,3|f|{"4,5","5,1","1,2","2,3"}
+@@
+-1|2|arc 1 -> 2
+-1|3|arc 1 -> 3
+-1|4|arc 1 -> 4
+@@
+-1|2|arc 1 -> 2
+-1|3|arc 1 -> 3
+@@
+-2|3|arc 2 -> 3
+-4|5|arc 4 -> 5
+-5|1|arc 5 -> 1
+-1|2|arc 1 -> 2
+@@
++1|2|arc 1 -> 2
++5|1|arc 5 -> 1
+@@
++1|3|arc 1 -> 3
++1|2|arc 1 -> 2
++4|5|arc 4 -> 5
+@@
++1|4|arc 1 -> 4
++1|3|arc 1 -> 3
++1|2|arc 1 -> 2
+@@
++2|3|arc 2 -> 3
+@@
+-1|2|arc 1 -> 2
+-1|3|arc 1 -> 3
+-1|4|arc 1 -> 4
+@@
+-1|2|arc 1 -> 2
+-1|3|arc 1 -> 3
+@@
+-2|3|arc 2 -> 3
+-4|5|arc 4 -> 5
+-5|1|arc 5 -> 1
+-1|2|arc 1 -> 2
+@@
++1|2|arc 1 -> 2
++5|1|arc 5 -> 1
+@@
++1|3|arc 1 -> 3
++1|2|arc 1 -> 2
++4|5|arc 4 -> 5
+@@
++1|4|arc 1 -> 4
++1|3|arc 1 -> 3
++1|2|arc 1 -> 2
+@@
++2|3|arc 2 -> 3
+=== rowtypes_alter
+@@
+-ERROR: row type of datum tuple was altered after the datum's creation
+-HINT: See server log for additional details.
++ERROR: returned row structure does not match the structure of the triggering table
++DETAIL: Returned type integer does not match expected type integer in column "a" position 1.
++CONTEXT: PL/pgSQL function rta_trig during function exit
+=== partition_merge
+@@
++ERROR: column "tab_id" is of type number but default expression is of type oid
++HINT: You will need to rewrite or cast the expression.
+@@
++ERROR: ORA-00942: table or view "t" does not exist
+@@
++ERROR: ORA-00942: table or view "t" does not exist
+@@
++ERROR: ORA-00942: table or view "t" does not exist
+@@
++ERROR: ORA-00942: table or view "t" does not exist
++LINE 1: INSERT INTO t VALUES 0, 1;
++^
+@@
+-count
+---
+-0
+-1 row
+-
++ERROR: ORA-00942: table or view "t" does not exist
++LINE 1: SELECT count* FROM t WHERE i = 0 AND tab_id IN SELECT tab...
++^
+@@
++ERROR: ORA-00942: table or view "t" does not exist
+@@
+-count
+---
+-1
+-1 row
+-
++ERROR: ORA-00942: table or view "t" does not exist
++LINE 1: SELECT count* FROM t WHERE i = 0 AND tab_id IN SELECT tab...
++^
+@@
++ERROR: ORA-00942: table or view "t" does not exist
+=== partition_split
+@@
++ERROR: child table "salespeople2_5" has different type for column "salesperson_id"
+@@
++ERROR: no partition of relation "salespeople" found for row
++DETAIL: Partition key of the failing row contains salesperson_id = 2.
+@@
++ERROR: "salespeople2_5" is not a partition of partitioned table "salespeople"
++HINT: ALTER TABLE ... SPLIT PARTITION can only split partitions that don't have sub-partitions.
+@@
++ERROR: no partition of relation "salespeople" found for row
++DETAIL: Partition key of the failing row contains salesperson_id = 3.
+@@
+-salespeople1_2|1|Poirot
+-salespeople2_3|2|Ivanov
+-salespeople3_4|3|May
+-salespeople4_5|4|Ford
+-4 rows
++0 rows
+@@
+-attrelid|attname|attidentity|attgenerated
+---
+-salespeople|salesperson_id|i|
+-salespeople|salesperson_name||
+-salespeople1_2|salesperson_id|i|
+-salespeople1_2|salesperson_name||
+-salespeople2_3|salesperson_id|i|
+-salespeople2_3|salesperson_name||
+-salespeople3_4|salesperson_id|i|
+-salespeople3_4|salesperson_name||
+-salespeople4_5|salesperson_id|i|
+-salespeople4_5|salesperson_name||
+-10 rows
+-
++ERROR: relation "salespeople2_3" does not exist
++LINE 4: 'salespeople2_3'::regclass, 'salespeople', 'salespeople2_3...
++^
+@@
++ERROR: column "tab_id" is of type number but default expression is of type oid
++HINT: You will need to rewrite or cast the expression.
+@@
++ERROR: ORA-00942: table or view "t" does not exist
+@@
++ERROR: ORA-00942: table or view "t" does not exist
+@@
++ERROR: ORA-00942: table or view "t" does not exist
++LINE 1: INSERT INTO t VALUES 0, 1;
++^
+@@
+-count
+---
+-1
+-1 row
+-
++ERROR: ORA-00942: table or view "t" does not exist
++LINE 1: SELECT count* FROM t WHERE i = 0 AND tab_id IN SELECT tab...
++^
+@@
++ERROR: ORA-00942: table or view "t" does not exist
+@@
+-count
+---
+-0
+-1 row
+-
++ERROR: ORA-00942: table or view "t" does not exist
++LINE 1: SELECT count* FROM t WHERE i = 0 AND tab_id IN SELECT tab...
++^
+@@
++ERROR: ORA-00942: table or view "t" does not exist
+@@
++ERROR: cannot drop schema partition_split_schema because other objects depend on it
++DETAIL: table partition_split_schema.salespeople2_5 depends on schema partition_split_schema
++HINT: Use DROP ... CASCADE to drop the dependent objects too.
 === partition_prune
 @@
--Filter: b = InitPlan expr_2.col1
-+Filter: b = number_int8_exactInitPlan expr_2.col1
++ERROR: operator class "part_test_int4_ops" does not accept data type number
 @@
--Filter: b = InitPlan expr_2.col1
-+Filter: b = number_int8_exactInitPlan expr_2.col1
++ERROR: ORA-00942: table or view "hp" does not exist
 @@
--Filter: b = InitPlan expr_2.col1
-+Filter: b = number_int8_exactInitPlan expr_2.col1
++ERROR: ORA-00942: table or view "hp" does not exist
 @@
--Filter: b = InitPlan expr_2.col1
-+Filter: b = number_int8_exactInitPlan expr_2.col1
++ERROR: ORA-00942: table or view "hp" does not exist
 @@
--Filter: b = InitPlan expr_2.col1
-+Filter: b = number_int8_exactInitPlan expr_2.col1
++ERROR: ORA-00942: table or view "hp" does not exist
 @@
--Filter: b = InitPlan expr_2.col1
-+Filter: b = number_int8_exactInitPlan expr_2.col1
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: insert into hp values null, null, 0;
++^
 @@
--Filter: b = InitPlan expr_2.col1
-+Filter: b = number_int8_exactInitPlan expr_2.col1
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: insert into hp values 1, null, 1;
++^
 @@
--Filter: b = InitPlan expr_2.col1
-+Filter: b = number_int8_exactInitPlan expr_2.col1
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: insert into hp values 1, 'xxx', 2;
++^
 @@
--Filter: b = InitPlan expr_2.col1
-+Filter: b = number_int8_exactInitPlan expr_2.col1
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: insert into hp values null, 'xxx', 3;
++^
 @@
--Filter: absb < InitPlan expr_1.col1 AND a = number_int8_exact$1
-+Filter: a = number_int8_exact$1 AND absb < InitPlan expr_1.col1
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: insert into hp values 2, 'xxx', 4;
++^
 @@
--Index Cond: a >= stable_one + 1
-+Index Cond: a >= number_int8_ceilstable_one + 1
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: insert into hp values 1, 'abcde', 5;
++^
 @@
--Index Cond: a >= stable_one + 1
-+Index Cond: a >= number_int8_ceilstable_one + 1
+-tableoid|a|b|c
+---
+-hp0|||0
+-hp1|1||1
+-hp0|1|xxx|2
+-hp2||xxx|3
+-hp3|2|xxx|4
+-hp2|1|abcde|5
+-6 rows
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: select tableoid::regclass, * from hp order by c;
++^
 @@
--Index Cond: a >= stable_one + 1
-+Index Cond: a >= number_int8_ceilstable_one + 1
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a = 1;
++^
 @@
--Index Cond: a >= stable_one + 1
-+Index Cond: a >= number_int8_ceilstable_one + 1
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where b = 'xxx';
++^
 @@
--Index Cond: a >= stable_one + 1
-+Index Cond: a >= number_int8_ceilstable_one + 1
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a is null;
++^
 @@
--Index Cond: a >= stable_one + 1
-+Index Cond: a >= number_int8_ceilstable_one + 1
-=== memoize
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where b is null;
++^
 @@
--Index Cond: unique1 = t2.hundred + t0.ten
--Filter: twenty = t0.ten
-+Index Cond: unique1 = number_int8_exactt2.hundred + t0.ten
-+Filter: twenty = t0.ten AND unique1 = t2.hundred + t0.ten
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a < 1 and b = 'xx...
++^
 @@
--Index Cond: unique1 = t2.hundred + "*VALUES*".column1 <-> '0,0'::point
--Filter: twenty = "*VALUES*".column1 <-> '0,0'::point
-+Index Cond: unique1 = number_int8_exactt2.hundred + "*VALUES*".column1 <-> '0,0'::point
-+Filter: twenty = "*VALUES*".column1 <-> '0,0'::point AND unique1 = t2.hundred + "*VALUES*".column1 <-> '0,0'::point
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a <> 1 and b = 'y...
++^
 @@
--Index Cond: unique1 = t2.hundred + $1
--Filter: twenty = "*VALUES*".column1 <-> '0,0'::point
-+Index Cond: unique1 = number_int8_exactt2.hundred + $1
-+Filter: twenty = "*VALUES*".column1 <-> '0,0'::point AND unique1 = t2.hundred + $1
-=== eager_aggregate
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a <> 1 and b <> '...
++^
 @@
---> Append
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a is null and b i...
++^
 @@
---> Hash Join
-+-> Gather
-+Output: t1.x, PARTIAL sumt2.y + t3.y
-+Workers Planned: 2
-+-> Parallel Hash Join
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a = 1 and b is nu...
++^
 @@
---> Seq Scan on public.eager_agg_tab1_p1 t1
--Output: t1.x
---> Hash
-+-> Parallel Append
-+-> Parallel Seq Scan on public.eager_agg_tab1_p2 t1_2
-+Output: t1_2.x
-+-> Parallel Seq Scan on public.eager_agg_tab1_p1 t1_1
-+Output: t1_1.x
-+-> Parallel Seq Scan on public.eager_agg_tab1_p3 t1_3
-+Output: t1_3.x
-+-> Parallel Hash
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a = 1 and b = 'xx...
++^
 @@
---> Hash Join
-+-> Parallel Hash Join
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a is null and b =...
++^
 @@
---> Seq Scan on public.eager_agg_tab1_p1 t2
--Output: t2.y, t2.x
---> Hash
--Output: t3.y, t3.x
---> Seq Scan on public.eager_agg_tab1_p1 t3
--Output: t3.y, t3.x
---> Finalize HashAggregate
--Output: t1_1.x, sumt2_1.y + t3_1.y
--Group Key: t1_1.x
---> Hash Join
--Output: t1_1.x, PARTIAL sumt2_1.y + t3_1.y
--Hash Cond: t1_1.x = t2_1.x
---> Seq Scan on public.eager_agg_tab1_p2 t1_1
--Output: t1_1.x
---> Hash
--Output: t2_1.x, t3_1.x, PARTIAL sumt2_1.y + t3_1.y
---> Partial HashAggregate
--Output: t2_1.x, t3_1.x, PARTIAL sumt2_1.y + t3_1.y
--Group Key: t2_1.x
---> Hash Join
--Output: t2_1.y, t2_1.x, t3_1.y, t3_1.x
--Hash Cond: t2_1.x = t3_1.x
---> Seq Scan on public.eager_agg_tab1_p2 t2_1
--Output: t2_1.y, t2_1.x
---> Hash
--Output: t3_1.y, t3_1.x
---> Seq Scan on public.eager_agg_tab1_p2 t3_1
--Output: t3_1.y, t3_1.x
---> Finalize HashAggregate
--Output: t1_2.x, sumt2_2.y + t3_2.y
--Group Key: t1_2.x
---> Hash Join
--Output: t1_2.x, PARTIAL sumt2_2.y + t3_2.y
--Hash Cond: t1_2.x = t2_2.x
---> Seq Scan on public.eager_agg_tab1_p3 t1_2
--Output: t1_2.x
---> Hash
--Output: t2_2.x, t3_2.x, PARTIAL sumt2_2.y + t3_2.y
---> Partial HashAggregate
--Output: t2_2.x, t3_2.x, PARTIAL sumt2_2.y + t3_2.y
--Group Key: t2_2.x
---> Hash Join
--Output: t2_2.y, t2_2.x, t3_2.y, t3_2.x
--Hash Cond: t2_2.x = t3_2.x
---> Seq Scan on public.eager_agg_tab1_p3 t2_2
-+-> Parallel Append
-+-> Parallel Seq Scan on public.eager_agg_tab1_p2 t2_2
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a = 2 and b = 'xx...
++^
 @@
---> Hash
--Output: t3_2.y, t3_2.x
---> Seq Scan on public.eager_agg_tab1_p3 t3_2
-+-> Parallel Seq Scan on public.eager_agg_tab1_p1 t2_1
-+Output: t2_1.y, t2_1.x
-+-> Parallel Seq Scan on public.eager_agg_tab1_p3 t2_3
-+Output: t2_3.y, t2_3.x
-+-> Parallel Hash
-+Output: t3.y, t3.x
-+-> Parallel Append
-+-> Parallel Seq Scan on public.eager_agg_tab1_p2 t3_2
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a = 1 and b = 'ab...
++^
 @@
--70 rows
-+-> Parallel Seq Scan on public.eager_agg_tab1_p1 t3_1
-+Output: t3_1.y, t3_1.x
-+-> Parallel Seq Scan on public.eager_agg_tab1_p3 t3_3
-+Output: t3_3.y, t3_3.x
-+43 rows
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a = 1 and b = 'a...
++^
+@@
++ERROR: ORA-00942: table or view "hp1" does not exist
+@@
++ERROR: ORA-00942: table or view "hp3" does not exist
+@@
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a = 1 and b = 'ab...
++^
+@@
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a = 1 and b = 'ab...
++^
+@@
++ERROR: ORA-00942: table or view "hp2" does not exist
+@@
+-
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 1: explain costs off select * from hp where a = 1 and b = 'ab...
++^
+@@
++ERROR: ORA-00942: table or view "hp" does not exist
+@@
++ERROR: ORA-00942: table or view "hp" does not exist
+@@
++ERROR: ORA-00942: table or view "hp" does not exist
+@@
++ERROR: ORA-00942: table or view "hp" does not exist
++LINE 2: select * from hp where a is null and b = $1;
++^
+@@
+-
++ERROR: prepared statement "hp_q1" does not exist
+@@
++ERROR: prepared statement "hp_q1" does not exist
+@@
++ERROR: ORA-00942: table or view "hp" does not exist
+@@
+-Finalize Aggregate actual rows=N loops=N
++Aggregate actual rows=N loops=N
+@@
+--> Partial Aggregate actual rows=N loops=N
+@@
+-Filter: a >= $1 AND a <= $2 AND b < 4
++Filter: b < 4 AND a >= $1 AND a <= $2
+@@
+-Filter: a >= $1 AND a <= $2 AND b < 4
++Filter: b < 4 AND a >= $1 AND a <= $2
+@@
+-Filter: a >= $1 AND a <= $2 AND b < 4
+-13 rows
++Filter: b < 4 AND a >= $1 AND a <= $2
++12 rows
+@@
++pph_arrpart1|{1}
+@@
+-pph_arrpart1|{4,5}
+-pph_arrpart2|{1}
++pph_arrpart2|{4,5}
+@@
++ERROR: operator class "part_test_int4_ops" does not accept data type number
+@@
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
+@@
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
+@@
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
+@@
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
+@@
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
+@@
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
+@@
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
+@@
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
+@@
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: insert into hp_prefix_test
++^
+@@
+-Seq Scan on hp_prefix_test_p0 hp_prefix_test
+-Filter: a IS NULL AND b IS NULL AND c IS NULL AND d IS NULL
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p1 hp_prefix_test
+-Filter: b IS NULL AND c IS NULL AND d IS NULL AND a = 1
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p2 hp_prefix_test
+-Filter: a IS NULL AND c IS NULL AND d IS NULL AND b = 2
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p4 hp_prefix_test
+-Filter: c IS NULL AND d IS NULL AND a = 1 AND b = 2
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p3 hp_prefix_test
+-Filter: a IS NULL AND b IS NULL AND d IS NULL AND c = 3
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p7 hp_prefix_test
+-Filter: b IS NULL AND d IS NULL AND a = 1 AND c = 3
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p4 hp_prefix_test
+-Filter: a IS NULL AND d IS NULL AND b = 2 AND c = 3
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p5 hp_prefix_test
+-Filter: d IS NULL AND a = 1 AND b = 2 AND c = 3
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p4 hp_prefix_test
+-Filter: a IS NULL AND b IS NULL AND c IS NULL AND d = 4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p6 hp_prefix_test
+-Filter: b IS NULL AND c IS NULL AND a = 1 AND d = 4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p5 hp_prefix_test
+-Filter: a IS NULL AND c IS NULL AND b = 2 AND d = 4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p6 hp_prefix_test
+-Filter: c IS NULL AND a = 1 AND b = 2 AND d = 4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p4 hp_prefix_test
+-Filter: a IS NULL AND b IS NULL AND c = 3 AND d = 4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p5 hp_prefix_test
+-Filter: b IS NULL AND a = 1 AND c = 3 AND d = 4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p6 hp_prefix_test
+-Filter: a IS NULL AND b = 2 AND c = 3 AND d = 4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-Seq Scan on hp_prefix_test_p4 hp_prefix_test
+-Filter: a = 1 AND b = 2 AND c = 3 AND d = 4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: ...lain costs off select tableoid::regclass,* from hp_prefix_...
++^
+@@
+-hp_prefix_test_p0||||
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a is n...
++^
+@@
+-hp_prefix_test_p1|1|||
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a = 1 ...
++^
+@@
+-hp_prefix_test_p2||2||
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a is n...
++^
+@@
+-hp_prefix_test_p4|1|2||
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a = 1 ...
++^
+@@
+-hp_prefix_test_p3|||3|
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a is n...
++^
+@@
+-hp_prefix_test_p7|1||3|
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a = 1 ...
++^
+@@
+-hp_prefix_test_p4||2|3|
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a is n...
++^
+@@
+-hp_prefix_test_p5|1|2|3|
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a = 1 ...
++^
+@@
+-hp_prefix_test_p4||||4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a is n...
++^
+@@
+-hp_prefix_test_p6|1|||4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a = 1 ...
++^
+@@
+-hp_prefix_test_p5||2||4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a is n...
++^
+@@
+-hp_prefix_test_p6|1|2||4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a = 1 ...
++^
+@@
+-hp_prefix_test_p4|||3|4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a is n...
++^
+@@
+-hp_prefix_test_p5|1||3|4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a = 1 ...
++^
+@@
+-hp_prefix_test_p6||2|3|4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a is n...
++^
+@@
+-hp_prefix_test_p4|1|2|3|4
+-
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
++LINE 1: select tableoid::regclass,* from hp_prefix_test where a = 1 ...
++^
+@@
++ERROR: ORA-00942: table or view "hp_prefix_test" does not exist
+@@
++ERROR: operator class "part_test_int4_ops2" does not accept data type number
+@@
++ERROR: ORA-00942: table or view "hp_contradict_test" does not exist
+@@
++ERROR: ORA-00942: table or view "hp_contradict_test" does not exist
+@@
+-
++ERROR: ORA-00942: table or view "hp_contradict_test" does not exist
++LINE 1: explain costs off select * from hp_contradict_test where a...
++^
+@@
+-
++ERROR: ORA-00942: table or view "hp_contradict_test" does not exist
++LINE 1: explain costs off select * from hp_contradict_test where a...
++^
+@@
++ERROR: ORA-00942: table or view "hp_contradict_test" does not exist
+@@
+-
++ERROR: cannot cast type number to oid
++LINE 2: select * from select a::oid as x, b from phv_part t
++^
+@@
+-x|b
+---
+-1|
+-|one
+-2 rows
+-
++ERROR: cannot cast type number to oid
++LINE 1: select * from select a::oid as x, b from phv_part t
++^
+=== hash_part
+@@
++ERROR: operator class "part_test_int4_ops" does not accept data type number
+@@
++ERROR: ORA-00942: table or view "mchash" does not exist
+@@
+-ERROR: "mchash1" is not a hash partitioned table
++ERROR: relation "mchash1" does not exist
++LINE 1: SELECT satisfies_hash_partition'mchash1'::regclass, 4, 0, N...
++^
+@@
+-ERROR: modulus for hash partition must be an integer value greater than zero
++ERROR: relation "mchash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mchash'::regclass, 0, 0, NU...
++^
+@@
+-ERROR: remainder for hash partition must be an integer value greater than or equal to zero
++ERROR: relation "mchash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mchash'::regclass, 1, -1, N...
++^
+@@
+-ERROR: remainder for hash partition must be less than modulus
++ERROR: relation "mchash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mchash'::regclass, 1, 1, NU...
++^
+@@
+-satisfies_hash_partition
+---
+-f
+-1 row
+-
++ERROR: relation "mchash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mchash'::regclass, NULL, 0,...
++^
+@@
+-satisfies_hash_partition
+---
+-f
+-1 row
+-
++ERROR: relation "mchash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mchash'::regclass, 4, NULL,...
++^
+@@
+-satisfies_hash_partition
+---
+-f
+-1 row
+-
++ERROR: relation "mchash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mchash'::regclass, 4, 0, VA...
++^
+@@
+-ERROR: number of partitioning columns 2 does not match number of partition keys provided 3
++ERROR: relation "mchash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mchash'::regclass, 4, 0, NU...
++^
+@@
+-ERROR: number of partitioning columns 2 does not match number of partition keys provided 1
++ERROR: relation "mchash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mchash'::regclass, 3, 1, NU...
++^
+@@
+-ERROR: column 2 of the partition key has type text, but supplied value is of type integer
++ERROR: relation "mchash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mchash'::regclass, 2, 1, NU...
++^
+@@
+-satisfies_hash_partition
+---
+-f
+-1 row
+-
++ERROR: relation "mchash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mchash'::regclass, 4, 0, 0,...
++^
+@@
+-satisfies_hash_partition
+---
+-t
+-1 row
+-
++ERROR: relation "mchash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mchash'::regclass, 4, 0, 2,...
++^
+@@
+-ERROR: column 2 of the partition key has type "text", but supplied value is of type "integer"
++ERROR: relation "mchash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mchash'::regclass, 2, 1,
++^
+@@
++ERROR: operator class "part_test_int4_ops" does not accept data type number
+@@
+-satisfies_hash_partition
+---
+-f
+-1 row
+-
++ERROR: relation "mcinthash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mcinthash'::regclass, 4, 0,
++^
+@@
+-satisfies_hash_partition
+---
+-t
+-1 row
+-
++ERROR: relation "mcinthash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mcinthash'::regclass, 4, 0,
++^
+@@
+-ERROR: number of partitioning columns 2 does not match number of partition keys provided 0
++ERROR: relation "mcinthash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mcinthash'::regclass, 4, 0,
++^
+@@
+-ERROR: column 1 of the partition key has type "integer", but supplied value is of type "pg_catalog.timestamptz"
++ERROR: relation "mcinthash" does not exist
++LINE 1: SELECT satisfies_hash_partition'mcinthash'::regclass, 4, 0,
++^
+@@
++ERROR: ORA-00942: table or view "mchash" does not exist
+@@
++ERROR: ORA-00942: table or view "mcinthash" does not exist
+=== indexing
+@@
+-
++ERROR: operator does not exist: number[] @> integer[]
++LINE 1: explain costs off select * from idxpart where c @> array[4...
++^
++DETAIL: No operator of that name accepts the given argument types.
++HINT: You might need to add explicit type casts.
+=== explain
+@@
+-Filter: key1 = N AND key2 = number_int8_exact$N
++Filter: key1 = 'N' AND key2 = $N
+@@
+-Filter: key1 = N AND key2 = number_int8_exact$N
++Filter: key1 = 'N' AND key2 = $N
+=== predicate
+@@
+-
++ERROR: cannot cast type number to oid
++LINE 2: SELECT * FROM pred_tab WHERE a::oid IS NULL;
++^
+=== compression
+@@
+-ERROR: column data type integer does not support compression
+@@
++ERROR: relation "cmdata2" already exists
+@@
++ERROR: column "f1" is of type number but expression is of type text
++LINE 1: INSERT INTO cmdata2 SELECT large_val||repeat'a', 4000;
++^
++HINT: You will need to rewrite or cast the expression.
+@@
+-pglz
+-1 row
++0 rows
+@@
+-79026
+-1 row
++0 rows
+=== cluster
+@@
+-clstr_tst_s|r|f
++clstr_tst_s|r|t
+=== event_trigger
+@@
++NOTICE: DROP: orig=f normal=f istemp=f type=toast table identity=pg_toast.pg_toast_N schema=pg_toast name=pg_toast_N addr={pg_toast,pg_toast_N} args={}
++NOTICE: DROP: orig=f normal=f istemp=f type=index identity=pg_toast.pg_toast_N_index schema=pg_toast name=pg_toast_N_index addr={pg_toast,pg_toast_N_index} args={}
+@@
++NOTICE: REINDEX END: command_tag=REINDEX type=index identity=pg_toast.pg_toast_N_index
+@@
++NOTICE: REINDEX END: command_tag=REINDEX type=index identity=pg_toast.pg_toast_N_index
+@@
+-NOTICE: table "concur_reindex_tab" has no indexes to reindex
++NOTICE: REINDEX END: command_tag=REINDEX type=index identity=pg_toast.pg_toast_N_index
+@@
+-NOTICE: table "concur_reindex_tab" has no indexes that can be reindexed concurrently
++NOTICE: REINDEX END: command_tag=REINDEX type=index identity=pg_toast.pg_toast_N_index
+@@
++NOTICE: REINDEX END: command_tag=REINDEX type=index identity=pg_toast.pg_toast_N_index
+@@
++NOTICE: REINDEX END: command_tag=REINDEX type=index identity=pg_toast.pg_toast_N_index
+@@
++NOTICE: REINDEX END: command_tag=REINDEX type=index identity=pg_toast.pg_toast_N_index
+@@
++NOTICE: REINDEX END: command_tag=REINDEX type=index identity=pg_toast.pg_toast_N_index
+@@
++NOTICE: REINDEX END: command_tag=REINDEX type=index identity=pg_toast.pg_toast_N_index
+@@
++NOTICE: REINDEX END: command_tag=REINDEX type=index identity=pg_toast.pg_toast_N_index
+@@
++NOTICE: REINDEX END: command_tag=REINDEX type=index identity=pg_toast.pg_toast_N_index
+@@
++NOTICE: REINDEX END: command_tag=REINDEX type=index identity=pg_toast.pg_toast_N_index
+=== ora_plisql
+@@
+-RETURN integer
++RETURN number
+@@
+-CREATE OR REPLACE FUNCTION public.test_subproc_funcINOUT a integer
+-RETURN integer
++CREATE OR REPLACE FUNCTION public.test_subproc_funcINOUT a number
++RETURN number
+@@
+-RETURN integer
++RETURN number
+@@
+-CREATE OR REPLACE FUNCTION public.test_subproc_funcINOUT a integer
+-RETURN integer
++CREATE OR REPLACE FUNCTION public.test_subproc_funcINOUT a number
++RETURN number
+@@
+-0|1
++0.2|1
+=== ora_package
+@@
+-ERROR: ORA-04063: view "public.test_f_view_f" has errors
++ERROR: package, relation or view does not exist
+@@
+-DETAIL: drop cascades to function test_schema.test_finteger
+-drop cascades to function test_schema.test_pinteger
+-drop cascades to function test_schema.test_f1integer
+-drop cascades to function test_schema.test_p1integer
++DETAIL: drop cascades to function test_schema.test_fnumber
++drop cascades to function test_schema.test_pnumber
++drop cascades to function test_schema.test_f1number
++drop cascades to function test_schema.test_p1number
+=== ora_force_view
+@@
+-PL/iSQL function ftest193integer line 3 at SQL statement
++PL/iSQL function ftest193number line 3 at SQL statement
+=== ora_interval_partition
+@@
+-n3|n3_sys_p1|partition_name=sys_p1 interval_partition=true|FOR VALUES FROM 2000000000 TO MAXVALUE
++n3|n3_sys_p1|partition_name=sys_p1 interval_partition=true|FOR VALUES FROM 2000000000 TO 3000000000
+@@
+-ERROR: the interval for a partitioning column of type integer must be a number
++ERROR: the interval for a partitioning column of type number must be a number
+@@
+-NOTICE: partitions: 1, ORA-01476: division by zero
+-NOTICE: partitions: 4
++NOTICE: partitions: 0, ORA-01476: division by zero
++NOTICE: partitions: 0
+=== rownum
+@@
+-5|3
+-3|3
+@@
++3|3
++5|3
+=== alter_index
+@@
+-DEBUG: index "rp_idx" can safely use deduplication
++DEBUG: index "rp_idx" cannot use deduplication
+@@
+-DEBUG: index "rp_idx" can safely use deduplication
++DEBUG: index "rp_idx" cannot use deduplication
+@@
+-DEBUG: index "rp_idx" can safely use deduplication
++DEBUG: index "rp_idx" cannot use deduplication
+@@
+-DEBUG: index "rp_idx" can safely use deduplication
++DEBUG: index "rp_idx" cannot use deduplication
 === ora_connect_by
 @@
 -p1|integer||||plain|
@@ -1547,6 +4002,217 @@
 +a|number||||main|
 +b|number||||main|
 +c|number||||main|
+=== ora_number_args
+@@
+-6
++5
+@@
+-2|3|-3|3|3|-3|4|3|4
++2.4999|2.5|-2.5|2.5|2.5|-2.5|3.5|2.5|3.5
+@@
+-3|4|9007199254740991|3|3|4
++3|4|9007199254740991|2.5|3|4
+@@
+-ERROR: integer out of range
++rnd
++--
++3000000000
++1 row
++
+@@
+-ERROR: integer out of range
++rnd2
++--
++250000
++1 row
++
+@@
+-ERROR: integer out of range
++rnd
++--
++100000000000000000000
++1 row
++
+@@
+-ERROR: cannot convert NaN to integer
++rnd
++--
++NaN
++1 row
++
+@@
+-3,5,q|3,4,q|3,5,q|3,5,2.5|3,3,z
++2.5,5,q|2.5,3.5,q|2.5,5,q|2.5,5,2.5|2.5,2.5,z
+@@
++ERROR: function "o1" already exists with same argument types
+@@
+-int|int|integer|int|int|int
++int|int|int|int|int|int
+@@
+-bigint|int|integer|bigint|bigint|bigint
++int|int|int|bigint|int|int
+@@
++ERROR: function "o1" already exists with same argument types
+@@
+-number|int|integer|bigint
++int|int|int|bigint
+@@
+-int,int|int,varchar2|int,varchar2|int,varchar2|int,int|int,int|int,varchar2|int,varchar2
++int,int|int,varchar2|int,varchar2|int,varchar2|int,int|int,int|int,int|int,varchar2
+@@
+--1|6
++-1|5
+@@
+-6|-1
++5|-1
+@@
+-NOTICE: 3 3
++NOTICE: 2.5 3
+@@
+-NOTICE: 3 2.5
++NOTICE: 3.4 2.5
+@@
+-6
++5
+@@
+-NOTICE: 3 3
+-NOTICE: 3 1
++NOTICE: 2.5 3
++NOTICE: 2.6 1
+@@
+-NOTICE: 3 6
+-NOTICE: 4 8
+-NOTICE: 5 10
+-NOTICE: 7 6 12
++NOTICE: 2.5 5
++NOTICE: 3.5 7
++NOTICE: 4.5 9
++NOTICE: 7 5.5 11
+@@
+-NOTICE: 11 22
++NOTICE: 10.75 21.5
+@@
+-6|6|6|2|12|int,bigint
++5|5|5|2|10|int,bigint
+@@
+-3x4|3x3|32.53
++2.5x4|3x2.5|2.52.52.5
+@@
+-NOTICE: nested 3 nested 4
++NOTICE: nested 2.5 nested 3.5
+@@
+-3,7|3,3|3,7
++2.5,7|2.5,2.5|2.5,7
+@@
+-6|0
++5|0
+@@
+-6
++5
+@@
+-6
++5
+@@
+-DETAIL: Failing row contains 0.4, 6.
++DETAIL: Failing row contains 0.4, 5.
+@@
+-int|6|6|6|8|6|6|6|bcdef|2.50|2.5|2024-01-02
++int|5|5|5|8|5|5|5|bcdef|2.50|2.5|2024-01-02
+@@
++ERROR: function "best" already exists with same argument types
+@@
+-number
++int
+@@
+-int|6|6|6|8|6|6|6|bcdef|2.50|2.5|2024-01-02
++int|5|5|5|8|5|5|5|bcdef|2.50|2.5|2024-01-02
+@@
+-1.5|6
++1.5|5
+@@
+-6
++5
+=== ora_rowid_tables
+@@
+-Tid Scan on t
+-TID Cond: t.rowid = ANY '{...,...}'::rowid[]
++Seq Scan on t
+@@
+-3 rows
++2 rows
+@@
+-ERROR: ORA-01410: invalid ROWID
+@@
+-WHERE t_1.id = 1;
++WHERE t_1.id = 1::sys.number;
+=== ora_rowid_default
+@@
+-ERROR: invalid input syntax for type integer: "x"
++ERROR: invalid input syntax for type numeric: "x"
+@@
+-ERROR: invalid input syntax for type integer: "x"
++ERROR: invalid input syntax for type numeric: "x"
+=== ora_rowid_view
+@@
++ERROR: cannot change data type of view column "id" from integer to number
+@@
+-ERROR: the rows of "vv" have no ROWID
+-DETAIL: A view has the ROWID of its table, if it has one table, and no DISTINCT, GROUP BY, aggregate function or set operation.
++id|rid|n
++--
++3|ROWID|8
++4|ROWID|8
++5|ROWID|8
++6|ROWID|8
++7|ROWID|8
++5 rows
++
+=== ora_object_values
+@@
+-ERROR: column "id" is of type integer but expression is of type ov_address
++ERROR: column "id" is of type number but expression is of type ov_address
+@@
+-ERROR: column "id" is of type integer but expression is of type ov_person
++ERROR: column "id" is of type number but expression is of type ov_person
+=== ora_unreached
+@@
+-CONTEXT: PL/iSQL function unr_failinteger line 1 at RAISE
++CONTEXT: PL/iSQL function unr_failnumber line 1 at RAISE
+=== ora_view_properties
+@@
+-WARNING: default for column "C" of view "v_all" is removed, because it cannot be cast to type integer
+@@
+-C|1||the column C|
++C|1||the column C|'def'::varchar2
+=== ora_view_column_types
+@@
+-NOTICE: type reference p2.b%TYPE converted to integer
++NOTICE: type reference p2.b%TYPE converted to number
+@@
+-NOTICE: type reference p2.b%TYPE converted to integer
++NOTICE: type reference p2.b%TYPE converted to number
+=== ora_definitions
+@@
+-FUNCTION|FUN F|1|FUNCTION "APP S"."FUN F""P ARG" integer, q "OBJ T"
++FUNCTION|FUN F|1|FUNCTION "APP S"."FUN F""P ARG" number, q "OBJ T"
+@@
+-FUNCTION|FUN F|2|RETURN integer
++FUNCTION|FUN F|2|RETURN number
+=== ora_view_use
+@@
+-NOTICE: type reference v2.Mixed Case%TYPE converted to integer
++NOTICE: type reference v2.Mixed Case%TYPE converted to number
+@@
+-3|integer
++3|number
+=== ora_statement_rollback
+@@
+-ERROR: invalid input syntax for type integer: "y"
++ERROR: invalid input syntax for type numeric: "y"
+=== ora_global_temp
+@@
+-PL/iSQL function gt_auto_pinteger,pg_catalog.bool line 4 at SQL statement
++PL/iSQL function gt_auto_pnumber,pg_catalog.bool line 4 at SQL statement
 === ora_integer_arithmetic
 @@
 -postgres

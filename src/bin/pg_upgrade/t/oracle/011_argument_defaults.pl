@@ -61,7 +61,7 @@ later(IN d number DEFAULT 5, IN a number)
 many(IN "a, b" number DEFAULT 1, OUT e number, OUT o1 number, OUT o2 number, IN f number DEFAULT 7)
 one(IN a number, IN d varchar2 DEFAULT 'x, y) DEFAULT (1'::varchar2, OUT e number)
 simple(IN a number, IN d number DEFAULT 5)
-sqlfunc(a integer, b integer DEFAULT 2, OUT c integer, INOUT d integer DEFAULT 4)
+sqlfunc(a pg_catalog.int4, b pg_catalog.int4 DEFAULT 2, OUT c pg_catalog.int4, INOUT d pg_catalog.int4 DEFAULT 4)
 two(IN a number, IN c number DEFAULT 1, IN d number DEFAULT 2, OUT e number)};
 
 # The definitions and the results of calls

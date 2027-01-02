@@ -110,6 +110,8 @@ static Node *ParseFuncOrColumnInternal(ParseState *pstate, List *funcname,
 									   FuncCall *fn, bool proc_call,
 									   int location, Node *method_self);
 static List *OraXmlMethod(const char *name, bool is_static);
+static Oid	LookupFuncWithArgsInternal(ObjectType objtype, ObjectWithArgs *func,
+									   bool missing_ok);
 static Oid	LookupFuncNameInternal(ObjectType objtype, List *funcname,
 								   int nargs, const Oid *argtypes,
 								   bool include_out_arguments, bool missing_ok,
@@ -3050,35 +3052,142 @@ ora_select_candidate(int nargs, const Oid *argtypes,
 
 
 /*
+ * Is this one of the functions that initdb has created?
+ *
+ * In Oracle mode, initdb continues with FirstExtraInitdbObjectId when the OIDs
+ * below FirstNormalObjectId are used up.
+ */
+static bool
+is_initdb_function(Oid funcid)
+{
+	return funcid < FirstNormalObjectId ||
+		(funcid >= FirstExtraInitdbObjectId && funcid <= LastExtraInitdbObjectId);
+}
+
+/*
+ * ora_select_by_numbers()
+ *
+ * Choose a candidate by Oracle's order of types if the candidates differ in the
+ * type of an argument that is a number.
+ */
+static FuncCandidateList
+ora_select_by_numbers(int nargs, const Oid *argtypes,
+					  FuncCandidateList candidates, int *ncandidates)
+{
+	*ncandidates = 0;
+	for (FuncCandidateList c = candidates; c != NULL; c = c->next)
+	{
+		for (int i = 0; i < nargs; i++)
+		{
+			if (c->args[i] != candidates->args[i] &&
+				OraIsNumberType(argtypes[i]))
+				return ora_select_candidate(nargs, argtypes, candidates,
+											ncandidates);
+		}
+	}
+	return NULL;
+}
+
+/*
  * ora_select_user_function()
  *
  * Choose one of several functions that accept the arguments, and that are not
  * built in.  The rules of PostgreSQL prefer double precision to NUMBER, and
  * have no preference for NUMBER rather than VARCHAR2 if the argument is a
- * number of another type.  *ncandidates is set as in ora_select_candidate().
- *
- * If only_numbers is true, do nothing unless it is about numbers.
+ * number of another type.  Does nothing unless it is about numbers.
+ * *ncandidates is set as in ora_select_candidate().
  */
 static FuncCandidateList
 ora_select_user_function(int nargs, const Oid *argtypes,
-						 FuncCandidateList candidates, bool only_numbers,
-						 int *ncandidates)
+						 FuncCandidateList candidates, int *ncandidates)
 {
-	bool		numbers = !only_numbers;
-
 	*ncandidates = 0;
-	if (candidates == NULL)
-		return NULL;
 	for (FuncCandidateList c = candidates; c != NULL; c = c->next)
 	{
-		if (c->oid < FirstNormalObjectId)
+		if (is_initdb_function(c->oid))
 			return NULL;
-		for (int i = 0; i < nargs && !numbers; i++)
-			numbers = c->args[i] != candidates->args[i] &&
-				OraIsNumberType(argtypes[i]);
 	}
-	return numbers ? ora_select_candidate(nargs, argtypes, candidates,
-										  ncandidates) : NULL;
+	return ora_select_by_numbers(nargs, argtypes, candidates, ncandidates);
+}
+
+/*
+ * ora_select_user_or_builtin()
+ *
+ * Choose one of several candidates that the ordinary rules can't tell apart.  A
+ * function of the user hides the built-in ones, unless it needs more conversions
+ * to another class of types than one of these, such as from a number to a string.
+ * Then only the built-in ones count.
+ *
+ * This changes the list of the candidates, which are all in the array.
+ */
+static FuncCandidateList
+ora_select_user_or_builtin(int nargs, Oid *argtypes,
+						   FuncCandidateList *all, int n)
+{
+	FuncCandidateList users = NULL;
+	FuncCandidateList builtins = NULL;
+	FuncCandidateList best;
+	int			ncandidates;
+
+	while (--n >= 0)
+	{
+		FuncCandidateList *list;
+
+		list = is_initdb_function(all[n]->oid) ? &builtins : &users;
+		all[n]->next = *list;
+		*list = all[n];
+	}
+
+	if (users != NULL)
+	{
+		bool		closer = false;
+		int			nchanges;
+
+		best = ora_select_candidate(nargs, argtypes, users, &ncandidates);
+		if (best == NULL)
+			return NULL;
+
+		nchanges = OraCountClassChanges(nargs, argtypes, best->args);
+		for (FuncCandidateList c = builtins; c != NULL && !closer; c = c->next)
+			closer = OraCountClassChanges(nargs, argtypes, c->args) < nchanges;
+		if (!closer)
+			return best;
+		if (builtins->next == NULL)
+			return builtins;
+
+		best = OraSelectNumericCandidate(nargs, argtypes, builtins);
+		if (best != NULL)
+			return best;
+
+		/* func_select_candidate() changes the list, too */
+		n = 0;
+		for (FuncCandidateList c = builtins; c != NULL; c = c->next)
+			all[n++] = c;
+		best = func_select_candidate(nargs, argtypes, builtins);
+		if (best != NULL)
+			return best;
+		builtins = NULL;
+		while (--n >= 0)
+		{
+			all[n]->next = builtins;
+			builtins = all[n];
+		}
+	}
+
+	/*
+	 * Don't guess for a floating-point number.  The text of a BINARY_DOUBLE
+	 * isn't the one of the same NUMBER, for example.
+	 */
+	for (int i = 0; i < nargs; i++)
+	{
+		Oid			argtype = getBaseType(argtypes[i]);
+
+		if (argtype == FLOAT4OID || argtype == FLOAT8OID ||
+			argtype == BINARY_FLOATOID || argtype == BINARY_DOUBLEOID)
+			return NULL;
+	}
+
+	return ora_select_by_numbers(nargs, argtypes, builtins, &ncandidates);
 }
 
 
@@ -3456,12 +3565,11 @@ func_get_detail_internal(List *funcname,
 				if (ORA_PARSER == compatible_db && best_candidate == NULL)
 				{
 					FuncCandidateList *all;
-					FuncCandidateList users = NULL;
 					int			n = 0;
 
 					best_candidate = ora_select_user_function(nargs, argtypes,
 															  current_candidates,
-															  true, &n);
+															  &n);
 					if (best_candidate == NULL)
 					{
 						/* this changes the list */
@@ -3474,21 +3582,10 @@ func_get_detail_internal(List *funcname,
 															   argtypes,
 															   current_candidates);
 
-						/* a function of the user hides the built-in ones */
 						if (best_candidate == NULL)
-						{
-							while (--n >= 0)
-							{
-								if (all[n]->oid < FirstNormalObjectId)
-									continue;
-								all[n]->next = users;
-								users = all[n];
-							}
-							best_candidate = ora_select_user_function(nargs,
-																	  argtypes,
-																	  users,
-																	  false, &n);
-						}
+							best_candidate = ora_select_user_or_builtin(nargs,
+																		argtypes,
+																		all, n);
 						pfree(all);
 					}
 				}
@@ -4449,6 +4546,34 @@ LookupFuncName(List *funcname, int nargs, const Oid *argtypes, bool missing_ok)
  */
 Oid
 LookupFuncWithArgs(ObjectType objtype, ObjectWithArgs *func, bool missing_ok)
+{
+	/*
+	 * In Oracle mode, f(INTEGER) can also be a function of PostgreSQL, or one
+	 * that was created when INTEGER was a type of PostgreSQL.
+	 */
+	List	   *pg_types = OraTypesToPg(func->objargs);
+
+	if (pg_types != NIL)
+	{
+		Oid			oid = LookupFuncWithArgsInternal(objtype, func, true);
+
+		if (!OidIsValid(oid))
+		{
+			ObjectWithArgs *pg_func = copyObject(func);
+
+			pg_func->objargs = pg_types;
+			oid = LookupFuncWithArgsInternal(objtype, pg_func, true);
+		}
+		if (OidIsValid(oid))
+			return oid;
+	}
+
+	return LookupFuncWithArgsInternal(objtype, func, missing_ok);
+}
+
+static Oid
+LookupFuncWithArgsInternal(ObjectType objtype, ObjectWithArgs *func,
+						   bool missing_ok)
 {
 	Oid			argoids[FUNC_MAX_ARGS] = {0};
 	int			argcount;

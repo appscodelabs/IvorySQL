@@ -100,7 +100,7 @@ END;
 SELECT goto_cursor() FROM dual;
  goto_cursor 
 -------------
-          12
+ 12
 (1 row)
 
 -- savepoints
@@ -117,9 +117,9 @@ CALL goto_savepoint();
 SELECT * FROM gt ORDER BY a;
  a  
 ----
-  1
-  2
-  3
+ 1
+ 2
+ 3
  12
  20
 (5 rows)
@@ -159,7 +159,7 @@ NOTICE:  after
 SELECT * FROM gt WHERE a = 0 OR a = 99 ORDER BY a;
  a  
 ----
-  0
+ 0
  99
 (2 rows)
 

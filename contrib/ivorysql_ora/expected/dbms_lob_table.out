@@ -21,7 +21,7 @@ INFO:  v=Hello abc!
 SELECT id, c FROM lob_tab WHERE id = 1;
  id |     c      
 ----+------------
-  1 | Hello abc!
+ 1  | Hello abc!
 (1 row)
 
 -- insert returning empty_clob, loop
@@ -34,7 +34,7 @@ END;
 SELECT id, c FROM lob_tab WHERE id = 4;
  id |     c      
 ----+------------
-  4 | r1r2r3r4r5
+ 4  | r1r2r3r4r5
 (1 row)
 
 -- no lock
@@ -67,10 +67,10 @@ INFO:  3 x-3
 SELECT id, c, b FROM lob_tab ORDER BY id;
  id |      c      |    b     
 ----+-------------+----------
-  1 | Hel         | \x0102ff
-  2 | world-2  zz | 
-  3 | x-3         | 
-  4 | r1r2r3r4r5  | 
+ 1  | Hel         | \x0102ff
+ 2  | world-2  zz | 
+ 3  | x-3         | 
+ 4  | r1r2r3r4r5  | 
 (4 rows)
 
 -- bulk collect, records in collections
@@ -88,10 +88,10 @@ END;
 SELECT id, c, b FROM lob_tab ORDER BY id;
  id |       c       |    b     
 ----+---------------+----------
-  1 | HelBN         | \x0102ff
-  2 | world-2  zzBR | 
-  3 | x-3BL         | 
-  4 | r1r2r3r4r5    | 
+ 1  | HelBN         | \x0102ff
+ 2  | world-2  zzBR | 
+ 3  | x-3BL         | 
+ 4  | r1r2r3r4r5    | 
 (4 rows)
 
 -- procedures and functions
@@ -122,10 +122,10 @@ INFO:  v=HELBN[TO][IN][FN][END][copy]
 SELECT id, c, b FROM lob_tab ORDER BY id;
  id |           c            |    b     
 ----+------------------------+----------
-  1 | HelBN[to][in][fn][end] | \x0102ff
-  2 | world-2  zzBR[row]     | 
-  3 | x-3BL                  | 
-  4 | r1r2r3r4r5             | 
+ 1  | HelBN[to][in][fn][end] | \x0102ff
+ 2  | world-2  zzBR[row]     | 
+ 3  | x-3BL                  | 
+ 4  | r1r2r3r4r5             | 
 (4 rows)
 
 -- dynamic
@@ -142,10 +142,10 @@ END;
 SELECT id, c, b FROM lob_tab ORDER BY id;
  id |     c      |    b     
 ----+------------+----------
-  1 | He         | \x0102ff
-  2 | w          | 
-  3 | x-3BLdyn   | 
-  4 | r1r2r3r4r5 | 
+ 1  | He         | \x0102ff
+ 2  | w          | 
+ 3  | x-3BLdyn   | 
+ 4  | r1r2r3r4r5 | 
 (4 rows)
 
 -- savepoints and exceptions
@@ -218,10 +218,10 @@ ERROR:  row containing the LOB value is not locked
 SELECT id, c FROM lob_tab ORDER BY id;
  id |      c      
 ----+-------------
-  1 | base1235xyC
-  2 | w
-  3 | x-3BLdyn
-  4 | r1r2r3r4r5
+ 1  | base1235xyC
+ 2  | w
+ 3  | x-3BLdyn
+ 4  | r1r2r3r4r5
 (4 rows)
 
 -- package variable, rollback outside
@@ -273,10 +273,10 @@ INFO:  base1235xyCT
 SELECT id, c FROM lob_tab ORDER BY id;
  id |      c       
 ----+--------------
-  1 | base1235xyCT
-  2 | ws
-  3 | x-3BLdyn
-  4 | r1r2r3r4r5
+ 1  | base1235xyCT
+ 2  | ws
+ 3  | x-3BLdyn
+ 4  | r1r2r3r4r5
 (4 rows)
 
 -- view, expression, union
@@ -589,7 +589,7 @@ SELECT lob_cursor() FROM dual;
 FETCH 1 FROM mycur;
  id |      c       |    b     
 ----+--------------+----------
-  1 | base1235xyCT | \x0102ff
+ 1  | base1235xyCT | \x0102ff
 (1 row)
 
 CALL lob_fetch('mycur');
@@ -613,10 +613,10 @@ RESET ivorysql.lob_references;
 SELECT id, c FROM lob_tab ORDER BY id;
  id |         c          
 ----+--------------------
-  1 | base1235xyCTclient
-  2 | wsPL/i
-  3 | x-3BLdyn
-  4 | r1r2r3r4r5
+ 1  | base1235xyCTclient
+ 2  | wsPL/i
+ 3  | x-3BLdyn
+ 4  | r1r2r3r4r5
 (4 rows)
 
 DROP FUNCTION lob_cursor;
@@ -704,9 +704,9 @@ NOTICE:  element, again: written
 SELECT id, c::text FROM lob_rec ORDER BY id;
  id |    c    
 ----+---------
-  1 | row1++
-  2 | row2+++
-  3 | row3++
+ 1  | row1++
+ 2  | row2+++
+ 3  | row3++
 (3 rows)
 
 DROP TABLE lob_rec;

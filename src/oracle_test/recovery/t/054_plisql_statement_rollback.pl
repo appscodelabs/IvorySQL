@@ -33,7 +33,7 @@ $standby->start;
 $primary->safe_psql(
 	'postgres', q{
 SET ivorysql.compatible_mode = oracle;
-CREATE TABLE t (a int PRIMARY KEY, b int, c text);
+CREATE TABLE t (a int4 PRIMARY KEY, b int4, c text);
 CREATE PROCEDURE one(x int) LANGUAGE plisql AS $$
 BEGIN
 	INSERT INTO t VALUES (x, 0, repeat('x', 100));

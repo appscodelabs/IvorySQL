@@ -2540,11 +2540,11 @@ select unnest(array['11 22 33'::int2vector]);
 (1 row)
 
 select pg_typeof(unnest('11 22 33'::int2vector));
-    pg_typeof    
------------------
- pg_catalog.int2
- pg_catalog.int2
- pg_catalog.int2
+ pg_typeof 
+-----------
+ smallint
+ smallint
+ smallint
 (3 rows)
 
 select unnest('11 22 33'::int2vector);

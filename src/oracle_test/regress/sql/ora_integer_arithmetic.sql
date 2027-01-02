@@ -116,7 +116,9 @@ RESET enable_indexonlyscan;
 RESET enable_bitmapscan;
 SELECT col, r FROM ia_index ORDER BY col, nr;
 SELECT * FROM ia_index MINUS SELECT * FROM ia_seq;
-DELETE FROM ia WHERE id NOT BETWEEN 1 AND 5000;
+-- not DELETE: an index can contain rows that another session may still see
+TRUNCATE ia;
+INSERT INTO ia SELECT g, g, g, g, g FROM generate_series(1, 5000) g;
 
 -- an index with the operators of PostgreSQL
 SET ivorysql.integer_types = postgres;

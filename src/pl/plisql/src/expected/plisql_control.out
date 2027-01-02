@@ -522,7 +522,7 @@ end$$;
 select return_from_while();
  return_from_while 
 -------------------
-                 3
+ 3
 (1 row)
 
 -- using list of scalars in fori and fore stmts

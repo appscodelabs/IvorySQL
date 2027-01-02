@@ -65,15 +65,15 @@ SELECT n, assert_result('simple', str) AS simple_sql_name,
 FROM assert_names ORDER BY n;
  n  |       simple_sql_name       |          qualified_sql_name           
 ----+-----------------------------+---------------------------------------
-  1 | [emp]                       | [emp]
-  2 | [Emp_1$#]                   | [Emp_1$#]
-  3 | [emp]                       | [  emp  ]
-  4 | [emp]                       | [       emp\n]
-  5 | ORA-44003: invalid SQL name | ORA-44004: invalid qualified SQL name
-  6 | ORA-44003: invalid SQL name | ORA-44004: invalid qualified SQL name
-  7 | ORA-44003: invalid SQL name | ORA-44004: invalid qualified SQL name
-  8 | ORA-44003: invalid SQL name | ORA-44004: invalid qualified SQL name
-  9 | ORA-44003: invalid SQL name | ORA-44004: invalid qualified SQL name
+ 1  | [emp]                       | [emp]
+ 2  | [Emp_1$#]                   | [Emp_1$#]
+ 3  | [emp]                       | [  emp  ]
+ 4  | [emp]                       | [       emp\n]
+ 5  | ORA-44003: invalid SQL name | ORA-44004: invalid qualified SQL name
+ 6  | ORA-44003: invalid SQL name | ORA-44004: invalid qualified SQL name
+ 7  | ORA-44003: invalid SQL name | ORA-44004: invalid qualified SQL name
+ 8  | ORA-44003: invalid SQL name | ORA-44004: invalid qualified SQL name
+ 9  | ORA-44003: invalid SQL name | ORA-44004: invalid qualified SQL name
  10 | [select]                    | [select]
  11 | ORA-44003: invalid SQL name | ORA-44004: invalid qualified SQL name
  12 | ORA-44003: invalid SQL name | ORA-44004: invalid qualified SQL name
@@ -109,15 +109,15 @@ SELECT n, assert_result('name', str) AS enquote_name,
 FROM assert_names WHERE n <= 25 ORDER BY n;
  n  |        enquote_name         |       not_capitalized       
 ----+-----------------------------+-----------------------------
-  1 | ["emp"]                     | ["emp"]
-  2 | ["emp_1$#"]                 | ["Emp_1$#"]
-  3 | ["  emp  "]                 | ["  emp  "]
-  4 | ["      emp\n"]             | ["      emp\n"]
-  5 | [""]                        | [""]
-  6 | [" "]                       | [" "]
-  7 | ["1emp"]                    | ["1emp"]
-  8 | ["_emp"]                    | ["_emp"]
-  9 | ["$emp"]                    | ["$emp"]
+ 1  | ["emp"]                     | ["emp"]
+ 2  | ["emp_1$#"]                 | ["Emp_1$#"]
+ 3  | ["  emp  "]                 | ["  emp  "]
+ 4  | ["      emp\n"]             | ["      emp\n"]
+ 5  | [""]                        | [""]
+ 6  | [" "]                       | [" "]
+ 7  | ["1emp"]                    | ["1emp"]
+ 8  | ["_emp"]                    | ["_emp"]
+ 9  | ["$emp"]                    | ["$emp"]
  10 | ["select"]                  | ["select"]
  11 | ["a b"]                     | ["a b"]
  12 | ["a;b"]                     | ["a;b"]
@@ -280,15 +280,15 @@ GRANT SELECT ON assert_objects TO regress_assert_a, regress_assert_b;
 SELECT n, str, assert_result('object', str) AS sql_object_name FROM assert_objects ORDER BY n;
  n  |          str           |        sql_object_name         
 ----+------------------------+--------------------------------
-  1 | assert_s.open_t        | [assert_s.open_t]
-  2 | assert_s.open_t.a      | [assert_s.open_t.a]
-  3 | assert_s.col_t         | [assert_s.col_t]
-  4 | assert_s.open_i        | [assert_s.open_i]
-  5 | assert_s.seq           | [assert_s.seq]
-  6 | assert_s.v             | [assert_s.v]
-  7 | assert_s.proc          | [assert_s.proc]
-  8 | assert_s.pack          | [assert_s.pack]
-  9 | assert_s.pack.p        | [assert_s.pack.p]
+ 1  | assert_s.open_t        | [assert_s.open_t]
+ 2  | assert_s.open_t.a      | [assert_s.open_t.a]
+ 3  | assert_s.col_t         | [assert_s.col_t]
+ 4  | assert_s.open_i        | [assert_s.open_i]
+ 5  | assert_s.seq           | [assert_s.seq]
+ 6  | assert_s.v             | [assert_s.v]
+ 7  | assert_s.proc          | [assert_s.proc]
+ 8  | assert_s.pack          | [assert_s.pack]
+ 9  | assert_s.pack.p        | [assert_s.pack.p]
  10 | assert_s.syn           | [assert_s.syn]
  11 | assert_s.secret_t      | [assert_s.secret_t]
  12 | assert_s.secret_i      | [assert_s.secret_i]
@@ -319,15 +319,15 @@ SET ROLE regress_assert_a;
 SELECT n, str, assert_result('object', str) AS sql_object_name FROM assert_objects ORDER BY n;
  n  |          str           |        sql_object_name         
 ----+------------------------+--------------------------------
-  1 | assert_s.open_t        | [assert_s.open_t]
-  2 | assert_s.open_t.a      | [assert_s.open_t.a]
-  3 | assert_s.col_t         | [assert_s.col_t]
-  4 | assert_s.open_i        | [assert_s.open_i]
-  5 | assert_s.seq           | [assert_s.seq]
-  6 | assert_s.v             | [assert_s.v]
-  7 | assert_s.proc          | [assert_s.proc]
-  8 | assert_s.pack          | [assert_s.pack]
-  9 | assert_s.pack.p        | [assert_s.pack.p]
+ 1  | assert_s.open_t        | [assert_s.open_t]
+ 2  | assert_s.open_t.a      | [assert_s.open_t.a]
+ 3  | assert_s.col_t         | [assert_s.col_t]
+ 4  | assert_s.open_i        | [assert_s.open_i]
+ 5  | assert_s.seq           | [assert_s.seq]
+ 6  | assert_s.v             | [assert_s.v]
+ 7  | assert_s.proc          | [assert_s.proc]
+ 8  | assert_s.pack          | [assert_s.pack]
+ 9  | assert_s.pack.p        | [assert_s.pack.p]
  10 | assert_s.syn           | [assert_s.syn]
  11 | assert_s.secret_t      | ORA-44002: invalid object name
  12 | assert_s.secret_i      | ORA-44002: invalid object name
@@ -358,15 +358,15 @@ SET ROLE regress_assert_b;
 SELECT n, str, assert_result('object', str) AS sql_object_name FROM assert_objects ORDER BY n;
  n  |          str           |        sql_object_name         
 ----+------------------------+--------------------------------
-  1 | assert_s.open_t        | ORA-44002: invalid object name
-  2 | assert_s.open_t.a      | ORA-44002: invalid object name
-  3 | assert_s.col_t         | ORA-44002: invalid object name
-  4 | assert_s.open_i        | ORA-44002: invalid object name
-  5 | assert_s.seq           | ORA-44002: invalid object name
-  6 | assert_s.v             | ORA-44002: invalid object name
-  7 | assert_s.proc          | ORA-44002: invalid object name
-  8 | assert_s.pack          | ORA-44002: invalid object name
-  9 | assert_s.pack.p        | ORA-44002: invalid object name
+ 1  | assert_s.open_t        | ORA-44002: invalid object name
+ 2  | assert_s.open_t.a      | ORA-44002: invalid object name
+ 3  | assert_s.col_t         | ORA-44002: invalid object name
+ 4  | assert_s.open_i        | ORA-44002: invalid object name
+ 5  | assert_s.seq           | ORA-44002: invalid object name
+ 6  | assert_s.v             | ORA-44002: invalid object name
+ 7  | assert_s.proc          | ORA-44002: invalid object name
+ 8  | assert_s.pack          | ORA-44002: invalid object name
+ 9  | assert_s.pack.p        | ORA-44002: invalid object name
  10 | assert_s.syn           | ORA-44002: invalid object name
  11 | assert_s.secret_t      | ORA-44002: invalid object name
  12 | assert_s.secret_i      | ORA-44002: invalid object name
@@ -549,18 +549,18 @@ SELECT names.f(1) AS a, names.names.f(2) AS b, names.pack.f(3) AS c FROM dual;
 RESET search_path;
 -- nothing has this name
 SELECT names.no_such.f(1) FROM dual;
-ERROR:  function names.no_such.f(integer) does not exist at character 8
+ERROR:  function names.no_such.f(pg_catalog.int4) does not exist at character 8
 SELECT no_such.pack.f(1) FROM dual;
-ERROR:  function no_such.pack.f(integer) does not exist at character 8
+ERROR:  function no_such.pack.f(pg_catalog.int4) does not exist at character 8
 SELECT names.pack.no_such(1) FROM dual;
 ERROR:  "no_such" doesn't exist in package "pack" at character 8
 CALL names.no_such.p(1);
-ERROR:  procedure names.no_such.p(integer) does not exist at character 6
+ERROR:  procedure names.no_such.p(pg_catalog.int4) does not exist at character 6
 BEGIN
 	names.no_such.p(1);
 END;
 /
-ERROR:  procedure names.no_such.p(integer) does not exist at character 6
+ERROR:  procedure names.no_such.p(pg_catalog.int4) does not exist at character 6
 SET client_min_messages = warning;
 DROP SCHEMA names CASCADE;
 DROP SCHEMA :"db" CASCADE;

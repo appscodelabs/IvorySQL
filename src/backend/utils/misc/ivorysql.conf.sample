@@ -17,6 +17,6 @@ shared_preload_libraries = 'liboracle_parser, ivorysql_ora'		# (change requires 
 					# schema_user or creator
 #ivorysql.expression_names = oracle	# names of result columns without an alias:
 					# oracle or postgres
-#ivorysql.integer_types = oracle		# arithmetic with integers in SQL:
-					# oracle (the result is a NUMBER) or postgres
+#ivorysql.integer_types = oracle		# INTEGER and the sum of two integers:
+					# oracle (a NUMBER) or postgres
 #ivorysql.identifier_case_switch = interchange				# set the case conversion mode. range [normal,interchange,lowercase]

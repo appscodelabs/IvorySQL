@@ -54,8 +54,8 @@ my $expected = $publisher->safe_psql('postgres', $rows);
 is($expected, "15|changed\n25|x\n150|new\n1000|x", 'rows of the publisher');
 is($subscriber->safe_psql('postgres', $rows), $expected, 'rows of the subscriber');
 is( $subscriber->safe_psql('postgres', $bounds),
-	"FOR VALUES FROM (0) TO (100)\nFOR VALUES FROM (100) TO (200)\n"
-	  . "FOR VALUES FROM (1000) TO (1100)\nFOR VALUES FROM (MINVALUE) TO (0)",
+	"FOR VALUES FROM ('0') TO ('100')\nFOR VALUES FROM ('100') TO ('200')\n"
+	  . "FOR VALUES FROM ('1000') TO ('1100')\nFOR VALUES FROM (MINVALUE) TO ('0')",
 	'partitions of the subscriber');
 
 $publisher->wait_for_catchup($standby);

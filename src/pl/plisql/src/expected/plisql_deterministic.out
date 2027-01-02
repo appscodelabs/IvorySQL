@@ -98,7 +98,7 @@ end;
 select d_sel(1), d_cur(3), d_dyn(4), d_lob(1);
  d_sel | d_cur | d_dyn | d_lob 
 -------+-------+-------+-------
- m1    |     6 |     4 |     4
+ m1    | 6     | 4     | 4
 (1 row)
 
 begin raise notice '% % % %', d_sel(2), d_cur(4), d_dyn(5), d_lob(2); end;
@@ -120,7 +120,7 @@ NOTICE:  SAME
 select d_com(8);
  d_com 
 -------
-     8
+ 8
 (1 row)
 
 begin
@@ -133,7 +133,7 @@ NOTICE:  ORA-20001: three
 select d_ins(3);
 ERROR:  INSERT is not allowed in a non-volatile function
 CONTEXT:  SQL statement "insert into dlog values('i'||n)"
-PL/iSQL function d_ins(integer) line 2 at SQL statement
+PL/iSQL function d_ins(number) line 2 at SQL statement
 --
 -- The result is not kept in plans
 --
@@ -206,9 +206,9 @@ NOTICE:  null run 1
 NOTICE:  null run <NULL>
  d_null | d_null 
 --------+--------
-        |       
-        |       
-        |       
+        | 
+        | 
+        | 
 (3 rows)
 
 select count(*) from t where m = d_out('a') or m = d_out('b');
@@ -256,17 +256,17 @@ select * from dlog;
 select d_ins(8);
 ERROR:  INSERT is not allowed in a non-volatile function
 CONTEXT:  SQL statement "insert into dlog values('i'||n)"
-PL/iSQL function d_ins(integer) line 2 at SQL statement
+PL/iSQL function d_ins(number) line 2 at SQL statement
 select d_log(9);
  d_log 
 -------
-     9
+ 9
 (1 row)
 
 insert into t select d_ins(8), 'x';
 ERROR:  INSERT is not allowed in a non-volatile function
 CONTEXT:  SQL statement "insert into dlog values('i'||n)"
-PL/iSQL function d_ins(integer) line 2 at SQL statement
+PL/iSQL function d_ins(number) line 2 at SQL statement
 --
 -- Indexes, constraints and partitions; PL/pgSQL can call it, too
 --
@@ -283,10 +283,10 @@ create index bigf on big(d_f(a));
 create index biga on big(a);
 analyze big;
 explain (costs off) select * from big where d_f(a) = 10;
-          QUERY PLAN          
-------------------------------
+                   QUERY PLAN                    
+-------------------------------------------------
  Index Scan using bigf on big
-   Index Cond: (d_f(a) = 10)
+   Index Cond: (d_f((a)::number) = '10'::number)
 (2 rows)
 
 select * from big where d_f(a) = 10;
@@ -296,10 +296,10 @@ select * from big where d_f(a) = 10;
 (1 row)
 
 explain (costs off) select * from big where a = d_const;
-          QUERY PLAN           
--------------------------------
+                    QUERY PLAN                    
+--------------------------------------------------
  Index Scan using biga on big
-   Index Cond: (a = d_const())
+   Index Cond: (a = number_int8_exact(d_const()))
 (2 rows)
 
 select * from big where a = d_const;

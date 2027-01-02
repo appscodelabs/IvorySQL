@@ -97,31 +97,31 @@ INSERT INTO ct VALUES (1, 'é', '€', 'é', 50089), (2, 'Az', 'B', 'C', 66);
 CREATE VIEW ct_v AS SELECT id, ASCII(v) AS v, ASCII(c) AS c, ASCII(l) AS l, CHR(n) AS chr, CHR(id + 64) AS chr_int,
   CHR(n USING NCHAR_CS) AS chr_using FROM ct;
 \d+ ct_v
-                              View "public.ct_v"
-  Column   |  Type   | Collation | Nullable | Default | Storage  | Description 
------------+---------+-----------+----------+---------+----------+-------------
- id        | integer |           |          |         | plain    | 
- v         | number  |           |          |         | main     | 
- c         | number  |           |          |         | main     | 
- l         | number  |           |          |         | main     | 
- chr       | text    |           |          |         | extended | 
- chr_int   | text    |           |          |         | extended | 
- chr_using | text    |           |          |         | extended | 
+                                 View "public.ct_v"
+  Column   |     Type     | Collation | Nullable | Default | Storage  | Description 
+-----------+--------------+-----------+----------+---------+----------+-------------
+ id        | number(38,0) |           |          |         | main     | 
+ v         | number       |           |          |         | main     | 
+ c         | number       |           |          |         | main     | 
+ l         | number       |           |          |         | main     | 
+ chr       | text         |           |          |         | extended | 
+ chr_int   | text         |           |          |         | extended | 
+ chr_using | text         |           |          |         | extended | 
 View definition:
  SELECT id,
     ascii(v::text) AS v,
     ascii(c::text) AS c,
     ascii(l::text) AS l,
     chr(n::pg_catalog.float8) AS chr,
-    chr((id::number + 64::number)::integer) AS chr_int,
+    chr((id + 64::number)::pg_catalog.float8) AS chr_int,
     nchr(n::pg_catalog.float8) AS chr_using
    FROM ct;
 
 SELECT * FROM ct_v ORDER BY id;
  id |   v   |    c     |   l   | chr | chr_int | chr_using 
 ----+-------+----------+-------+-----+---------+-----------
-  1 | 50089 | 14844588 | 50089 | é   | A       | 쎩
-  2 | 65    | 66       | 67    | B   | B       | B
+ 1  | 50089 | 14844588 | 50089 | é   | A       | 쎩
+ 2  | 65    | 66       | 67    | B   | B       | B
 (2 rows)
 
 SELECT CHR($1) AS a, ASCII($2) AS b \bind 50089 é \g

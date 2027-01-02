@@ -6,10 +6,11 @@
 #    ivorysql.integer_types, with the differences that are expected.
 #
 # The expected files are made with the value "postgres", so that they stay close
-# to those of PostgreSQL.  With "oracle", a + 1 is a NUMBER: there is no overflow
-# of an integer, and the plans contain conversions.  The differences that remain
-# without such conversions and without alignment are in the file
-# integer_types.diff.
+# to those of PostgreSQL.  With "oracle", INTEGER is NUMBER(38,0), and a + 1 is a
+# NUMBER: there is no overflow of an integer, and the plans contain conversions.
+# The differences that remain without such conversions, without the names of these
+# types, without alignment and without query plans, whose costs are others, are in
+# the file integer_types.diff.
 #
 # Usage: compare_integer_types.pl SRCDIR OUTPUTDIR [--update]
 #
@@ -37,11 +38,30 @@ sub normalize
 
 	open my $in, '<:raw', $file or die "could not open \"$file\": $!\n";
 	open my $out, '>:raw', "$tempdir/$copy" or die "could not open \"$copy\": $!\n";
+	my $plan = 0;
 	while (my $line = <$in>)
 	{
+		# leave out a query plan
+		$plan = 1 if $line =~ /^\s*QUERY PLAN\s*$/;
+		if ($plan)
+		{
+			$plan = 0 if $line =~ /^\(\d+ rows?\)/;
+			next;
+		}
+
 		# 'n'::number, (a)::number and the conversion back to an integer
-		$line =~ s/'(-?[0-9.]+)'::(number|integer|pg_catalog\.int8)\b/$1/g;
-		$line =~ s/::(number|integer|pg_catalog\.int8)\b//g;
+		my $type = qr/(?:number\b(?:\(38,0\))?|(?:integer|smallint|pg_catalog\.int[248])\b)/;
+		$line =~ s/'(-?[0-9.]+)'::$type/$1/g;
+		$line =~ s/::$type//g;
+
+		# the type of a column or an argument that is an INTEGER
+		$line =~ s/\bnumber\(38,0\)|\b(?:integer|smallint|pg_catalog\.int[24])\b/integer/g;
+		$line =~ s/(\binteger\s*\|.*\|\s*)main\b/$1plain/;
+
+		# OIDs that initdb or the tests have assigned
+		$line =~ s/\bpg_toast_\d+/pg_toast_N/g;
+		$line =~ s/\b1[2-6]\d{3}\b/OID/g;
+		$line =~ s/\bAAA[A-Za-z]{3}AAA[A-Za-z0-9+\/]{9}\b/ROWID/g;
 		$line =~ s/OPERATOR\(pg_catalog\.([-+*])\)/$1/g;
 		$line =~ s/'(-?[0-9]+)'/$1/g;
 		$line =~ s/[()]//g;

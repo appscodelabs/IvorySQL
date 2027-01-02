@@ -131,7 +131,7 @@ END;
 SELECT * FROM lob_obj_t;
  id |       o       |  c   |    l    
 ----+---------------+------+---------
-  1 | (1,"abc def") | topx | {e1,e2}
+ 1  | (1,"abc def") | topx | {e1,e2}
 (1 row)
 
 DROP PROCEDURE lob_obj_run;

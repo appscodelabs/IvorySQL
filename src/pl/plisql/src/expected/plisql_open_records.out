@@ -143,7 +143,7 @@ END;
 /
 NOTICE:  ORA-06533: subscript 2000 is beyond the count of collection "a(1).ids"
 NOTICE:  ORA-06531: reference to uninitialized collection
-NOTICE:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type integer: "x"
+NOTICE:  ORA-06502: PL/SQL: numeric or value error: invalid input syntax for type numeric: "x"
 NOTICE:  ORA-06502: value too long for type varchar2(20 byte)
 NOTICE:  1000/1000/500510 null 0
 NOTICE:  ORA-06533: subscript 2000 is beyond the count of collection "a(1).ids"
@@ -199,10 +199,10 @@ END;
 SELECT a FROM t ORDER BY a;
   a   
 ------
-    1
-    3
-    3
-   22
+ 1
+ 3
+ 3
+ 22
  1001
  1002
 (6 rows)

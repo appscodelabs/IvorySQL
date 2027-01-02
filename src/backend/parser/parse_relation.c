@@ -40,6 +40,7 @@
 #include "utils/varlena.h"
 #include "utils/guc.h"
 #include "utils/ora_compatible.h"
+#include "utils/ora_errnum.h"
 #include "utils/ora_rowid.h"
 
 
@@ -1602,8 +1603,8 @@ parserOpenTable(ParseState *pstate, const RangeVar *relation, LOCKMODE lockmode)
 		if (relation->schemaname)
 			ereport(ERROR,
 					(errcode(ERRCODE_UNDEFINED_TABLE),
-					 errmsg("relation \"%s.%s\" does not exist",
-							relation->schemaname, relation->relname)));
+					 errmsg_undefined_relation(relation->schemaname,
+											   relation->relname)));
 		else
 		{
 			/*
@@ -1615,16 +1616,14 @@ parserOpenTable(ParseState *pstate, const RangeVar *relation, LOCKMODE lockmode)
 			if (isFutureCTE(pstate, relation->relname))
 				ereport(ERROR,
 						(errcode(ERRCODE_UNDEFINED_TABLE),
-						 errmsg("relation \"%s\" does not exist",
-								relation->relname),
+						 errmsg_undefined_relation(NULL, relation->relname),
 						 errdetail("There is a WITH item named \"%s\", but it cannot be referenced from this part of the query.",
 								   relation->relname),
 						 errhint("Use WITH RECURSIVE, or re-order the WITH items to remove forward references.")));
 			else
 				ereport(ERROR,
 						(errcode(ERRCODE_UNDEFINED_TABLE),
-						 errmsg("relation \"%s\" does not exist",
-								relation->relname),
+						 errmsg_undefined_relation(NULL, relation->relname),
 						 routine_schema_hint(relation->relname, OBJECT_TABLE)));
 		}
 	}

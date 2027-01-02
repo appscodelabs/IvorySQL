@@ -17,9 +17,9 @@ INSERT INTO VARCHAR_TBL (f1) VALUES ('3');
 INSERT INTO VARCHAR_TBL (f1) VALUES ('');
 -- try varchar's of greater than 1 length
 INSERT INTO VARCHAR_TBL (f1) VALUES ('cd');
-ERROR:  value too long for type varchar2(1 byte)
+ERROR:  ORA-12899: value too large for column "pg_temp"."varchar_tbl"."f1" (actual: 2, maximum: 1)
 INSERT INTO VARCHAR_TBL (f1) VALUES ('c     ');
-ERROR:  value too long for type varchar2(1 byte)
+ERROR:  ORA-12899: value too large for column "pg_temp"."varchar_tbl"."f1" (actual: 6, maximum: 1)
 SELECT * FROM VARCHAR_TBL;
  f1 
 ----
@@ -99,7 +99,7 @@ DROP TABLE VARCHAR_TBL;
 -- Here we just try to insert bad values.
 --
 INSERT INTO VARCHAR_TBL (f1) VALUES ('abcde');
-ERROR:  value too long for type varchar2(4 byte)
+ERROR:  ORA-12899: value too large for column "public"."varchar_tbl"."f1" (actual: 5, maximum: 4)
 SELECT * FROM VARCHAR_TBL;
   f1  
 ------

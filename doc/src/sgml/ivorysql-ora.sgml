@@ -4229,6 +4229,36 @@ SELECT point(1, 2).add(5).total() FROM dual;
   </para>
 
   <para>
+   If a value doesn't fit into the column that <command>INSERT</command>,
+   <command>UPDATE</command> or <command>MERGE</command> puts it in, the error
+   names the column, also if the statement uses a view:
+<screen>
+ORA-12899: value too large for column "HR"."EMP"."NAME" (actual: 12, maximum: 10)
+ORA-01438: value 12345 greater than specified precision (4, 1) for column "HR"."EMP"."RATE"
+</screen>
+   The sizes are those of the type of the column, in bytes or characters.
+   The value and the actual size are left out for users who may not read the
+   column, because they could come from a default or a generated column.
+   <varname>SQLCODE</varname> is -12899 or -1438 then.  In assignments to
+   variables of PL/iSQL, and to fields of <literal>:NEW</literal>, such a value
+   raises <literal>VALUE_ERROR</literal>.  The <literal>SQLSTATE</literal> codes
+   are the same as in <productname>PostgreSQL</productname>,
+   <literal>22001</literal> and <literal>22003</literal>, and so are the messages
+   of <command>COPY</command>.
+  </para>
+
+  <para>
+   A table that doesn't exist is an error with the name as the statement has it,
+   <literal>ORA-00942: table or view "HR"."NIX" does not exist</literal>.  There
+   are numbers of their own for sequences (<literal>ORA-02289</literal>),
+   and for <command>DROP</command> of indexes (<literal>ORA-01418</literal>) and
+   of materialized views (<literal>ORA-12003</literal>).  An unknown column is
+   <literal>ORA-00904</literal>.  Here the <literal>SQLSTATE</literal> codes are
+   those of <productname>PostgreSQL</productname>, too, for example
+   <literal>42P01</literal>.
+  </para>
+
+  <para>
    If an operator has operands of different types, a string is converted to the
    type of the other one: to a number, or to a date with
    <varname>nls_date_format</varname>.  A string that is added to a date or

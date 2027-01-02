@@ -2811,10 +2811,10 @@ SELECT t1.ctid, t1, t2, t1.c1 FROM ft1 t1 JOIN ft2 t2 ON (t1.c1 = t2.c1) ORDER B
 -- SEMI JOIN
 EXPLAIN (VERBOSE, COSTS OFF)
 SELECT t1.c1 FROM ft1 t1 WHERE EXISTS (SELECT 1 FROM ft2 t2 WHERE t1.c1 = t2.c1) ORDER BY t1.c1 OFFSET 100 LIMIT 10;
-ERROR:  "r2"."C 1": invalid identifier
+ERROR:  ORA-00904: "r2"."C 1": invalid identifier
 CONTEXT:  remote SQL command: EXPLAIN SELECT r1."C 1", r2."C 1" FROM "S 1"."T 1" r1 WHERE EXISTS (SELECT NULL FROM "S 1"."T 1" r2)
 SELECT t1.c1 FROM ft1 t1 WHERE EXISTS (SELECT 1 FROM ft2 t2 WHERE t1.c1 = t2.c1) ORDER BY t1.c1 OFFSET 100 LIMIT 10;
-ERROR:  "r2"."C 1": invalid identifier
+ERROR:  ORA-00904: "r2"."C 1": invalid identifier
 CONTEXT:  remote SQL command: EXPLAIN SELECT r1."C 1", r2."C 1" FROM "S 1"."T 1" r1 WHERE EXISTS (SELECT NULL FROM "S 1"."T 1" r2)
 -- ANTI JOIN, not pushed down
 EXPLAIN (VERBOSE, COSTS OFF)
@@ -6135,7 +6135,7 @@ SELECT ft2.* FROM ft2 WHERE
 	  EXISTS (SELECT 1 FROM ft4 WHERE ft4.c2 = ft2.c2))
   AND ft2.c1 > 900
   ORDER BY ft2.c1 LIMIT 10;
-ERROR:  "r4"."c2": invalid identifier
+ERROR:  ORA-00904: "r4"."c2": invalid identifier
 CONTEXT:  remote SQL command: EXPLAIN SELECT r3."C 1", r3.c2, r4.c2 FROM "S 1"."T 1" r3 WHERE EXISTS (SELECT NULL FROM "S 1"."T 3" r4)
 SELECT ft2.* FROM ft2 WHERE
   c1 = ANY (
@@ -6143,7 +6143,7 @@ SELECT ft2.* FROM ft2 WHERE
 	  EXISTS (SELECT 1 FROM ft4 WHERE ft4.c2 = ft2.c2))
   AND ft2.c1 > 900
   ORDER BY ft2.c1 LIMIT 10;
-ERROR:  "r4"."c2": invalid identifier
+ERROR:  ORA-00904: "r4"."c2": invalid identifier
 CONTEXT:  remote SQL command: EXPLAIN SELECT r3."C 1", r3.c2, r4.c2 FROM "S 1"."T 1" r3 WHERE EXISTS (SELECT NULL FROM "S 1"."T 3" r4)
 -- Upper level relations shouldn't refer EXISTS() subqueries
 EXPLAIN (verbose, costs off)
@@ -6153,7 +6153,7 @@ SELECT * FROM ft2 ftupper WHERE
 	  EXISTS (SELECT 1 FROM ft4 WHERE ft4.c2 = ft2.c2) AND c1 = ftupper.c1 )
   AND ftupper.c1 > 900
   ORDER BY ftupper.c1 LIMIT 10;
-ERROR:  "r3"."c2": invalid identifier
+ERROR:  ORA-00904: "r3"."c2": invalid identifier
 CONTEXT:  remote SQL command: EXPLAIN SELECT r2."C 1", r2.c2, r3.c2 FROM "S 1"."T 1" r2 WHERE EXISTS (SELECT NULL FROM "S 1"."T 3" r3)
 SELECT * FROM ft2 ftupper WHERE
    EXISTS (
@@ -6161,7 +6161,7 @@ SELECT * FROM ft2 ftupper WHERE
 	  EXISTS (SELECT 1 FROM ft4 WHERE ft4.c2 = ft2.c2) AND c1 = ftupper.c1 )
   AND ftupper.c1 > 900
   ORDER BY ftupper.c1 LIMIT 10;
-ERROR:  "r3"."c2": invalid identifier
+ERROR:  ORA-00904: "r3"."c2": invalid identifier
 CONTEXT:  remote SQL command: EXPLAIN SELECT r2."C 1", r2.c2, r3.c2 FROM "S 1"."T 1" r2 WHERE EXISTS (SELECT NULL FROM "S 1"."T 3" r3)
 -- EXISTS should be propagated to the highest upper inner join
 EXPLAIN (verbose, costs off)
@@ -6175,7 +6175,7 @@ EXPLAIN (verbose, costs off)
 	ON ft2.c2 = ft21.c2
 	WHERE ft2.c1 > 900
 	ORDER BY ft2.c1 LIMIT 10;
-ERROR:  "r7"."c2": invalid identifier
+ERROR:  ORA-00904: "r7"."c2": invalid identifier
 CONTEXT:  remote SQL command: EXPLAIN SELECT r6.c1, r6.c2, r6.c3, r7.c2 FROM "S 1"."T 3" r6 WHERE EXISTS (SELECT NULL FROM "S 1"."T 1" r7)
 SELECT ft2.*, ft4.* FROM ft2 INNER JOIN
 	(SELECT * FROM ft4 WHERE EXISTS (
@@ -6187,7 +6187,7 @@ SELECT ft2.*, ft4.* FROM ft2 INNER JOIN
 	ON ft2.c2 = ft21.c2
 	WHERE ft2.c1 > 900
 	ORDER BY ft2.c1 LIMIT 10;
-ERROR:  "r7"."c2": invalid identifier
+ERROR:  ORA-00904: "r7"."c2": invalid identifier
 CONTEXT:  remote SQL command: EXPLAIN SELECT r6.c1, r6.c2, r6.c3, r7.c2 FROM "S 1"."T 3" r6 WHERE EXISTS (SELECT NULL FROM "S 1"."T 1" r7)
 -- Semi-join conditions shouldn't pop up as left/right join clauses.
 SET enable_material TO off;
@@ -13113,7 +13113,7 @@ DELETE FROM result_tbl;
 CREATE FOREIGN TABLE async_p_broken PARTITION OF async_pt FOR VALUES FROM (10000) TO (10001)
   SERVER loopback OPTIONS (table_name 'non_existent_table');
 SELECT * FROM async_pt;
-ERROR:  relation "public.non_existent_table" does not exist
+ERROR:  ORA-00942: table or view "public"."non_existent_table" does not exist
 CONTEXT:  remote SQL command: SELECT a, b, c FROM public.non_existent_table
 DROP FOREIGN TABLE async_p_broken;
 -- Check case where multiple partitions use the same connection

@@ -3178,7 +3178,7 @@ BEGIN
     RAISE NOTICE 'value: %', x;
 END;
 $$;
-NOTICE:  COUNT: "coll_std_scalar"."count": invalid identifier
+NOTICE:  COUNT: ORA-00904: "coll_std_scalar"."count": invalid identifier
 NOTICE:  subscript: function coll_std_scalar(integer) does not exist
 NOTICE:  value: 5
 ROLLBACK;

@@ -318,7 +318,7 @@ LINE 1: DECLARE TYPE r IS RECORD (a int NOT NULL); BEGIN NULL; END
 QUERY:  DECLARE TYPE r IS RECORD (a int NOT NULL); BEGIN NULL; END
 DECLARE TYPE r IS RECORD (a int := 1, b int := a); x r; BEGIN NULL; END;
 /
-ERROR:  "a": invalid identifier
+ERROR:  ORA-00904: "a": invalid identifier
 LINE 1: a
         ^
 QUERY:  a
@@ -433,7 +433,7 @@ LINE 1: ...:= 1) IS SELECT a, b FROM dual; BEGIN OPEN c(a => 1, 2); END
 QUERY:  DECLARE CURSOR c(a int, b int := 1) IS SELECT a, b FROM dual; BEGIN OPEN c(a => 1, 2); END
 DECLARE CURSOR c(a int, b int := a) IS SELECT a, b FROM dual; BEGIN OPEN c(1); END;
 /
-ERROR:  "a": invalid identifier
+ERROR:  ORA-00904: "a": invalid identifier
 LINE 1: a
         ^
 QUERY:  a

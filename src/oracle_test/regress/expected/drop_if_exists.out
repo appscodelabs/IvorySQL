@@ -3,37 +3,37 @@
 --
 -- table (will be really dropped at the end)
 DROP TABLE test_exists;
-ERROR:  table "test_exists" does not exist
+ERROR:  ORA-00942: table or view "test_exists" does not exist
 DROP TABLE IF EXISTS test_exists;
 NOTICE:  table "test_exists" does not exist, skipping
 CREATE TABLE test_exists (a int, b text);
 -- view
 DROP VIEW test_view_exists;
-ERROR:  view "test_view_exists" does not exist
+ERROR:  ORA-00942: table or view "test_view_exists" does not exist
 DROP VIEW IF EXISTS test_view_exists;
 NOTICE:  view "test_view_exists" does not exist, skipping
 CREATE VIEW test_view_exists AS select * from test_exists;
 DROP VIEW IF EXISTS test_view_exists;
 DROP VIEW test_view_exists;
-ERROR:  view "test_view_exists" does not exist
+ERROR:  ORA-00942: table or view "test_view_exists" does not exist
 -- index
 DROP INDEX test_index_exists;
-ERROR:  index "test_index_exists" does not exist
+ERROR:  ORA-01418: specified index "test_index_exists" does not exist
 DROP INDEX IF EXISTS test_index_exists;
 NOTICE:  index "test_index_exists" does not exist, skipping
 CREATE INDEX test_index_exists on test_exists(a);
 DROP INDEX IF EXISTS test_index_exists;
 DROP INDEX test_index_exists;
-ERROR:  index "test_index_exists" does not exist
+ERROR:  ORA-01418: specified index "test_index_exists" does not exist
 -- sequence
 DROP SEQUENCE test_sequence_exists;
-ERROR:  sequence "test_sequence_exists" does not exist
+ERROR:  ORA-02289: sequence "test_sequence_exists" does not exist
 DROP SEQUENCE IF EXISTS test_sequence_exists;
 NOTICE:  sequence "test_sequence_exists" does not exist, skipping
 CREATE SEQUENCE test_sequence_exists;
 DROP SEQUENCE IF EXISTS test_sequence_exists;
 DROP SEQUENCE test_sequence_exists;
-ERROR:  sequence "test_sequence_exists" does not exist
+ERROR:  ORA-02289: sequence "test_sequence_exists" does not exist
 -- schema
 DROP SCHEMA test_schema_exists;
 ERROR:  schema "test_schema_exists" does not exist
@@ -173,7 +173,7 @@ ERROR:  trigger "test_trigger_exists" for table "test_exists" does not exist
 DROP TRIGGER IF EXISTS test_trigger_exists ON test_exists;
 NOTICE:  trigger "test_trigger_exists" for relation "test_exists" does not exist, skipping
 DROP TRIGGER test_trigger_exists ON no_such_table;
-ERROR:  relation "no_such_table" does not exist
+ERROR:  ORA-00942: table or view "no_such_table" does not exist
 DROP TRIGGER IF EXISTS test_trigger_exists ON no_such_table;
 NOTICE:  relation "no_such_table" does not exist, skipping
 DROP TRIGGER test_trigger_exists ON no_such_schema.no_such_table;
@@ -190,7 +190,7 @@ ERROR:  rule "test_rule_exists" for relation "test_exists" does not exist
 DROP RULE IF EXISTS test_rule_exists ON test_exists;
 NOTICE:  rule "test_rule_exists" for relation "test_exists" does not exist, skipping
 DROP RULE test_rule_exists ON no_such_table;
-ERROR:  relation "no_such_table" does not exist
+ERROR:  ORA-00942: table or view "no_such_table" does not exist
 DROP RULE IF EXISTS test_rule_exists ON no_such_table;
 NOTICE:  relation "no_such_table" does not exist, skipping
 DROP RULE test_rule_exists ON no_such_schema.no_such_table;
@@ -237,7 +237,7 @@ NOTICE:  access method "no_such_am" does not exist, skipping
 -- drop the table
 DROP TABLE IF EXISTS test_exists;
 DROP TABLE test_exists;
-ERROR:  table "test_exists" does not exist
+ERROR:  ORA-00942: table or view "test_exists" does not exist
 -- be tolerant with missing schemas, types, etc
 DROP AGGREGATE IF EXISTS no_such_schema.foo(int);
 NOTICE:  schema "no_such_schema" does not exist, skipping

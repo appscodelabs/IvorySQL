@@ -109,7 +109,7 @@ BEGIN
   RAISE INFO 'Value: %', loop_var.id;
 END;
 /
-ERROR:  "loop_var"."id": invalid identifier
+ERROR:  ORA-00904: "loop_var"."id": invalid identifier
 LINE 1: loop_var.id
         ^
 QUERY:  loop_var.id

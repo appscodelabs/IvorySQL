@@ -153,7 +153,7 @@ ALTER INDEX idx_sales_id
 -- ============================================================
 -- T25: non-existent index (must error)
 ALTER INDEX no_such_index REBUILD;
-ERROR:  relation "no_such_index" does not exist
+ERROR:  ORA-00942: table or view "no_such_index" does not exist
 -- T26: not an index (table name given) (must error)
 ALTER INDEX employees REBUILD;
 ERROR:  "employees" is not an index
@@ -413,7 +413,7 @@ HINT:  Mark each partition's leaf index unusable individually.
 DROP TABLE unusable_part CASCADE;
 -- U11: non-existent index (must error)
 ALTER INDEX no_such_index UNUSABLE;
-ERROR:  relation "no_such_index" does not exist
+ERROR:  ORA-00942: table or view "no_such_index" does not exist
 -- U12: not an index (table name given) (must error)
 ALTER INDEX unusable_t UNUSABLE;
 ERROR:  "unusable_t" is not an index

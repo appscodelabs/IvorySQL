@@ -48,60 +48,60 @@ LINE 1: SELECT INTERVAL '-infinity' AS "beginning of time";
 CREATE TABLE INTERVAL_TBL (f1 interval);
 ERROR:  missing or invalid datetime field.
 INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 1 minute');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 1 minute');
                     ^
 INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 5 hour');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 5 hour');
                     ^
 INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 10 day');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 10 day');
                     ^
 INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 34 year');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 34 year');
                     ^
 INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 3 months');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 3 months');
                     ^
 INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 14 seconds ago');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 14 seconds ago');
                     ^
 INSERT INTO INTERVAL_TBL (f1) VALUES ('1 day 2 hours 3 minutes 4 seconds');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('1 day 2 hours 3 minut...
                     ^
 INSERT INTO INTERVAL_TBL (f1) VALUES ('6 years');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('6 years');
                     ^
 INSERT INTO INTERVAL_TBL (f1) VALUES ('5 months');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('5 months');
                     ^
 INSERT INTO INTERVAL_TBL (f1) VALUES ('5 months 12 hours');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('5 months 12 hours');
                     ^
 INSERT INTO INTERVAL_TBL (f1) VALUES ('infinity');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('infinity');
                     ^
 INSERT INTO INTERVAL_TBL (f1) VALUES ('-infinity');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('-infinity');
                     ^
 -- badly formatted interval
 INSERT INTO INTERVAL_TBL (f1) VALUES ('badly formatted interval');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('badly formatted inter...
                     ^
 INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 30 eons ago');
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL (f1) VALUES ('@ 30 eons ago');
                     ^
 -- Test non-error-throwing API
@@ -122,7 +122,7 @@ ERROR:  missing or invalid datetime field.
 CONTEXT:  invalid type name "interval"
 -- test interval operators
 SELECT * FROM INTERVAL_TBL;
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: SELECT * FROM INTERVAL_TBL;
                       ^
 SELECT * FROM INTERVAL_TBL
@@ -159,12 +159,12 @@ SELECT r1.*, r2.*
    FROM INTERVAL_TBL r1, INTERVAL_TBL r2
    WHERE r1.f1 > r2.f1
    ORDER BY r1.f1, r2.f1;
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 2:    FROM INTERVAL_TBL r1, INTERVAL_TBL r2
                 ^
 -- test unary minus
 SELECT f1, -f1 FROM INTERVAL_TBL;
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: SELECT f1, -f1 FROM INTERVAL_TBL;
                             ^
 SELECT -('-2147483648 months'::interval); -- should fail
@@ -190,24 +190,24 @@ INSERT INTO INTERVAL_TBL_OF (f1) VALUES
   ('1 year'),
   ('-2147483648 days 2147483647 months'),
   ('-2147483648 days -2147483648 months');
-ERROR:  relation "interval_tbl_of" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl_of" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL_OF (f1) VALUES
                     ^
 -- these should fail as out-of-range
 INSERT INTO INTERVAL_TBL_OF (f1) VALUES ('2147483648 days');
-ERROR:  relation "interval_tbl_of" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl_of" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL_OF (f1) VALUES ('2147483648 days');
                     ^
 INSERT INTO INTERVAL_TBL_OF (f1) VALUES ('-2147483649 days');
-ERROR:  relation "interval_tbl_of" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl_of" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL_OF (f1) VALUES ('-2147483649 days')...
                     ^
 INSERT INTO INTERVAL_TBL_OF (f1) VALUES ('2147483647 years');
-ERROR:  relation "interval_tbl_of" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl_of" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL_OF (f1) VALUES ('2147483647 years')...
                     ^
 INSERT INTO INTERVAL_TBL_OF (f1) VALUES ('-2147483648 years');
-ERROR:  relation "interval_tbl_of" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl_of" does not exist
 LINE 1: INSERT INTO INTERVAL_TBL_OF (f1) VALUES ('-2147483648 years'...
                     ^
 -- Test edge-case overflow detection in interval multiplication
@@ -217,29 +217,29 @@ SELECT r1.*, r2.*
    FROM INTERVAL_TBL_OF r1, INTERVAL_TBL_OF r2
    WHERE r1.f1 > r2.f1
    ORDER BY r1.f1, r2.f1;
-ERROR:  relation "interval_tbl_of" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl_of" does not exist
 LINE 2:    FROM INTERVAL_TBL_OF r1, INTERVAL_TBL_OF r2
                 ^
 CREATE INDEX ON INTERVAL_TBL_OF USING btree (f1);
-ERROR:  relation "interval_tbl_of" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl_of" does not exist
 SET enable_seqscan TO false;
 EXPLAIN (COSTS OFF)
 SELECT f1 FROM INTERVAL_TBL_OF r1 ORDER BY f1;
-ERROR:  relation "interval_tbl_of" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl_of" does not exist
 LINE 2: SELECT f1 FROM INTERVAL_TBL_OF r1 ORDER BY f1;
                        ^
 SELECT f1 FROM INTERVAL_TBL_OF r1 ORDER BY f1;
-ERROR:  relation "interval_tbl_of" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl_of" does not exist
 LINE 1: SELECT f1 FROM INTERVAL_TBL_OF r1 ORDER BY f1;
                        ^
 RESET enable_seqscan;
 -- subtracting about-to-overflow values should result in 0
 SELECT f1 - f1 FROM INTERVAL_TBL_OF;
-ERROR:  relation "interval_tbl_of" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl_of" does not exist
 LINE 1: SELECT f1 - f1 FROM INTERVAL_TBL_OF;
                             ^
 DROP TABLE INTERVAL_TBL_OF;
-ERROR:  table "interval_tbl_of" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl_of" does not exist
 -- Test multiplication and division with intervals.
 -- Floating point arithmetic rounding errors can lead to unexpected results,
 -- though the code attempts to do the right thing and round up to days and
@@ -250,33 +250,33 @@ ERROR:  table "interval_tbl_of" does not exist
 CREATE TABLE INTERVAL_MULDIV_TBL (span interval);
 ERROR:  missing or invalid datetime field.
 COPY INTERVAL_MULDIV_TBL FROM STDIN;
-ERROR:  relation "interval_muldiv_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_muldiv_tbl" does not exist
 SELECT span * 0.3 AS product
 FROM INTERVAL_MULDIV_TBL;
-ERROR:  relation "interval_muldiv_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_muldiv_tbl" does not exist
 LINE 2: FROM INTERVAL_MULDIV_TBL;
              ^
 SELECT span * 8.2 AS product
 FROM INTERVAL_MULDIV_TBL;
-ERROR:  relation "interval_muldiv_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_muldiv_tbl" does not exist
 LINE 2: FROM INTERVAL_MULDIV_TBL;
              ^
 SELECT span / 10 AS quotient
 FROM INTERVAL_MULDIV_TBL;
-ERROR:  relation "interval_muldiv_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_muldiv_tbl" does not exist
 LINE 2: FROM INTERVAL_MULDIV_TBL;
              ^
 SELECT span / 100 AS quotient
 FROM INTERVAL_MULDIV_TBL;
-ERROR:  relation "interval_muldiv_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_muldiv_tbl" does not exist
 LINE 2: FROM INTERVAL_MULDIV_TBL;
              ^
 DROP TABLE INTERVAL_MULDIV_TBL;
-ERROR:  table "interval_muldiv_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_muldiv_tbl" does not exist
 SET DATESTYLE = 'postgres';
 SET IntervalStyle to postgres_verbose;
 SELECT * FROM INTERVAL_TBL;
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: SELECT * FROM INTERVAL_TBL;
                       ^
 -- multiplication and division overflow test cases
@@ -296,7 +296,7 @@ ERROR:  missing or invalid datetime field.
 -- known to change the allowed input syntax for type interval without
 -- updating pg_aggregate.agginitval
 select avg(f1) from interval_tbl where isfinite(f1);
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 1: select avg(f1) from interval_tbl where isfinite(f1);
                             ^
 -- test long interval input
@@ -1450,7 +1450,7 @@ SELECT f1,
     PGEXTRACT(MILLENNIUM FROM f1) AS MILLENNIUM,
     PGEXTRACT(EPOCH FROM f1) AS EPOCH
     FROM INTERVAL_TBL;
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 15:     FROM INTERVAL_TBL;
                   ^
 SELECT PGEXTRACT(FORTNIGHT FROM INTERVAL '2 days');  -- error
@@ -1501,7 +1501,7 @@ SELECT f1,
     date_part('second', f1) AS second,
     date_part('epoch', f1) AS epoch
     FROM INTERVAL_TBL;
-ERROR:  relation "interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "interval_tbl" does not exist
 LINE 6:     FROM INTERVAL_TBL;
                  ^
 -- internal overflow test case
@@ -1533,11 +1533,11 @@ LINE 1: ... '2147483647 months 2147483647 days 9223372036854775807 us';
 CREATE TABLE INFINITE_INTERVAL_TBL (i interval);
 ERROR:  missing or invalid datetime field.
 INSERT INTO INFINITE_INTERVAL_TBL VALUES ('infinity'), ('-infinity'), ('1 year 2 days 3 hours');
-ERROR:  relation "infinite_interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "infinite_interval_tbl" does not exist
 LINE 1: INSERT INTO INFINITE_INTERVAL_TBL VALUES ('infinity'), ('-in...
                     ^
 SELECT i, isfinite(i) FROM INFINITE_INTERVAL_TBL;
-ERROR:  relation "infinite_interval_tbl" does not exist
+ERROR:  ORA-00942: table or view "infinite_interval_tbl" does not exist
 LINE 1: SELECT i, isfinite(i) FROM INFINITE_INTERVAL_TBL;
                                    ^
 -- test basic arithmetic

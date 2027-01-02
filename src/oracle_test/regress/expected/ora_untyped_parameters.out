@@ -461,8 +461,7 @@ SELECT * FROM untyped_floats ORDER BY n;
 (2 rows)
 
 INSERT INTO untyped_floats (n) VALUES ($1) \bind 1234.5 \g
-ERROR:  numeric field overflow
-DETAIL:  A field with precision 5, scale 2 must round to an absolute value less than 10^3.
+ERROR:  ORA-01438: value 1234.5 greater than specified precision (5, 2) for column "public"."untyped_floats"."n"
 SELECT COUNT(*) FROM untyped_floats WHERE f = $1 \bind x \g
 ERROR:  invalid input syntax for type numeric: "x"
 CONTEXT:  unnamed portal parameter $1 = '...'

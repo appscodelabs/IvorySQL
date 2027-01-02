@@ -66,7 +66,7 @@ INSERT INTO brintest (inetcol, cidrcol, int4rangecol) SELECT
 	cidr 'fe80::6e40:8ff:fea9:8c46' + tenthous,
 	'empty'::int4range
 FROM tenk1 ORDER BY thousand, tenthous LIMIT 25;
-ERROR:  relation "brintest" does not exist
+ERROR:  ORA-00942: table or view "brintest" does not exist
 LINE 1: INSERT INTO brintest (inetcol, cidrcol, int4rangecol) SELECT
                     ^
 CREATE INDEX brinidx ON brintest USING brin (
@@ -101,7 +101,7 @@ CREATE INDEX brinidx ON brintest USING brin (
 	lsncol,
 	boxcol
 ) with (pages_per_range = 1);
-ERROR:  relation "brintest" does not exist
+ERROR:  ORA-00942: table or view "brintest" does not exist
 CREATE TABLE brinopers (colname name, typ text,
 	op text[], value text[], matches int[],
 	check (cardinality(op) = cardinality(value)),
@@ -371,7 +371,7 @@ BEGIN
 	END LOOP;
 END;
 $x$;
-ERROR:  relation "brintest" does not exist
+ERROR:  ORA-00942: table or view "brintest" does not exist
 LINE 1: EXPLAIN SELECT array_agg(ctid) FROM brintest WHERE byteacol ...
                                             ^
 QUERY:  EXPLAIN SELECT array_agg(ctid) FROM brintest WHERE byteacol > 'AAAAAA'::bytea 
@@ -415,13 +415,13 @@ ERROR:  relation "brinidx" does not exist
 LINE 1: SELECT brin_desummarize_range('brinidx', 0);
                                       ^
 VACUUM brintest;  -- force a summarization cycle in brinidx
-ERROR:  relation "brintest" does not exist
+ERROR:  ORA-00942: table or view "brintest" does not exist
 UPDATE brintest SET int8col = int8col * int4col;
-ERROR:  relation "brintest" does not exist
+ERROR:  ORA-00942: table or view "brintest" does not exist
 LINE 1: UPDATE brintest SET int8col = int8col * int4col;
                ^
 UPDATE brintest SET textcol = '' WHERE textcol IS NOT NULL;
-ERROR:  relation "brintest" does not exist
+ERROR:  ORA-00942: table or view "brintest" does not exist
 LINE 1: UPDATE brintest SET textcol = '' WHERE textcol IS NOT NULL;
                ^
 -- Tests for brin_summarize_new_values

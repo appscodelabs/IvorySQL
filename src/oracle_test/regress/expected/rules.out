@@ -1191,7 +1191,7 @@ drop rule rules_foorule on rules_foo;
 -- this should fail because f1 is not exposed for unqualified reference:
 create rule rules_foorule as on insert to rules_foo where f1 < 100
 do instead insert into rules_foo2 values (f1);
-ERROR:  "f1": invalid identifier
+ERROR:  ORA-00904: "f1": invalid identifier
 LINE 2: do instead insert into rules_foo2 values (f1);
                                                   ^
 -- this is the correct way:

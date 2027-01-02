@@ -561,11 +561,11 @@ LINE 1: WITH q AS (SELECT 1 x FROM dual) INSERT ALL INTO mi_dates (i...
         ^
 HINT:  Write the WITH clause at the start of the subquery.
 INSERT ALL INTO mi_dates (id) VALUES (x) INTO mi_dates (id) VALUES (y) SELECT 1 x FROM dual;
-ERROR:  "y": invalid identifier
+ERROR:  ORA-00904: "y": invalid identifier
 LINE 1: ..._dates (id) VALUES (x) INTO mi_dates (id) VALUES (y) SELECT ...
                                                              ^
 INSERT ALL INTO mi_dates (id) VALUES (d.x) SELECT 1 x FROM dual d;
-ERROR:  "d"."x": invalid identifier
+ERROR:  ORA-00904: "d"."x": invalid identifier
 LINE 1: INSERT ALL INTO mi_dates (id) VALUES (d.x) SELECT 1 x FROM d...
                                               ^
 INSERT ALL INTO mi_dates (id) VALUES (x) SELECT 1 x, 2 x FROM dual;
@@ -608,7 +608,7 @@ ERROR:  LOG ERRORS is not supported in a multitable INSERT
 LINE 1: INSERT ALL INTO mi_dates (id) VALUES (x) LOG ERRORS REJECT L...
                                                  ^
 INSERT ALL INTO mi_nosuch VALUES (x) SELECT 1 x FROM dual;
-ERROR:  relation "mi_nosuch" does not exist
+ERROR:  ORA-00942: table or view "mi_nosuch" does not exist
 LINE 1: INSERT ALL INTO mi_nosuch VALUES (x) SELECT 1 x FROM dual;
                         ^
 CREATE FUNCTION mi_func() RETURNS void LANGUAGE sql

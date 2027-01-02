@@ -1,0 +1,308 @@
+--
+-- Errors with the names of columns and tables
+--
+-- Values that don't fit into a column: ORA-12899 and ORA-01438 in INSERT, UPDATE
+-- and MERGE, but ORA-06502 in PL/iSQL
+CREATE SCHEMA vl;
+SET search_path = vl;
+CREATE TABLE t (id number PRIMARY KEY, a varchar2(5 byte), b varchar2(5 char), c char(3), r raw(2), n number(4,1), nv nvarchar2(3), "Mixed" varchar2(2), nn varchar2(3) NOT NULL);
+CREATE TABLE src (x varchar2(100), y number);
+INSERT INTO src VALUES ('abcdefghij', 123456);
+CREATE VIEW v AS SELECT id AS vid, a AS va, nn AS vnn FROM t;
+CREATE VIEW vv AS SELECT va AS vva, vid AS vvid, vnn AS vvnn FROM v;
+INSERT INTO t (id, a, nn) VALUES (1, 'a', 'n');
+-- the name of the column, and the sizes in bytes or characters like its type
+INSERT INTO t (id, a, nn) VALUES (2, 'abcdef', 'n');
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 6, maximum: 5)
+INSERT INTO t (id, a, nn) SELECT 2, x, 'n' FROM src;
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 10, maximum: 5)
+INSERT INTO t (id, nn, a) VALUES (2, 'x', 'y'), (3, 'x', 'abcdef');
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 6, maximum: 5)
+UPDATE t SET a = 'abcdefg';
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 7, maximum: 5)
+UPDATE t SET b = unistr('\00e4\00e4\00e4\00e4\00e4\00e4');
+ERROR:  ORA-12899: value too large for column "vl"."t"."b" (actual: 6, maximum: 5)
+UPDATE t SET a = unistr('\00e4\00e4\00e4');
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 6, maximum: 5)
+UPDATE t SET c = 'abcd';
+ERROR:  ORA-12899: value too large for column "vl"."t"."c" (actual: 4, maximum: 3)
+UPDATE t SET r = hextoraw('010203');
+ERROR:  ORA-12899: value too large for column "vl"."t"."r" (actual: 3, maximum: 2)
+UPDATE t SET nv = 'abcd';
+ERROR:  ORA-12899: value too large for column "vl"."t"."nv" (actual: 4, maximum: 3)
+UPDATE t SET "Mixed" = 'abcd';
+ERROR:  ORA-12899: value too large for column "vl"."t"."Mixed" (actual: 4, maximum: 2)
+UPDATE t SET a = 1234567;
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 7, maximum: 5)
+UPDATE t SET nn = 'abcdef', a = 'abcdefg';
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 7, maximum: 5)
+UPDATE t SET n = 12345;
+ERROR:  ORA-01438: value 12345 greater than specified precision (4, 1) for column "vl"."t"."n"
+UPDATE t SET n = (SELECT y FROM src);
+ERROR:  ORA-01438: value 123456 greater than specified precision (4, 1) for column "vl"."t"."n"
+UPDATE t SET n = -99999.75;
+ERROR:  ORA-01438: value -99999.75 greater than specified precision (4, 1) for column "vl"."t"."n"
+MERGE INTO t USING src s ON (t.id = 1) WHEN MATCHED THEN UPDATE SET t.a = s.x;
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 10, maximum: 5)
+MERGE INTO t USING src s ON (t.id = 9) WHEN NOT MATCHED THEN INSERT (id, a, nn) VALUES (9, s.x, 'n');
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 10, maximum: 5)
+INSERT ALL INTO t (id, a, nn) VALUES (7, x, 'n') INTO src (y) VALUES (1) SELECT x FROM src;
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 10, maximum: 5)
+-- trailing blanks count
+UPDATE t SET a = 'abc      ';
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 9, maximum: 5)
+-- views: the column of the table
+INSERT INTO v VALUES (2, 'abcdef', 'n');
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 6, maximum: 5)
+UPDATE v SET va = 'abcdef';
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 6, maximum: 5)
+UPDATE vv SET vva = 'abcdef';
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 6, maximum: 5)
+INSERT INTO vv (vvid, vvnn, vva) VALUES (2, 'x', 'y'), (3, 'x', 'abcdef');
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 6, maximum: 5)
+UPDATE (SELECT a AS z FROM t) SET z = 'abcdef';
+ERROR:  ORA-12899: value too large for column "vl"."t"."a" (actual: 6, maximum: 5)
+-- defaults
+CREATE TABLE d (id number, b varchar2(3) DEFAULT 'a' || rpad('x', 5), c number(3) DEFAULT 1000 + length('abc'));
+INSERT INTO d (id) VALUES (1);
+ERROR:  ORA-12899: value too large for column "vl"."d"."b" (actual: 6, maximum: 3)
+INSERT INTO d VALUES (1, 'a', DEFAULT);
+ERROR:  ORA-01438: value 1003 greater than specified precision (3, 0) for column "vl"."d"."c"
+-- without the right to read the column, nothing about the value
+CREATE TABLE g (id number, secret varchar2(20), pin number, s varchar2(4) GENERATED ALWAYS AS (secret || id) STORED, p number(4) GENERATED ALWAYS AS (pin * id) STORED, v varchar2(3), w number(2) DEFAULT 1234);
+INSERT INTO g (id, secret, pin, w) VALUES (1, 'abc', 4711, 1);
+CREATE VIEW gv AS SELECT v AS gvv, w AS gvw FROM g;
+CREATE RULE gr AS ON INSERT TO src DO ALSO INSERT INTO g (v, w) SELECT 'x', pin FROM g;
+CREATE ROLE regress_vl_user;
+GRANT USAGE ON SCHEMA vl TO regress_vl_user;
+GRANT INSERT, UPDATE, SELECT (id) ON g TO regress_vl_user;
+GRANT INSERT ON gv, src TO regress_vl_user;
+UPDATE g SET id = 10;
+ERROR:  ORA-12899: value too large for column "vl"."g"."s" (actual: 5, maximum: 4)
+UPDATE g SET id = 10, secret = 'a';
+ERROR:  ORA-01438: value 47110 greater than specified precision (4, 0) for column "vl"."g"."p"
+SET ROLE regress_vl_user;
+UPDATE g SET id = 10;
+ERROR:  ORA-12899: value too large for column "vl"."g"."s" (maximum: 4)
+UPDATE g SET id = 10, secret = 'a';
+ERROR:  ORA-01438: value greater than specified precision (4, 0) for column "vl"."g"."p"
+INSERT INTO g (id) VALUES (1);
+ERROR:  ORA-01438: value greater than specified precision (2, 0) for column "vl"."g"."w"
+INSERT INTO g (id, v) VALUES (1, 'abcd');
+ERROR:  ORA-12899: value too large for column "vl"."g"."v" (maximum: 3)
+INSERT INTO gv (gvv) VALUES ('abcd');
+ERROR:  ORA-12899: value too large for column "vl"."g"."v" (maximum: 3)
+INSERT INTO gv (gvw) VALUES (4712);
+ERROR:  ORA-01438: value greater than specified precision (2, 0) for column "vl"."g"."w"
+INSERT INTO src VALUES ('x', 1);
+ERROR:  ORA-01438: value greater than specified precision (2, 0) for column "vl"."g"."w"
+RESET ROLE;
+-- and with it, also for one column
+GRANT SELECT (s, p) ON g TO regress_vl_user;
+SET ROLE regress_vl_user;
+UPDATE g SET id = 10;
+ERROR:  ORA-12899: value too large for column "vl"."g"."s" (actual: 5, maximum: 4)
+UPDATE g SET id = 10, secret = 'a';
+ERROR:  ORA-01438: value 47110 greater than specified precision (4, 0) for column "vl"."g"."p"
+RESET ROLE;
+-- but not if policies hide rows
+ALTER TABLE g ENABLE ROW LEVEL SECURITY;
+CREATE POLICY gp ON g USING (true);
+SET ROLE regress_vl_user;
+UPDATE g SET id = 10;
+ERROR:  ORA-12899: value too large for column "vl"."g"."s" (maximum: 4)
+UPDATE g SET id = 10, secret = 'a';
+ERROR:  ORA-01438: value greater than specified precision (4, 0) for column "vl"."g"."p"
+RESET ROLE;
+DROP RULE gr ON src;
+DROP TABLE g CASCADE;
+NOTICE:  drop cascades to view gv
+DROP OWNED BY regress_vl_user;
+DROP ROLE regress_vl_user;
+-- the cast is the same expression as without a column: the sorted one is used
+CREATE TABLE e (n number(4,1));
+SET enable_hashjoin = off; SET enable_nestloop = off;
+EXPLAIN (COSTS OFF, VERBOSE) UPDATE e SET n = src.y FROM src WHERE CAST(src.y AS number(4,1)) = e.n;
+                            QUERY PLAN                             
+-------------------------------------------------------------------
+ Update on vl.e
+   ->  Merge Join
+         Output: ((src.y)::number(4,1)), e.ctid, src.ctid
+         Merge Cond: (((src.y)::number(4,1)) = e.n)
+         ->  Sort
+               Output: src.y, src.ctid, ((src.y)::number(4,1))
+               Sort Key: ((src.y)::number(4,1))
+               ->  Seq Scan on vl.src
+                     Output: src.y, src.ctid, (src.y)::number(4,1)
+         ->  Sort
+               Output: e.ctid, e.n
+               Sort Key: e.n
+               ->  Seq Scan on vl.e
+                     Output: e.ctid, e.n
+(14 rows)
+
+RESET enable_hashjoin; RESET enable_nestloop;
+DROP TABLE e;
+-- a cast of the user, and what doesn't go to a column
+UPDATE t SET a = CAST('abcdefgh' AS varchar2(3)) WHERE id = 1;
+SELECT a FROM t;
+  a  
+-----
+ abc
+(1 row)
+
+UPDATE t SET n = CAST(12345 AS number(4,1));
+ERROR:  numeric field overflow
+DETAIL:  A field with precision 4, scale 1 must round to an absolute value less than 10^3.
+SELECT CAST(12345 AS number(4,1)) FROM dual;
+ERROR:  numeric field overflow
+DETAIL:  A field with precision 4, scale 1 must round to an absolute value less than 10^3.
+-- SQLCODE, also in dynamic statements; VALUE_ERROR is for PL/iSQL itself
+CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW BEGIN IF :new.id = 50 THEN :new.a := 'abcdefgh'; ELSIF :new.id = 51 THEN :new.n := 123456; END IF; END;
+/
+DECLARE
+  v varchar2(50) := 'abcdefghij'; w varchar2(3); k number(3); rec t%ROWTYPE;
+  TYPE vl IS TABLE OF varchar2(50); l vl := vl('a', 'abcdefg', 'b', 'abcdefgh');
+  too_long EXCEPTION; PRAGMA EXCEPTION_INIT(too_long, -12899);
+  PROCEDURE e(tag varchar2) IS BEGIN RAISE NOTICE '%: % %', tag, sqlcode, sqlerrm; END;
+  FUNCTION f RETURN varchar2 IS z varchar2(2); BEGIN z := 'abc'; RETURN z; END;
+BEGIN
+  BEGIN UPDATE t SET a = v; EXCEPTION WHEN VALUE_ERROR THEN e('wrong'); WHEN too_long THEN e('variable'); END;
+  BEGIN EXECUTE IMMEDIATE 'UPDATE t SET a = :1' USING v; EXCEPTION WHEN VALUE_ERROR THEN e('wrong'); WHEN too_long THEN e('dynamic'); END;
+  BEGIN UPDATE t SET n = 12345; EXCEPTION WHEN VALUE_ERROR THEN e('wrong'); WHEN OTHERS THEN e('number'); END;
+  BEGIN w := v; EXCEPTION WHEN VALUE_ERROR THEN e('assignment'); END;
+  BEGIN k := 12345; EXCEPTION WHEN VALUE_ERROR THEN e('number'); END;
+  BEGIN SELECT x INTO w FROM src; EXCEPTION WHEN VALUE_ERROR THEN e('SELECT INTO'); END;
+  BEGIN rec.a := v; EXCEPTION WHEN VALUE_ERROR THEN e('%ROWTYPE'); END;
+  BEGIN UPDATE t SET a = f(); EXCEPTION WHEN VALUE_ERROR THEN e('in a function'); END;
+  BEGIN INSERT INTO t (id, a, nn) VALUES (50, 'a', 'n'); EXCEPTION WHEN VALUE_ERROR THEN e(':new'); END;
+  BEGIN INSERT INTO t (id, a, nn) VALUES (51, 'a', 'n'); EXCEPTION WHEN VALUE_ERROR THEN e(':new'); END;
+  BEGIN
+    FORALL i IN 1..4 SAVE EXCEPTIONS INSERT INTO t (id, a, nn) VALUES (100 + i, l(i), 'n');
+  EXCEPTION WHEN OTHERS THEN
+    FOR i IN 1 .. sql%bulk_exceptions.count LOOP RAISE NOTICE 'row %: %', sql%bulk_exceptions(i).error_index, sql%bulk_exceptions(i).error_code; END LOOP;
+  END;
+  BEGIN EXECUTE IMMEDIATE 'SELECT nocol FROM t'; EXCEPTION WHEN OTHERS THEN e('no column'); END;
+END;
+/
+NOTICE:  variable: -12899 ORA-12899: value too large for column "vl"."t"."a" (actual: 10, maximum: 5)
+NOTICE:  dynamic: -12899 ORA-12899: value too large for column "vl"."t"."a" (actual: 10, maximum: 5)
+NOTICE:  number: -1438 ORA-01438: value 12345 greater than specified precision (4, 1) for column "vl"."t"."n"
+NOTICE:  assignment: -6502 ORA-06502: value too long for type varchar2(3 byte)
+NOTICE:  number: -6502 ORA-06502: numeric field overflow
+NOTICE:  SELECT INTO: -6502 ORA-06502: value too long for type varchar2(3 byte)
+NOTICE:  %ROWTYPE: -6502 ORA-06502: value too long for type varchar2(5 byte)
+NOTICE:  in a function: -6502 ORA-06502: value too long for type varchar2(2 byte)
+NOTICE:  :new: -6502 ORA-06502: value too long for type varchar2(5 byte)
+NOTICE:  :new: -6502 ORA-06502: numeric field overflow
+NOTICE:  row 2: 12899
+NOTICE:  row 4: 12899
+NOTICE:  no column: -904 ORA-00904: "nocol": invalid identifier
+-- kept in functions, renamed
+CREATE FUNCTION fs(x varchar2) RETURNS int LANGUAGE sql BEGIN ATOMIC UPDATE t SET a = x; SELECT 1; END;
+/
+ALTER TABLE t RENAME a TO renamed;
+ALTER TABLE t RENAME TO t2;
+SELECT fs('abcdefgh') FROM dual;
+ERROR:  ORA-12899: value too large for column "vl"."t2"."renamed" (actual: 8, maximum: 5)
+CONTEXT:  SQL function "fs" statement 1
+-- Tables and other objects that don't exist
+SELECT * FROM nix;
+ERROR:  ORA-00942: table or view "nix" does not exist
+LINE 1: SELECT * FROM nix;
+                      ^
+SELECT * FROM vl.nix;
+ERROR:  ORA-00942: table or view "vl"."nix" does not exist
+LINE 1: SELECT * FROM vl.nix;
+                      ^
+SELECT * FROM nos."Mixed";
+ERROR:  ORA-00942: table or view "nos"."Mixed" does not exist
+LINE 1: SELECT * FROM nos."Mixed";
+                      ^
+INSERT INTO nix VALUES (1);
+ERROR:  ORA-00942: table or view "nix" does not exist
+LINE 1: INSERT INTO nix VALUES (1);
+                    ^
+UPDATE nix SET a = 1;
+ERROR:  ORA-00942: table or view "nix" does not exist
+LINE 1: UPDATE nix SET a = 1;
+               ^
+DELETE FROM vl.nix;
+ERROR:  ORA-00942: table or view "vl"."nix" does not exist
+LINE 1: DELETE FROM vl.nix;
+                    ^
+TRUNCATE TABLE nix;
+ERROR:  ORA-00942: table or view "nix" does not exist
+ALTER TABLE nix ADD b number;
+ERROR:  ORA-00942: table or view "nix" does not exist
+LOCK TABLE nix IN EXCLUSIVE MODE;
+ERROR:  LOCK TABLE can only be used in transaction blocks
+WITH w AS (SELECT * FROM w2), w2 AS (SELECT 1 FROM dual) SELECT * FROM w;
+ERROR:  ORA-32031: illegal reference of a query name in WITH clause
+LINE 1: WITH w AS (SELECT * FROM w2), w2 AS (SELECT 1 FROM dual) SEL...
+             ^
+DETAIL:  WITH query "w" refers to "w2", which is defined later.
+SELECT nix.nextval FROM dual;
+ERROR:  ORA-02289: sequence "nix" does not exist
+LINE 1: SELECT nix.nextval FROM dual;
+               ^
+SELECT vl.nix.currval FROM dual;
+ERROR:  ORA-02289: sequence "nix" does not exist
+LINE 1: SELECT vl.nix.currval FROM dual;
+               ^
+DROP TABLE nix;
+ERROR:  ORA-00942: table or view "nix" does not exist
+DROP TABLE vl.nix;
+ERROR:  ORA-00942: table or view "vl"."nix" does not exist
+DROP TABLE IF EXISTS nix;
+NOTICE:  table "nix" does not exist, skipping
+DROP VIEW nix;
+ERROR:  ORA-00942: table or view "nix" does not exist
+DROP MATERIALIZED VIEW nix;
+ERROR:  ORA-12003: materialized view "nix" does not exist
+DROP SEQUENCE nix;
+ERROR:  ORA-02289: sequence "nix" does not exist
+DROP INDEX nix;
+ERROR:  ORA-01418: specified index "nix" does not exist
+DECLARE
+  TYPE l IS TABLE OF varchar2(200);
+  s l := l('SELECT * FROM nix', 'DROP TABLE nix', 'DROP SEQUENCE nix', 'DROP INDEX nix', 'DROP MATERIALIZED VIEW nix', 'SELECT nix.nextval FROM dual');
+BEGIN
+  FOR i IN 1 .. s.count LOOP
+    BEGIN EXECUTE IMMEDIATE s(i); EXCEPTION WHEN OTHERS THEN RAISE NOTICE '% => % %', s(i), sqlcode, sqlerrm; END;
+  END LOOP;
+END;
+/
+NOTICE:  SELECT * FROM nix => -942 ORA-00942: table or view "nix" does not exist
+NOTICE:  DROP TABLE nix => -942 ORA-00942: table or view "nix" does not exist
+NOTICE:  DROP SEQUENCE nix => -2289 ORA-02289: sequence "nix" does not exist
+NOTICE:  DROP INDEX nix => -1418 ORA-01418: specified index "nix" does not exist
+NOTICE:  DROP MATERIALIZED VIEW nix => -12003 ORA-12003: materialized view "nix" does not exist
+NOTICE:  SELECT nix.nextval FROM dual => -2289 ORA-02289: sequence "nix" does not exist
+-- PostgreSQL mode
+SET ivorysql.compatible_mode = pg;
+UPDATE vl.t2 SET renamed = 'abcdefg';
+ERROR:  value too long for type varchar2(5 byte)
+UPDATE vl.t2 SET n = 12345;
+ERROR:  numeric field overflow
+DETAIL:  A field with precision 4, scale 1 must round to an absolute value less than 10^3.
+UPDATE vl.t2 SET nn = NULL;
+ERROR:  null value in column "nn" of relation "t2" violates not-null constraint
+DETAIL:  Failing row contains (1, abc, null, null, null, null, null, null, null).
+SELECT * FROM nix;
+ERROR:  relation "nix" does not exist
+LINE 1: SELECT * FROM nix;
+                      ^
+SELECT * FROM vl.nix;
+ERROR:  relation "vl.nix" does not exist
+LINE 1: SELECT * FROM vl.nix;
+                      ^
+DROP TABLE nix;
+ERROR:  table "nix" does not exist
+DROP SEQUENCE nix;
+ERROR:  sequence "nix" does not exist
+RESET ivorysql.compatible_mode;
+SET client_min_messages = warning;
+DROP SCHEMA vl CASCADE;
+RESET client_min_messages;
+RESET search_path;

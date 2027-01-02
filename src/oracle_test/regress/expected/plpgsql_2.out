@@ -2691,7 +2691,7 @@ end; $$ language plpgsql;
 -- should fail: SQLSTATE and SQLERRM are only in defined EXCEPTION
 -- blocks
 select excpt_test1();
-ERROR:  "sqlstate": invalid identifier
+ERROR:  ORA-00904: "sqlstate": invalid identifier
 LINE 1: sqlstate
         ^
 QUERY:  sqlstate
@@ -2707,7 +2707,7 @@ end; $$ language plpgsql;
 /
 -- should fail
 select excpt_test2();
-ERROR:  "sqlstate": invalid identifier
+ERROR:  ORA-00904: "sqlstate": invalid identifier
 LINE 1: sqlstate
         ^
 QUERY:  sqlstate
@@ -4536,7 +4536,7 @@ ERROR:  SELECT INTO query does not return tuples
 CONTEXT:  SQL statement "select 10 into no_such_table"
 PL/pgSQL function rttest() line 3 at RETURN QUERY
 select * from no_such_table;
-ERROR:  relation "no_such_table" does not exist
+ERROR:  ORA-00942: table or view "no_such_table" does not exist
 LINE 1: select * from no_such_table;
                       ^
 drop function rttest();
@@ -4820,7 +4820,7 @@ BEGIN
         RAISE NOTICE '%, %', r.roomno, r.comment;
     END LOOP;
 END$$;
-ERROR:  "foo": invalid identifier
+ERROR:  ORA-00904: "foo": invalid identifier
 LINE 1: SELECT rtrim(roomno) AS roomno, foo FROM Room ORDER BY roomn...
                                         ^
 QUERY:  SELECT rtrim(roomno) AS roomno, foo FROM Room ORDER BY roomno
@@ -4862,7 +4862,7 @@ begin
   raise notice 'x = %', x;
 end;
 $$;
-ERROR:  "x": invalid identifier
+ERROR:  ORA-00904: "x": invalid identifier
 LINE 1: x + 1
         ^
 QUERY:  x + 1
@@ -4874,7 +4874,7 @@ begin
   raise notice 'x = %, y = %', x, y;
 end;
 $$;
-ERROR:  "x": invalid identifier
+ERROR:  ORA-00904: "x": invalid identifier
 LINE 1: x + 1
         ^
 QUERY:  x + 1
@@ -5947,7 +5947,7 @@ ALTER TABLE alter_table_under_transition_tables
   DROP column name;
 UPDATE alter_table_under_transition_tables
   SET id = id;
-ERROR:  "name": invalid identifier
+ERROR:  ORA-00904: "name": invalid identifier
 LINE 1: (SELECT string_agg(id || '=' || name, ',') FROM d)
                                         ^
 QUERY:  (SELECT string_agg(id || '=' || name, ',') FROM d)

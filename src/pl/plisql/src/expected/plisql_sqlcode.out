@@ -208,21 +208,21 @@ NOTICE:  ORA-01403: no data found | ORA-00001: unique constraint (.) violated | 
 --
 declare x int; begin select sqlcode into x from dual; end;
 /
-ERROR:  "sqlcode": invalid identifier
+ERROR:  ORA-00904: "sqlcode": invalid identifier
 LINE 1: select sqlcode        from dual
                ^
 QUERY:  select sqlcode        from dual
 CONTEXT:  PL/iSQL function inline_code_block line 1 at SQL statement
 declare x int; begin x := (select sqlcode from dual); end;
 /
-ERROR:  "sqlcode": invalid identifier
+ERROR:  ORA-00904: "sqlcode": invalid identifier
 LINE 1: x := (select sqlcode from dual)
                      ^
 QUERY:  x := (select sqlcode from dual)
 CONTEXT:  PL/iSQL function inline_code_block line 1 at assignment
 begin insert into err_log values(1, sqlerrm); end;
 /
-ERROR:  "sqlerrm": invalid identifier
+ERROR:  ORA-00904: "sqlerrm": invalid identifier
 LINE 1: insert into err_log values(1, sqlerrm)
                                       ^
 QUERY:  insert into err_log values(1, sqlerrm)

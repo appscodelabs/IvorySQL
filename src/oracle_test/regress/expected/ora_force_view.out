@@ -1,5 +1,5 @@
 create view v_bug193 as select * from t_bug193;
-ERROR:  relation "t_bug193" does not exist
+ERROR:  ORA-00942: table or view "t_bug193" does not exist
 LINE 1: create view v_bug193 as select * from t_bug193;
                                               ^
 create force view v_bug193 as select * from t_bug193;
@@ -244,7 +244,7 @@ select id, (case uname when null then null else uname end) as bm from user_info 
 (4 rows)
 
 select id, (case uname when null then null else uname end) as bm from user_info order by length(bm);
-ERROR:  "bm": invalid identifier
+ERROR:  ORA-00904: "bm": invalid identifier
 LINE 1: ...ll else uname end) as bm from user_info order by length(bm);
                                                                    ^
 select id, (case uname when null then null else uname end) as bm from user_info order by length(case uname when null then null else uname end);
@@ -346,11 +346,11 @@ same_oid|keeps_grant
 t|t
 (1 row)
 CREATE NOFORCE VIEW noforce_missing AS SELECT * FROM noforce_absent;
-ERROR:  relation "noforce_absent" does not exist
+ERROR:  ORA-00942: table or view "noforce_absent" does not exist
 LINE 1: ...ATE NOFORCE VIEW noforce_missing AS SELECT * FROM noforce_ab...
                                                              ^
 CREATE OR REPLACE NOFORCE VIEW noforce_view AS SELECT * FROM noforce_absent;
-ERROR:  relation "noforce_absent" does not exist
+ERROR:  ORA-00942: table or view "noforce_absent" does not exist
 LINE 1: ...EPLACE NOFORCE VIEW noforce_view AS SELECT * FROM noforce_ab...
                                                              ^
 SELECT * FROM noforce_view;

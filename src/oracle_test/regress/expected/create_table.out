@@ -395,7 +395,7 @@ HINT:  Use DROP ... CASCADE to drop the dependent objects too.
 drop domain intdom1 cascade;
 NOTICE:  drop cascades to table partitioned
 table partitioned;  -- gone
-ERROR:  relation "partitioned" does not exist
+ERROR:  ORA-00942: table or view "partitioned" does not exist
 LINE 1: table partitioned;
               ^
 -- likewise for columns used in partition expressions
@@ -413,7 +413,7 @@ HINT:  Use DROP ... CASCADE to drop the dependent objects too.
 drop domain intdom1 cascade;
 NOTICE:  drop cascades to table partitioned
 table partitioned;  -- gone
-ERROR:  relation "partitioned" does not exist
+ERROR:  ORA-00942: table or view "partitioned" does not exist
 LINE 1: table partitioned;
               ^
 --

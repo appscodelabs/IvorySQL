@@ -386,7 +386,7 @@ SELECT pstate_two.f;
 
 DROP TABLE pstate_t1, pstate_t2;
 SELECT pstate_two.f;
-ERROR:  "pstate_two"."f": invalid identifier
+ERROR:  ORA-00904: "pstate_two"."f": invalid identifier
 LINE 1: SELECT pstate_two.f;
                ^
 DROP PACKAGE pstate_two;

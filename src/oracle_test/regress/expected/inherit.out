@@ -741,18 +741,18 @@ ERROR:  cannot cast type pg_catalog.timestamptz to date
 LINE 1: ... TABLE secondparent (tomorrow date default  now() :: date  +...
                                                              ^
 CREATE TABLE jointchild () INHERITS (firstparent, secondparent);  -- ok
-ERROR:  relation "firstparent" does not exist
+ERROR:  ORA-00942: table or view "firstparent" does not exist
 CREATE TABLE thirdparent (tomorrow date default now()::date - 1);
 ERROR:  cannot cast type pg_catalog.timestamptz to date
 LINE 1: ...ATE TABLE thirdparent (tomorrow date default now()::date - 1...
                                                              ^
 CREATE TABLE otherchild () INHERITS (firstparent, thirdparent);  -- not ok
-ERROR:  relation "firstparent" does not exist
+ERROR:  ORA-00942: table or view "firstparent" does not exist
 CREATE TABLE otherchild (tomorrow date default now())
   INHERITS (firstparent, thirdparent);  -- ok, child resolves ambiguous default
-ERROR:  relation "firstparent" does not exist
+ERROR:  ORA-00942: table or view "firstparent" does not exist
 DROP TABLE firstparent, secondparent, jointchild, thirdparent, otherchild;
-ERROR:  table "firstparent" does not exist
+ERROR:  ORA-00942: table or view "firstparent" does not exist
 -- Test changing the type of inherited columns
 insert into d values('test','one','two','three');
 alter table a alter column aa type integer using bit_length(aa);

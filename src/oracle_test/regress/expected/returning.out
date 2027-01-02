@@ -822,7 +822,7 @@ drop cascades to view foo_v
 drop cascades to view joinview
 drop cascades to rule foo_del_rule on table foo
 UPDATE foo SET f4 = f4 + 1 RETURNING old.f3;  -- should fail
-ERROR:  "old"."f3": invalid identifier
+ERROR:  ORA-00904: "old"."f3": invalid identifier
 LINE 1: UPDATE foo SET f4 = f4 + 1 RETURNING old.f3;
                                              ^
 UPDATE foo SET f4 = f4 + 1 RETURNING old, new;

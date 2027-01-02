@@ -52,7 +52,7 @@ SELECT v || '|' AS v, LENGTH(v) AS len FROM cb_v ORDER BY 2;
 
 CREATE TABLE cb_short (v VARCHAR2(3));
 INSERT INTO cb_short SELECT c FROM cb;		-- too long
-ERROR:  value too long for type varchar2(3 byte)
+ERROR:  ORA-12899: value too large for column "public"."cb_short"."v" (actual: 5, maximum: 3)
 DROP TABLE cb_short;
 CREATE FUNCTION cb_arg(p VARCHAR2) RETURN VARCHAR2 IS
 BEGIN

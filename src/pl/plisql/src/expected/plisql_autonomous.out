@@ -237,7 +237,7 @@ END;
 -- This should fail gracefully with proper error message
 -- \set ON_ERROR_STOP off
 SELECT test_function_error();
-ERROR:  relation "nonexistent_table" does not exist
+ERROR:  ORA-00942: table or view "nonexistent_table" does not exist
 LINE 1: INSERT INTO nonexistent_table VALUES (999)
                     ^
 QUERY:  INSERT INTO nonexistent_table VALUES (999)
@@ -1958,8 +1958,8 @@ NOTICE:  nested: ORA-06519: active autonomous transaction detected and rolled ba
 NOTICE:  commit, nested: ORA-06519: active autonomous transaction detected and rolled back
 NOTICE:  nothing: 100
 NOTICE:  commit: 100
-NOTICE:  failed: -6502
-NOTICE:  commit, failed: -6502
+NOTICE:  failed: -12899
+NOTICE:  commit, failed: -12899
 NOTICE:  insert then commit: 100
 NOTICE:  nested then rollback: 100
 SELECT auto_handler('insert') FROM dual;

@@ -1356,7 +1356,7 @@ CREATE TEMP VIEW v_window AS
   FROM generate_series(now(), now()+'100 days'::interval, '1 hour') i;
 ERROR:  missing or invalid datetime field.
 SELECT pg_get_viewdef('v_window');
-ERROR:  relation "v_window" does not exist
+ERROR:  ORA-00942: table or view "v_window" does not exist
 -- test overflow frame specifications
 SELECT sum(unique1) over (rows between current row and 9223372036854775807 following exclude current row),
 	unique1, four
@@ -2394,7 +2394,7 @@ insert into datetimes values
 (9, '19:00', '19:00 BST', '9 years', '2007-10-19 10:23:54+01', '2007-10-19 10:23:54'),
 (10, '20:00', '20:00 BST', '10 years', '2008-10-19 10:23:54+01', '2008-10-19 10:23:54'),
 (11, '21:00', '21:00 BST', 'infinity', 'infinity', 'infinity');
-ERROR:  relation "datetimes" does not exist
+ERROR:  ORA-00942: table or view "datetimes" does not exist
 LINE 1: insert into datetimes values
                     ^
 select id, f_time, first_value(id) over w, last_value(id) over w
@@ -2406,14 +2406,14 @@ select id, f_time, first_value(id) over w, last_value(id) over w
 from datetimes
 window w as (order by f_time desc range between
              '70 min' preceding and '2 hours' following);
-ERROR:  relation "datetimes" does not exist
+ERROR:  ORA-00942: table or view "datetimes" does not exist
 LINE 2: from datetimes
              ^
 select id, f_time, first_value(id) over w, last_value(id) over w
 from datetimes
 window w as (order by f_time desc range between
              '-70 min' preceding and '2 hours' following);  -- error, negative offset disallowed
-ERROR:  relation "datetimes" does not exist
+ERROR:  ORA-00942: table or view "datetimes" does not exist
 LINE 2: from datetimes
              ^
 select id, f_time, first_value(id) over w, last_value(id) over w
@@ -2446,14 +2446,14 @@ select id, f_timetz, first_value(id) over w, last_value(id) over w
 from datetimes
 window w as (order by f_timetz desc range between
              '70 min' preceding and '2 hours' following);
-ERROR:  relation "datetimes" does not exist
+ERROR:  ORA-00942: table or view "datetimes" does not exist
 LINE 2: from datetimes
              ^
 select id, f_timetz, first_value(id) over w, last_value(id) over w
 from datetimes
 window w as (order by f_timetz desc range between
              '70 min' preceding and '-2 hours' following);  -- error, negative offset disallowed
-ERROR:  relation "datetimes" does not exist
+ERROR:  ORA-00942: table or view "datetimes" does not exist
 LINE 2: from datetimes
              ^
 select id, f_timetz, first_value(id) over w, last_value(id) over w
@@ -2486,14 +2486,14 @@ select id, f_interval, first_value(id) over w, last_value(id) over w
 from datetimes
 window w as (order by f_interval desc range between
              '1 year' preceding and '1 year' following);
-ERROR:  relation "datetimes" does not exist
+ERROR:  ORA-00942: table or view "datetimes" does not exist
 LINE 2: from datetimes
              ^
 select id, f_interval, first_value(id) over w, last_value(id) over w
 from datetimes
 window w as (order by f_interval desc range between
              '-1 year' preceding and '1 year' following);  -- error, negative offset disallowed
-ERROR:  relation "datetimes" does not exist
+ERROR:  ORA-00942: table or view "datetimes" does not exist
 LINE 2: from datetimes
              ^
 select id, f_interval, first_value(id) over w, last_value(id) over w
@@ -2526,14 +2526,14 @@ select id, f_timestamptz, first_value(id) over w, last_value(id) over w
 from datetimes
 window w as (order by f_timestamptz desc range between
              '1 year' preceding and '1 year' following);
-ERROR:  relation "datetimes" does not exist
+ERROR:  ORA-00942: table or view "datetimes" does not exist
 LINE 2: from datetimes
              ^
 select id, f_timestamptz, first_value(id) over w, last_value(id) over w
 from datetimes
 window w as (order by f_timestamptz desc range between
              '1 year' preceding and '-1 year' following);  -- error, negative offset disallowed
-ERROR:  relation "datetimes" does not exist
+ERROR:  ORA-00942: table or view "datetimes" does not exist
 LINE 2: from datetimes
              ^
 select id, f_timestamptz, first_value(id) over w, last_value(id) over w
@@ -2566,14 +2566,14 @@ select id, f_timestamp, first_value(id) over w, last_value(id) over w
 from datetimes
 window w as (order by f_timestamp desc range between
              '1 year' preceding and '1 year' following);
-ERROR:  relation "datetimes" does not exist
+ERROR:  ORA-00942: table or view "datetimes" does not exist
 LINE 2: from datetimes
              ^
 select id, f_timestamp, first_value(id) over w, last_value(id) over w
 from datetimes
 window w as (order by f_timestamp desc range between
              '-1 year' preceding and '1 year' following);  -- error, negative offset disallowed
-ERROR:  relation "datetimes" does not exist
+ERROR:  ORA-00942: table or view "datetimes" does not exist
 LINE 2: from datetimes
              ^
 select id, f_timestamp, first_value(id) over w, last_value(id) over w

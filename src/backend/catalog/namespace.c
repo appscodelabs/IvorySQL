@@ -70,6 +70,7 @@
 #include "utils/varlena.h"
 #include "commands/proclang.h"
 #include "utils/guc.h"
+#include "utils/ora_errnum.h"
 #include "parser/parse_type.h"
 
 
@@ -721,13 +722,12 @@ RangeVarGetRelidExtended(const RangeVar *relation, LOCKMODE lockmode,
 		if (relation->schemaname)
 			ereport(elevel,
 					(errcode(ERRCODE_UNDEFINED_TABLE),
-					 errmsg("relation \"%s.%s\" does not exist",
-							relation->schemaname, relation->relname)));
+					 errmsg_undefined_relation(relation->schemaname,
+											   relation->relname)));
 		else
 			ereport(elevel,
 					(errcode(ERRCODE_UNDEFINED_TABLE),
-					 errmsg("relation \"%s\" does not exist",
-							relation->relname),
+					 errmsg_undefined_relation(NULL, relation->relname),
 					 routine_schema_hint(relation->relname, OBJECT_TABLE)));
 	}
 	return relId;

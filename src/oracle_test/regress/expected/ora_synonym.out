@@ -730,9 +730,9 @@ SELECT uses_d.f() FROM dual;
 ERROR:  cached plan must not change result type
 DROP SYNONYM syn_d;
 \bind_named syn_stmt2 \g
-ERROR:  relation "syn_d" does not exist at character 15
+ERROR:  ORA-00942: table or view "syn_d" does not exist at character 15
 SELECT get_a() FROM dual;
-ERROR:  relation "syn_d" does not exist
+ERROR:  ORA-00942: table or view "syn_d" does not exist
 LINE 1: SELECT a        FROM syn_d
                              ^
 QUERY:  SELECT a        FROM syn_d
@@ -1012,7 +1012,7 @@ BEGIN
   n := pkg.counter;
 END;
 /
-ERROR:  "pkg"."counter": invalid identifier
+ERROR:  ORA-00904: "pkg"."counter": invalid identifier
 LINE 1: n := pkg.counter
              ^
 QUERY:  n := pkg.counter

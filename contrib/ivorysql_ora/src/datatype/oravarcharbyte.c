@@ -36,6 +36,7 @@
 #include "utils/builtins.h"
 #include "utils/guc.h"
 #include "utils/ora_compatible.h"
+#include "utils/ora_errnum.h"
 #include "utils/sortsupport.h"
 #include "utils/varlena.h"
 #include "mb/pg_wchar.h"
@@ -247,6 +248,8 @@ oravarcharbyte(PG_FUNCTION_ARGS)
 	if (maxlen < 0 || len <= maxlen)
 		PG_RETURN_VARCHAR_P(source);
 
+	if (!isExplicit && len > maxlen)
+		ora_check_column_length(fcinfo, len, maxlen);
 	if (!isExplicit)
 	{
 		if (len > maxlen)

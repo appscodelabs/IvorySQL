@@ -15,7 +15,7 @@ SELECT * FROM ORA$PTT_A;
 
 COMMIT;
 SELECT * FROM ora$ptt_a;
-ERROR:  relation "ora$ptt_a" does not exist
+ERROR:  ORA-00942: table or view "ora$ptt_a" does not exist
 LINE 1: SELECT * FROM ora$ptt_a;
                       ^
 START TRANSACTION;
@@ -44,7 +44,7 @@ SELECT relname, relpersistence FROM pg_class WHERE relname ILIKE 'ora$ptt%'
 DROP TABLE ora$ptt_c;
 \c -
 SELECT * FROM "ORA$PTT_b";
-ERROR:  relation "ORA$PTT_b" does not exist
+ERROR:  ORA-00942: table or view "ORA$PTT_b" does not exist
 LINE 1: SELECT * FROM "ORA$PTT_b";
                       ^
 -- In a procedure
@@ -63,10 +63,10 @@ END;
 /
 CALL ptt_proc();
 NOTICE:  1
-NOTICE:  -942: ORA-00942: relation "ora$ptt_p" does not exist
+NOTICE:  -942: ORA-00942: table or view "ora$ptt_p" does not exist
 CALL ptt_proc();
 NOTICE:  1
-NOTICE:  -942: ORA-00942: relation "ora$ptt_p" does not exist
+NOTICE:  -942: ORA-00942: table or view "ora$ptt_p" does not exist
 -- Errors
 CREATE PRIVATE TEMPORARY TABLE ptt_x (id number);
 ERROR:  ORA-00903: invalid table name

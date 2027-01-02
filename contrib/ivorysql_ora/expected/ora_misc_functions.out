@@ -3244,7 +3244,7 @@ LINE 1: select decode(5,%^*&,'south',2,'north',4,'changsha');
                             ^
 --3.result输入非法值：
 select decode(5,1,'south',2,'north',3,&%￥#,4,'changsha');--报错
-ERROR:  "￥#": invalid identifier
+ERROR:  ORA-00904: "￥#": invalid identifier
 LINE 1: select decode(5,1,'south',2,'north',3,&%￥#,4,'changsha');
                                                 ^
 --参数expr为任意数据类型，且expr和search类型一致

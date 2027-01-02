@@ -113,7 +113,7 @@ insert into nt(a,b) values (N'äöü','ä'); select a,b||'|' from nt;
 (1 row)
 
 insert into nt(a) values ('abcd');
-ERROR:  value too long for type varchar2(3 char)
+ERROR:  ORA-12899: value too large for column "public"."nt"."a" (actual: 4, maximum: 3)
 select to_number('abc' default 0 on conversion error) a, to_number('12' default 0 on conversion error) b, to_number('x' default null on conversion error) c, to_date('foo' default '2020-01-01' on conversion error,'YYYY-MM-DD') d, cast('abc' as number default -1 on conversion error) e, cast('2024-02-03' as date, 'YYYY-MM-DD') f, cast('x' as date default '01-02-2020' on conversion error, 'DD-MM-YYYY') g from dual;
  a | b  |  c   |     d      | e  |     f      |     g      
 ---+----+------+------------+----+------------+------------

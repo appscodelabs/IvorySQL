@@ -83,7 +83,7 @@ SELECT * FROM refs WHERE object LIKE '%rd_pkg2%';
 
 -- an error that is swallowed must not leave anything behind
 SELECT rd_f4(1) FROM dual;
-ERROR:  relation "rd_missing" does not exist
+ERROR:  ORA-00942: table or view "rd_missing" does not exist
 CONTEXT:  compilation of PL/iSQL function "rd_f4" near line 1
 SELECT rd_f2() FROM dual;
  rd_f2 

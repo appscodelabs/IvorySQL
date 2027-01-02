@@ -9,7 +9,7 @@ CREATE TABLE inhx (xx text DEFAULT 'text');
 CREATE TABLE ctla (aa TEXT);
 CREATE TABLE ctlb (bb TEXT) INHERITS (ctla);
 CREATE TABLE foo (LIKE nonexistent);
-ERROR:  relation "nonexistent" does not exist
+ERROR:  ORA-00942: table or view "nonexistent" does not exist
 LINE 1: CREATE TABLE foo (LIKE nonexistent);
                                ^
 CREATE TABLE inhe (ee text, LIKE inhx) inherits (ctlb);

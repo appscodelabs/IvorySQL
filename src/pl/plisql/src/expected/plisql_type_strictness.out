@@ -599,8 +599,7 @@ INSERT INTO ts_n(a) VALUES (123456789012345678901234567890123456.789) RETURNING 
 (1 row)
 
 INSERT INTO ts_n(a) VALUES (1234567890123456789012345678901234567);
-ERROR:  numeric field overflow
-DETAIL:  A field with precision 38, scale 2 must round to an absolute value less than 10^36.
+ERROR:  ORA-01438: value 1234567890123456789012345678901234567 greater than specified precision (38, 2) for column "public"."ts_n"."a"
 SELECT CAST(1.26 AS NUMBER(*, 1)) AS a FROM dual;
   a  
 -----
@@ -730,11 +729,11 @@ INSERT INTO ts_n(a) VALUES (1) RETURNING b;
 
 -- names that don't exist
 SELECT ts_dp.nothing FROM dual;
-ERROR:  "ts_dp"."nothing": invalid identifier
+ERROR:  ORA-00904: "ts_dp"."nothing": invalid identifier
 LINE 1: SELECT ts_dp.nothing FROM dual;
                ^
 SELECT nothing.ts_dp.nothing FROM dual;
-ERROR:  "nothing"."ts_dp"."nothing": invalid identifier
+ERROR:  ORA-00904: "nothing"."ts_dp"."nothing": invalid identifier
 LINE 1: SELECT nothing.ts_dp.nothing FROM dual;
                ^
 -- a package that can't be compiled any more, and routines that use its types,

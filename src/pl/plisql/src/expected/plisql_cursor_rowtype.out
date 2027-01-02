@@ -206,7 +206,7 @@ DECLARE
   r c%ROWTYPE;
 BEGIN NULL; END;
 /
-ERROR:  relation "cr_missing" does not exist
+ERROR:  ORA-00942: table or view "cr_missing" does not exist
 CONTEXT:  row type of cursor "c"
 compilation of PL/iSQL function "inline_code_block" near line 3
 DECLARE
@@ -498,7 +498,7 @@ SELECT cr_fv() FROM dual;
 
 DROP VIEW cr_view;
 SELECT cr_fv() FROM dual;
-ERROR:  relation "cr_view" does not exist
+ERROR:  ORA-00942: table or view "cr_view" does not exist
 CONTEXT:  row type of cursor "c"
 CREATE VIEW cr_view AS SELECT dept, name, id FROM cr_emp;
 SELECT cr_fv() FROM dual;

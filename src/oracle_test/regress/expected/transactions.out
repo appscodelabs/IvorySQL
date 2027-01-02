@@ -207,7 +207,7 @@ SELECT * FROM trans_foo;		-- should be empty
 (0 rows)
 
 SELECT * FROM trans_bar;		-- shouldn't exist
-ERROR:  relation "trans_bar" does not exist
+ERROR:  ORA-00942: table or view "trans_bar" does not exist
 LINE 1: SELECT * FROM trans_bar;
                       ^
 SELECT * FROM trans_barbaz;	-- should be empty
@@ -225,7 +225,7 @@ BEGIN;
 	INSERT INTO trans_foo VALUES (1);
 	SAVEPOINT one;
 		INSERT into trans_bar VALUES (1);
-ERROR:  relation "trans_bar" does not exist
+ERROR:  ORA-00942: table or view "trans_bar" does not exist
 LINE 1: INSERT into trans_bar VALUES (1);
                     ^
 	ROLLBACK TO one;
@@ -258,7 +258,7 @@ SELECT * FROM trans_barbaz;	-- should have 1
 BEGIN;
 	SAVEPOINT one;
 		SELECT trans_foo;
-ERROR:  "trans_foo": invalid identifier
+ERROR:  ORA-00904: "trans_foo": invalid identifier
 LINE 1: SELECT trans_foo;
                ^
 	ROLLBACK TO SAVEPOINT one;
@@ -307,7 +307,7 @@ BEGIN;
 	SAVEPOINT one;
 		INSERT INTO savepoints VALUES (5);
 		SELECT trans_foo;
-ERROR:  "trans_foo": invalid identifier
+ERROR:  ORA-00904: "trans_foo": invalid identifier
 LINE 1: SELECT trans_foo;
                ^
 COMMIT;

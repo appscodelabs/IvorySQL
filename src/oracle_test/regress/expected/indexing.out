@@ -231,7 +231,7 @@ alter index idxpart_a_b_idx attach partition idxpart_a_b_idx;
 ERROR:  cannot attach index "idxpart_a_b_idx" as a partition of index "idxpart_a_b_idx"
 DETAIL:  Index "idxpart_a_b_idx" is not an index on any partition of table "idxpart".
 alter index idxpart_a_b_idx attach partition idxpart1_b_idx;
-ERROR:  relation "idxpart1_b_idx" does not exist
+ERROR:  ORA-00942: table or view "idxpart1_b_idx" does not exist
 alter index idxpart_a_b_idx attach partition idxpart1_tst1;
 ERROR:  cannot attach index "idxpart1_tst1" as a partition of index "idxpart_a_b_idx"
 DETAIL:  The index definitions do not match.

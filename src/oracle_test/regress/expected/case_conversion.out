@@ -43,7 +43,7 @@ SELECT * FROM Abc;
 (0 rows)
 
 SELECT * FROM "Abc"; -- ERROR
-ERROR:  relation "Abc" does not exist
+ERROR:  ORA-00942: table or view "Abc" does not exist
 LINE 1: SELECT * FROM "Abc";
                       ^
 DROP TABLE abc;
@@ -65,19 +65,19 @@ SELECT relname FROM pg_class WHERE relname = 'Abc';
 (1 row)
 
 SELECT * FROM "ABC"; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "ABC" does not exist
 LINE 1: SELECT * FROM "ABC";
                       ^
 SELECT * FROM ABC; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "ABC" does not exist
 LINE 1: SELECT * FROM ABC;
                       ^
 SELECT * FROM abc; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "ABC" does not exist
 LINE 1: SELECT * FROM abc;
                       ^
 SELECT * FROM Abc; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "ABC" does not exist
 LINE 1: SELECT * FROM Abc;
                       ^
 SELECT * FROM "Abc";
@@ -104,23 +104,23 @@ SELECT relname FROM pg_class WHERE relname = 'Abc';
 (0 rows)
 
 SELECT * FROM "ABC"; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "ABC" does not exist
 LINE 1: SELECT * FROM "ABC";
                       ^
 SELECT * FROM ABC; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "ABC" does not exist
 LINE 1: SELECT * FROM ABC;
                       ^
 SELECT * FROM abc; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "ABC" does not exist
 LINE 1: SELECT * FROM abc;
                       ^
 SELECT * FROM Abc; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "ABC" does not exist
 LINE 1: SELECT * FROM Abc;
                       ^
 SELECT * FROM "Abc"; -- ERROR
-ERROR:  relation "Abc" does not exist
+ERROR:  ORA-00942: table or view "Abc" does not exist
 LINE 1: SELECT * FROM "Abc";
                       ^
 SELECT * FROM "abc";
@@ -162,7 +162,7 @@ SELECT * FROM 中国abc中国;
 (0 rows)
 
 SELECT * FROM "中国Abc中国"; -- ERROR
-ERROR:  relation "中国Abc中国" does not exist
+ERROR:  ORA-00942: table or view "中国Abc中国" does not exist
 LINE 1: SELECT * FROM "中国Abc中国";
                       ^
 DROP TABLE "中国ABC中国";
@@ -184,15 +184,15 @@ SELECT relname FROM pg_class WHERE relname = '中国Abc中国';
 (1 row)
 
 SELECT * FROM "中国ABC中国"; -- ERROR
-ERROR:  relation "中国abc中国" does not exist
+ERROR:  ORA-00942: table or view "中国ABC中国" does not exist
 LINE 1: SELECT * FROM "中国ABC中国";
                       ^
 SELECT * FROM 中国ABC中国; -- ERROR
-ERROR:  relation "中国abc中国" does not exist
+ERROR:  ORA-00942: table or view "中国ABC中国" does not exist
 LINE 1: SELECT * FROM 中国ABC中国;
                       ^
 SELECT * FROM 中国abc中国; -- ERROR
-ERROR:  relation "中国abc中国" does not exist
+ERROR:  ORA-00942: table or view "中国ABC中国" does not exist
 LINE 1: SELECT * FROM 中国abc中国;
                       ^
 SELECT * FROM "中国Abc中国";
@@ -219,19 +219,19 @@ SELECT relname FROM pg_class WHERE relname = '中国Abc中国';
 (0 rows)
 
 SELECT * FROM "中国ABC中国"; -- ERROR
-ERROR:  relation "中国abc中国" does not exist
+ERROR:  ORA-00942: table or view "中国ABC中国" does not exist
 LINE 1: SELECT * FROM "中国ABC中国";
                       ^
 SELECT * FROM 中国ABC中国; -- ERROR
-ERROR:  relation "中国abc中国" does not exist
+ERROR:  ORA-00942: table or view "中国ABC中国" does not exist
 LINE 1: SELECT * FROM 中国ABC中国;
                       ^
 SELECT * FROM 中国abc中国; -- ERROR
-ERROR:  relation "中国abc中国" does not exist
+ERROR:  ORA-00942: table or view "中国ABC中国" does not exist
 LINE 1: SELECT * FROM 中国abc中国;
                       ^
 SELECT * FROM "中国Abc中国"; -- ERROR
-ERROR:  relation "中国Abc中国" does not exist
+ERROR:  ORA-00942: table or view "中国Abc中国" does not exist
 LINE 1: SELECT * FROM "中国Abc中国";
                       ^
 SELECT * FROM "中国abc中国";
@@ -252,7 +252,7 @@ SELECT ABC FROM t_48;
 (0 rows)
 
 SELECT "abc" FROM t_48; -- ERROR
-ERROR:  "ABC": invalid identifier
+ERROR:  ORA-00904: "ABC": invalid identifier
 LINE 1: SELECT "abc" FROM t_48;
                ^
 SELECT abc FROM t_48;
@@ -261,7 +261,7 @@ SELECT abc FROM t_48;
 (0 rows)
 
 SELECT "Abc" FROM t_48; -- ERROR
-ERROR:  "Abc": invalid identifier
+ERROR:  ORA-00904: "Abc": invalid identifier
 LINE 1: SELECT "Abc" FROM t_48;
                ^
 SELECT attname FROM pg_attribute WHERE attrelid = (SELECT oid FROM pg_class WHERE relname = 't_48') ORDER BY attname;
@@ -279,19 +279,19 @@ SELECT attname FROM pg_attribute WHERE attrelid = (SELECT oid FROM pg_class WHER
 DROP TABLE t_48;
 CREATE TABLE t_48("Abc" int);
 SELECT "ABC" FROM t_48; -- ERROR
-ERROR:  "abc": invalid identifier
+ERROR:  ORA-00904: "abc": invalid identifier
 LINE 1: SELECT "ABC" FROM t_48;
                ^
 SELECT ABC FROM t_48; -- ERROR
-ERROR:  "abc": invalid identifier
+ERROR:  ORA-00904: "abc": invalid identifier
 LINE 1: SELECT ABC FROM t_48;
                ^
 SELECT "abc" FROM t_48; -- ERROR
-ERROR:  "ABC": invalid identifier
+ERROR:  ORA-00904: "ABC": invalid identifier
 LINE 1: SELECT "abc" FROM t_48;
                ^
 SELECT abc FROM t_48; -- ERROR
-ERROR:  "abc": invalid identifier
+ERROR:  ORA-00904: "abc": invalid identifier
 LINE 1: SELECT abc FROM t_48;
                ^
 SELECT "Abc" FROM t_48;
@@ -314,11 +314,11 @@ SELECT attname FROM pg_attribute WHERE attrelid = (SELECT oid FROM pg_class WHER
 DROP TABLE t_48;
 CREATE TABLE t_48("abc" int);
 SELECT "ABC" FROM t_48; -- ERROR
-ERROR:  "abc": invalid identifier
+ERROR:  ORA-00904: "abc": invalid identifier
 LINE 1: SELECT "ABC" FROM t_48;
                ^
 SELECT ABC FROM t_48; -- ERROR
-ERROR:  "abc": invalid identifier
+ERROR:  ORA-00904: "abc": invalid identifier
 LINE 1: SELECT ABC FROM t_48;
                ^
 SELECT "abc" FROM t_48;
@@ -327,11 +327,11 @@ SELECT "abc" FROM t_48;
 (0 rows)
 
 SELECT abc FROM t_48; -- ERROR
-ERROR:  "abc": invalid identifier
+ERROR:  ORA-00904: "abc": invalid identifier
 LINE 1: SELECT abc FROM t_48;
                ^
 SELECT "Abc" FROM t_48; -- ERROR
-ERROR:  "Abc": invalid identifier
+ERROR:  ORA-00904: "Abc": invalid identifier
 LINE 1: SELECT "Abc" FROM t_48;
                ^
 SELECT attname FROM pg_attribute WHERE attrelid = (SELECT oid FROM pg_class WHERE relname = 't_48') ORDER BY attname;
@@ -537,15 +537,15 @@ SELECT * FROM "Abc";
 (0 rows)
 
 SELECT * FROM ABC; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "abc" does not exist
 LINE 1: SELECT * FROM ABC;
                       ^
 SELECT * FROM abc; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "abc" does not exist
 LINE 1: SELECT * FROM abc;
                       ^
 SELECT * FROM Abc; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "abc" does not exist
 LINE 1: SELECT * FROM Abc;
                       ^
 DROP TABLE "Abc";
@@ -619,11 +619,11 @@ SELECT * FROM "ABC";
 (0 rows)
 
 SELECT * FROM ABC; --ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "abc" does not exist
 LINE 1: SELECT * FROM ABC;
                       ^
 SELECT * FROM abc; --ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "abc" does not exist
 LINE 1: SELECT * FROM abc;
                       ^
 DROP TABLE "ABC";
@@ -678,15 +678,15 @@ SELECT * FROM "Abc";
 (0 rows)
 
 SELECT * FROM ABC; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "abc" does not exist
 LINE 1: SELECT * FROM ABC;
                       ^
 SELECT * FROM abc; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "abc" does not exist
 LINE 1: SELECT * FROM abc;
                       ^
 SELECT * FROM Abc; -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "abc" does not exist
 LINE 1: SELECT * FROM Abc;
                       ^
 DROP TABLE "Abc";
@@ -762,19 +762,19 @@ SELECT * FROM "ABC";
 (0 rows)
 
 SELECT * FROM ABC;	 -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "abc" does not exist
 LINE 1: SELECT * FROM ABC;
                       ^
 SELECT * FROM abc; 	 -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "abc" does not exist
 LINE 1: SELECT * FROM abc;
                       ^
 SELECT * FROM Abc; 	 -- ERROR
-ERROR:  relation "abc" does not exist
+ERROR:  ORA-00942: table or view "abc" does not exist
 LINE 1: SELECT * FROM Abc;
                       ^
 SELECT * FROM "Abc"; -- ERROR
-ERROR:  relation "Abc" does not exist
+ERROR:  ORA-00942: table or view "Abc" does not exist
 LINE 1: SELECT * FROM "Abc";
                       ^
 DROP TABLE "ABC";
@@ -796,7 +796,7 @@ SELECT relname FROM pg_class WHERE relname = 'Abc';
 (0 rows)
 
 SELECT * FROM "ABC"; -- ERROR
-ERROR:  relation "ABC" does not exist
+ERROR:  ORA-00942: table or view "ABC" does not exist
 LINE 1: SELECT * FROM "ABC";
                       ^
 SELECT * FROM ABC; -- ERROR
@@ -815,7 +815,7 @@ SELECT * FROM Abc; -- ERROR
 (0 rows)
 
 SELECT * FROM "Abc"; -- ERROR
-ERROR:  relation "Abc" does not exist
+ERROR:  ORA-00942: table or view "Abc" does not exist
 LINE 1: SELECT * FROM "Abc";
                       ^
 SELECT * FROM "abc";
@@ -826,19 +826,19 @@ SELECT * FROM "abc";
 DROP TABLE "abc";
 CREATE TABLE t_48("Abc" int);
 SELECT "ABC" FROM t_48; -- ERROR
-ERROR:  "ABC": invalid identifier
+ERROR:  ORA-00904: "ABC": invalid identifier
 LINE 1: SELECT "ABC" FROM t_48;
                ^
 SELECT ABC FROM t_48; -- ERROR
-ERROR:  "abc": invalid identifier
+ERROR:  ORA-00904: "abc": invalid identifier
 LINE 1: SELECT ABC FROM t_48;
                ^
 SELECT "abc" FROM t_48; -- ERROR
-ERROR:  "abc": invalid identifier
+ERROR:  ORA-00904: "abc": invalid identifier
 LINE 1: SELECT "abc" FROM t_48;
                ^
 SELECT abc FROM t_48; -- ERROR
-ERROR:  "abc": invalid identifier
+ERROR:  ORA-00904: "abc": invalid identifier
 LINE 1: SELECT abc FROM t_48;
                ^
 SELECT "Abc" FROM t_48;

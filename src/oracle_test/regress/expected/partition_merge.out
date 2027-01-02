@@ -62,7 +62,7 @@ ALTER TABLE partitions_merge_schema.sales_range MERGE PARTITIONS (
   partitions_merge_schema.sales_feb2022,
   partitions_merge_schema.sales_mar2022,
   partitions_merge_schema.sales_jan2022) INTO sales_jan_feb_mar2022;
-ERROR:  relation "partitions_merge_schema.sales_feb2022" does not exist
+ERROR:  ORA-00942: table or view "partitions_merge_schema"."sales_feb2022" does not exist
 SET search_path = partitions_merge_schema, public;
 PREPARE get_partition_info(regclass[]) AS
 SELECT  c.oid::pg_catalog.regclass,

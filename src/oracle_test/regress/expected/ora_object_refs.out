@@ -119,11 +119,11 @@ INFO:  3 <NULL>
 INFO:  4 <NULL>
 -- no such attribute; those of the reference itself are internal
 SELECT p.parent.nothing FROM orf_people p;
-ERROR:  "p"."parent"."nothing": invalid identifier
+ERROR:  ORA-00904: "p"."parent"."nothing": invalid identifier
 LINE 1: SELECT p.parent.nothing FROM orf_people p;
                ^
 SELECT p.parent.row_number FROM orf_people p;
-ERROR:  "p"."parent"."row_number": invalid identifier
+ERROR:  ORA-00904: "p"."parent"."row_number": invalid identifier
 LINE 1: SELECT p.parent.row_number FROM orf_people p;
                ^
 SELECT p.parent.nothing() FROM orf_people p;
@@ -131,7 +131,7 @@ ERROR:  method "nothing" does not exist for object type orf_person
 LINE 1: SELECT p.parent.nothing() FROM orf_people p;
                ^
 SELECT p.name.parent FROM orf_people p;
-ERROR:  "p"."name"."parent": invalid identifier
+ERROR:  ORA-00904: "p"."name"."parent": invalid identifier
 LINE 1: SELECT p.name.parent FROM orf_people p;
                ^
 -- the privilege to read the table of the object

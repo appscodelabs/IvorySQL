@@ -90,9 +90,9 @@ step dro1: DROP TABLE reind_con_wide;
 step retab2: REINDEX TABLE CONCURRENTLY pg_toast.reind_con_toast; <waiting ...>
 step end1: COMMIT;
 step retab2: <... completed>
-ERROR:  relation "pg_toast.reind_con_toast" does not exist
+ERROR:  ORA-00942: table or view "pg_toast"."reind_con_toast" does not exist
 step sel2: SELECT id, substr(data, 1, 10) FROM reind_con_wide ORDER BY id;
-ERROR:  relation "reind_con_wide" does not exist
+ERROR:  ORA-00942: table or view "reind_con_wide" does not exist
 
 starting permutation: lrex1 dro1 reind2 end1 sel2
 step lrex1: lock TABLE reind_con_wide in ROW EXCLUSIVE MODE;
@@ -100,9 +100,9 @@ step dro1: DROP TABLE reind_con_wide;
 step reind2: REINDEX INDEX CONCURRENTLY pg_toast.reind_con_toast_idx; <waiting ...>
 step end1: COMMIT;
 step reind2: <... completed>
-ERROR:  relation "pg_toast.reind_con_toast_idx" does not exist
+ERROR:  ORA-00942: table or view "pg_toast"."reind_con_toast_idx" does not exist
 step sel2: SELECT id, substr(data, 1, 10) FROM reind_con_wide ORDER BY id;
-ERROR:  relation "reind_con_wide" does not exist
+ERROR:  ORA-00942: table or view "reind_con_wide" does not exist
 
 starting permutation: lrex1 retab2 dro1 end1 sel2
 step lrex1: lock TABLE reind_con_wide in ROW EXCLUSIVE MODE;
@@ -110,7 +110,7 @@ step retab2: REINDEX TABLE CONCURRENTLY pg_toast.reind_con_toast;
 step dro1: DROP TABLE reind_con_wide;
 step end1: COMMIT;
 step sel2: SELECT id, substr(data, 1, 10) FROM reind_con_wide ORDER BY id;
-ERROR:  relation "reind_con_wide" does not exist
+ERROR:  ORA-00942: table or view "reind_con_wide" does not exist
 
 starting permutation: lrex1 reind2 dro1 end1 sel2
 step lrex1: lock TABLE reind_con_wide in ROW EXCLUSIVE MODE;
@@ -118,7 +118,7 @@ step reind2: REINDEX INDEX CONCURRENTLY pg_toast.reind_con_toast_idx;
 step dro1: DROP TABLE reind_con_wide;
 step end1: COMMIT;
 step sel2: SELECT id, substr(data, 1, 10) FROM reind_con_wide ORDER BY id;
-ERROR:  relation "reind_con_wide" does not exist
+ERROR:  ORA-00942: table or view "reind_con_wide" does not exist
 
 starting permutation: lsha1 ins1 retab2 end1 sel2
 step lsha1: lock TABLE reind_con_wide in SHARE MODE;
@@ -210,9 +210,9 @@ step dro1: DROP TABLE reind_con_wide;
 step retab2: REINDEX TABLE CONCURRENTLY pg_toast.reind_con_toast; <waiting ...>
 step end1: COMMIT;
 step retab2: <... completed>
-ERROR:  relation "pg_toast.reind_con_toast" does not exist
+ERROR:  ORA-00942: table or view "pg_toast"."reind_con_toast" does not exist
 step sel2: SELECT id, substr(data, 1, 10) FROM reind_con_wide ORDER BY id;
-ERROR:  relation "reind_con_wide" does not exist
+ERROR:  ORA-00942: table or view "reind_con_wide" does not exist
 
 starting permutation: lsha1 dro1 reind2 end1 sel2
 step lsha1: lock TABLE reind_con_wide in SHARE MODE;
@@ -220,9 +220,9 @@ step dro1: DROP TABLE reind_con_wide;
 step reind2: REINDEX INDEX CONCURRENTLY pg_toast.reind_con_toast_idx; <waiting ...>
 step end1: COMMIT;
 step reind2: <... completed>
-ERROR:  relation "pg_toast.reind_con_toast_idx" does not exist
+ERROR:  ORA-00942: table or view "pg_toast"."reind_con_toast_idx" does not exist
 step sel2: SELECT id, substr(data, 1, 10) FROM reind_con_wide ORDER BY id;
-ERROR:  relation "reind_con_wide" does not exist
+ERROR:  ORA-00942: table or view "reind_con_wide" does not exist
 
 starting permutation: lsha1 retab2 dro1 end1 sel2
 step lsha1: lock TABLE reind_con_wide in SHARE MODE;
@@ -230,7 +230,7 @@ step retab2: REINDEX TABLE CONCURRENTLY pg_toast.reind_con_toast;
 step dro1: DROP TABLE reind_con_wide;
 step end1: COMMIT;
 step sel2: SELECT id, substr(data, 1, 10) FROM reind_con_wide ORDER BY id;
-ERROR:  relation "reind_con_wide" does not exist
+ERROR:  ORA-00942: table or view "reind_con_wide" does not exist
 
 starting permutation: lsha1 reind2 dro1 end1 sel2
 step lsha1: lock TABLE reind_con_wide in SHARE MODE;
@@ -238,7 +238,7 @@ step reind2: REINDEX INDEX CONCURRENTLY pg_toast.reind_con_toast_idx;
 step dro1: DROP TABLE reind_con_wide;
 step end1: COMMIT;
 step sel2: SELECT id, substr(data, 1, 10) FROM reind_con_wide ORDER BY id;
-ERROR:  relation "reind_con_wide" does not exist
+ERROR:  ORA-00942: table or view "reind_con_wide" does not exist
 
 starting permutation: lexc1 ins1 retab2 end1 sel2
 step lexc1: lock TABLE reind_con_wide in EXCLUSIVE MODE;
@@ -330,9 +330,9 @@ step dro1: DROP TABLE reind_con_wide;
 step retab2: REINDEX TABLE CONCURRENTLY pg_toast.reind_con_toast; <waiting ...>
 step end1: COMMIT;
 step retab2: <... completed>
-ERROR:  relation "pg_toast.reind_con_toast" does not exist
+ERROR:  ORA-00942: table or view "pg_toast"."reind_con_toast" does not exist
 step sel2: SELECT id, substr(data, 1, 10) FROM reind_con_wide ORDER BY id;
-ERROR:  relation "reind_con_wide" does not exist
+ERROR:  ORA-00942: table or view "reind_con_wide" does not exist
 
 starting permutation: lexc1 dro1 reind2 end1 sel2
 step lexc1: lock TABLE reind_con_wide in EXCLUSIVE MODE;
@@ -340,9 +340,9 @@ step dro1: DROP TABLE reind_con_wide;
 step reind2: REINDEX INDEX CONCURRENTLY pg_toast.reind_con_toast_idx; <waiting ...>
 step end1: COMMIT;
 step reind2: <... completed>
-ERROR:  relation "pg_toast.reind_con_toast_idx" does not exist
+ERROR:  ORA-00942: table or view "pg_toast"."reind_con_toast_idx" does not exist
 step sel2: SELECT id, substr(data, 1, 10) FROM reind_con_wide ORDER BY id;
-ERROR:  relation "reind_con_wide" does not exist
+ERROR:  ORA-00942: table or view "reind_con_wide" does not exist
 
 starting permutation: lexc1 retab2 dro1 end1 sel2
 step lexc1: lock TABLE reind_con_wide in EXCLUSIVE MODE;
@@ -350,7 +350,7 @@ step retab2: REINDEX TABLE CONCURRENTLY pg_toast.reind_con_toast;
 step dro1: DROP TABLE reind_con_wide;
 step end1: COMMIT;
 step sel2: SELECT id, substr(data, 1, 10) FROM reind_con_wide ORDER BY id;
-ERROR:  relation "reind_con_wide" does not exist
+ERROR:  ORA-00942: table or view "reind_con_wide" does not exist
 
 starting permutation: lexc1 reind2 dro1 end1 sel2
 step lexc1: lock TABLE reind_con_wide in EXCLUSIVE MODE;
@@ -358,7 +358,7 @@ step reind2: REINDEX INDEX CONCURRENTLY pg_toast.reind_con_toast_idx;
 step dro1: DROP TABLE reind_con_wide;
 step end1: COMMIT;
 step sel2: SELECT id, substr(data, 1, 10) FROM reind_con_wide ORDER BY id;
-ERROR:  relation "reind_con_wide" does not exist
+ERROR:  ORA-00942: table or view "reind_con_wide" does not exist
 
 starting permutation: lrex1 ins1 retab2 rol1 sel2
 step lrex1: lock TABLE reind_con_wide in ROW EXCLUSIVE MODE;

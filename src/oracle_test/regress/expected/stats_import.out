@@ -252,7 +252,7 @@ SELECT pg_catalog.pg_restore_relation_stats(
         'schemaname', 'stats_import',
         'relname', 'nope',
         'relpages', 17::integer);
-ERROR:  relation "stats_import.nope" does not exist
+ERROR:  ORA-00942: table or view "stats_import"."nope" does not exist
 -- error: odd number of variadic arguments cannot be pairs
 SELECT pg_restore_relation_stats(
         'schemaname', 'stats_import',
@@ -665,7 +665,7 @@ SELECT pg_catalog.pg_restore_attribute_stats(
     'attname', 'id',
     'inherited', false::boolean,
     'null_frac', 0.1::real);
-ERROR:  relation "stats_import.nope" does not exist
+ERROR:  ORA-00942: table or view "stats_import"."nope" does not exist
 -- error: relname null
 SELECT pg_catalog.pg_restore_attribute_stats(
     'schemaname', 'stats_import',
@@ -1931,7 +1931,7 @@ SELECT pg_clear_extended_stats(schemaname => 'stats_import',
   statistics_schemaname => 'stats_import',
   statistics_name => 'test_stat',
   inherited => false);
-ERROR:  relation "stats_import.table_not_exist" does not exist
+ERROR:  ORA-00942: table or view "stats_import"."table_not_exist" does not exist
 SELECT pg_clear_extended_stats(schemaname => 'stats_import',
   relname => 'test',
   statistics_schemaname => 'schema_not_exist',
@@ -2126,7 +2126,7 @@ SELECT pg_catalog.pg_restore_extended_stats(
   'statistics_schemaname', 'stats_import',
   'statistics_name', 'test_stat_clone',
   'inherited', false);
-ERROR:  relation "stats_import.table_not_exist" does not exist
+ERROR:  ORA-00942: table or view "stats_import"."table_not_exist" does not exist
 SELECT pg_catalog.pg_restore_extended_stats(
   'schemaname', 'stats_import',
   'relname', 'test_clone',

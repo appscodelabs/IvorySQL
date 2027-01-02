@@ -35,6 +35,7 @@
 #include "utils/array.h"
 #include "utils/builtins.h"
 #include "utils/guc.h"
+#include "utils/ora_errnum.h"
 #include "utils/varlena.h"
 #include "mb/pg_wchar.h"
 #include "fmgr.h"
@@ -169,6 +170,8 @@ orabytea_to_raw_with_typmod(PG_FUNCTION_ARGS)
 	 */
 	if (len > maxlen)
 	{
+		if (!isExplicit)
+			ora_check_column_length(fcinfo, len, maxlen);
 		if (!isExplicit)
 			ereport(ERROR,
 					(errcode(ERRCODE_STRING_DATA_RIGHT_TRUNCATION),

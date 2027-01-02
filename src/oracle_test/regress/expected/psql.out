@@ -196,7 +196,7 @@ SELECT $1, $2 \bind 'foo' 'bar' \g
 -- errors
 -- parse error
 SELECT foo \bind \g
-ERROR:  "foo": invalid identifier
+ERROR:  ORA-00904: "foo": invalid identifier
 LINE 1: SELECT foo 
                ^
 -- tcop error
@@ -314,7 +314,7 @@ CREATE TABLE bububu(a int) \gdesc
 The command has no result, or the result has no columns.
 -- subject command should not have executed
 TABLE bububu;  -- fail
-ERROR:  relation "bububu" does not exist
+ERROR:  ORA-00942: table or view "bububu" does not exist
 LINE 1: TABLE bububu;
               ^
 -- query buffer should remain unchanged
@@ -397,7 +397,7 @@ select x.y, x.y*2 as double from generate_series(1,4) as x(y)
 
 drop table gexec_test
 drop table gexec_test
-ERROR:  table "gexec_test" does not exist
+ERROR:  ORA-00942: table or view "gexec_test" does not exist
 select '2000-01-01'::date as party_over
  party_over 
 ------------
@@ -5010,7 +5010,7 @@ last error message: syntax error at or near ";"
 last error code: 42601
 -- other query error
 DROP TABLE this_table_does_not_exist;
-ERROR:  table "this_table_does_not_exist" does not exist
+ERROR:  ORA-00942: table or view "this_table_does_not_exist" does not exist
 \echo 'error:' :ERROR
 error: true
 \echo 'error code:' :SQLSTATE
@@ -5018,7 +5018,7 @@ error code: 42P01
 \echo 'number of rows:' :ROW_COUNT
 number of rows: 0
 \echo 'last error message:' :LAST_ERROR_MESSAGE
-last error message: table "this_table_does_not_exist" does not exist
+last error message: ORA-00942: table or view "this_table_does_not_exist" does not exist
 \echo 'last error code:' :LAST_ERROR_SQLSTATE
 last error code: 42P01
 -- nondefault verbosity error settings (except verbose, which is too unstable)
@@ -5774,7 +5774,7 @@ COMMIT;
 \set AUTOCOMMIT on
 DROP TABLE ac_test;
 SELECT * FROM ac_test;  -- should be gone now
-ERROR:  relation "ac_test" does not exist
+ERROR:  ORA-00942: table or view "ac_test" does not exist
 LINE 1: SELECT * FROM ac_test;
                       ^
 -- ON_ERROR_ROLLBACK
@@ -5823,7 +5823,7 @@ DROP TABLE oer_test;
 \set ON_ERROR_ROLLBACK off
 -- ECHO errors
 \set ECHO errors
-ERROR:  relation "notexists" does not exist
+ERROR:  ORA-00942: table or view "notexists" does not exist
 LINE 1: SELECT * FROM notexists;
                       ^
 STATEMENT:  SELECT * FROM notexists;
@@ -6054,7 +6054,7 @@ SELECT line FROM reload_output ORDER BY lineno;
 DROP TABLE reload_output;
 -- \copy must skip in-line data, even if the issued COPY command fails.
 \copy no_such_table from stdin
-ERROR:  relation "no_such_table" does not exist
+ERROR:  ORA-00942: table or view "no_such_table" does not exist
 \echo this should get output
 this should get output
 --

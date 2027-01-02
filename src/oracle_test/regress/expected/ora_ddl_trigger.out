@@ -374,7 +374,7 @@ ERROR:  ORA-20002: do not create T2
 CONTEXT:  SQL statement "CALL raise_application_error(-20002, 'do not create ' || ora_dict_obj_name)"
 PL/iSQL function no_create$trigger() line 1 at CALL
 SELECT * FROM t2;
-ERROR:  relation "t2" does not exist
+ERROR:  ORA-00942: table or view "t2" does not exist
 LINE 1: SELECT * FROM t2;
                       ^
 DROP TRIGGER no_create;
@@ -397,7 +397,7 @@ END;
 -- drops the new one
 DROP TABLE victim;
 SELECT * FROM victim;
-ERROR:  relation "victim" does not exist
+ERROR:  ORA-00942: table or view "victim" does not exist
 LINE 1: SELECT * FROM victim;
                       ^
 SELECT * FROM victim2;
@@ -417,14 +417,14 @@ BEGIN
 END;
 /
 ALTER TABLE victim ADD b int;
-ERROR:  relation "victim" does not exist
+ERROR:  ORA-00942: table or view "victim" does not exist
 SELECT * FROM victim;
  a 
 ---
 (0 rows)
 
 SELECT * FROM was_dropped;
-ERROR:  relation "was_dropped" does not exist
+ERROR:  ORA-00942: table or view "was_dropped" does not exist
 LINE 1: SELECT * FROM was_dropped;
                       ^
 CREATE OR REPLACE TRIGGER meddle BEFORE ALTER ON SCHEMA WHEN (ora_dict_obj_name = 'VICTIM')
@@ -782,7 +782,7 @@ LINE 1: CREATE TRIGGER wrong AFTER SERVERERROR ON DATABASE BEGIN NUL...
                                    ^
 CREATE TRIGGER wrong BEFORE INSERT ON SCHEMA BEGIN NULL; END;
 /
-ERROR:  relation "schema" does not exist
+ERROR:  ORA-00942: table or view "schema" does not exist
 CREATE TRIGGER wrong BEFORE CREATE ON log BEGIN NULL; END;
 /
 ERROR:  a trigger for this event must be ON SCHEMA or ON DATABASE
@@ -830,7 +830,7 @@ LINE 1: ...REATE TRIGGER wrong BEFORE CREATE ON SCHEMA BEGIN :NEW.a := ...
                                                              ^
 CREATE TRIGGER wrong BEFORE CREATE ON SCHEMA WHEN (NEW.a = 1) BEGIN NULL; END;
 /
-ERROR:  "new"."a": invalid identifier
+ERROR:  ORA-00904: "new"."a": invalid identifier
 LINE 1: ...REATE TRIGGER wrong BEFORE CREATE ON SCHEMA WHEN (NEW.a = 1)...
                                                              ^
 CREATE TRIGGER wrong BEFORE CREATE ON pg_catalog.SCHEMA BEGIN NULL; END;

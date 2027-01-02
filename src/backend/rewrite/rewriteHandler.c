@@ -53,6 +53,7 @@
 #include "utils/rel.h"
 #include "utils/guc.h"
 #include "utils/ora_compatible.h"
+#include "utils/ora_errnum.h"
 
 
 /* We use a list of these to detect recursion in RewriteQuery */
@@ -1650,6 +1651,8 @@ build_column_default(Relation rel, int attrno)
 
 	if (compatible_db == ORA_PARSER)
 		(void) mark_sequence_refs_walker(expr, NULL);
+	if (compatible_db == ORA_PARSER)
+		ora_set_target_column(expr, NULL, RelationGetRelid(rel), attrno);
 
 	return expr;
 }
@@ -4024,6 +4027,38 @@ prepare_join_view(Query *parsetree, Relation view, Query *viewquery,
 
 
 /*
+ * The target of an assignment is a column of the view's base relation now.  Tell
+ * the cast to its type, for error messages.
+ */
+static void
+move_target_column(Query *parsetree, TargetEntry *tle, Oid relid)
+{
+	Var		   *var = (Var *) tle->expr;
+	RangeTblEntry *rte;
+
+	if (compatible_db != ORA_PARSER)
+		return;
+	if (!IsA(var, Var))
+	{
+		ora_move_target_column((Node *) var, relid, tle->resno);
+		return;
+	}
+
+	/* INSERT with several rows has the casts in VALUES */
+	if (var->varlevelsup > 0 || var->varattno <= 0)
+		return;
+	rte = rt_fetch(var->varno, parsetree->rtable);
+	if (rte->rtekind != RTE_VALUES)
+		return;
+	foreach_node(List, sublist, rte->values_lists)
+	{
+		if (var->varattno <= list_length(sublist))
+			ora_move_target_column(list_nth(sublist, var->varattno - 1), relid,
+								   tle->resno);
+	}
+}
+
+/*
  * rewriteTargetView -
  *	  Attempt to rewrite a query where the target relation is a view, so that
  *	  the view's base relation becomes the target relation.
@@ -4513,6 +4548,7 @@ rewriteTargetView(Query *parsetree, Relation view)
 			else
 				elog(ERROR, "attribute number %d not found in view targetlist",
 					 tle->resno);
+			move_target_column(parsetree, tle, base_rte->relid);
 		}
 
 		foreach_node(MergeAction, action, parsetree->mergeActionList)
@@ -4533,6 +4569,7 @@ rewriteTargetView(Query *parsetree, Relation view)
 					else
 						elog(ERROR, "attribute number %d not found in view targetlist",
 							 tle->resno);
+					move_target_column(parsetree, tle, base_rte->relid);
 				}
 			}
 		}
@@ -4570,6 +4607,7 @@ rewriteTargetView(Query *parsetree, Relation view)
 			else
 				elog(ERROR, "attribute number %d not found in view targetlist",
 					 tle->resno);
+			move_target_column(parsetree, tle, base_rte->relid);
 		}
 
 		/*

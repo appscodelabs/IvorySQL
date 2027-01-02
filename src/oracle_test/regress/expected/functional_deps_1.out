@@ -176,7 +176,7 @@ LINE 2: SELECT id, keywords, title, body, created
 -- fail
 ALTER TABLE articles DROP CONSTRAINT articles_pkey RESTRICT;
 DROP VIEW fdv1;
-ERROR:  view "fdv1" does not exist
+ERROR:  ORA-00942: table or view "fdv1" does not exist
 -- multiple dependencies
 CREATE TEMP VIEW fdv2 AS
 SELECT a.id, a.keywords, a.title, aic.category_id, aic.changed
@@ -190,7 +190,7 @@ ALTER TABLE articles DROP CONSTRAINT articles_pkey RESTRICT; -- fail
 ERROR:  constraint "articles_pkey" of relation "articles" does not exist
 ALTER TABLE articles_in_category DROP CONSTRAINT articles_in_category_pkey RESTRICT; --fail
 DROP VIEW fdv2;
-ERROR:  view "fdv2" does not exist
+ERROR:  ORA-00942: table or view "fdv2" does not exist
 -- nested queries
 CREATE TEMP VIEW fdv3 AS
 SELECT id, keywords, title, body, created
@@ -206,7 +206,7 @@ LINE 2: SELECT id, keywords, title, body, created
 ALTER TABLE articles DROP CONSTRAINT articles_pkey RESTRICT; -- fail
 ERROR:  constraint "articles_pkey" of relation "articles" does not exist
 DROP VIEW fdv3;
-ERROR:  view "fdv3" does not exist
+ERROR:  ORA-00942: table or view "fdv3" does not exist
 CREATE TEMP VIEW fdv4 AS
 SELECT * FROM articles WHERE title IN (SELECT title FROM articles GROUP BY id);
 ERROR:  column "articles.title" must appear in the GROUP BY clause or be used in an aggregate function
@@ -215,7 +215,7 @@ LINE 2: SELECT * FROM articles WHERE title IN (SELECT title FROM art...
 ALTER TABLE articles DROP CONSTRAINT articles_pkey RESTRICT; -- fail
 ERROR:  constraint "articles_pkey" of relation "articles" does not exist
 DROP VIEW fdv4;
-ERROR:  view "fdv4" does not exist
+ERROR:  ORA-00942: table or view "fdv4" does not exist
 -- prepared query plans: this results in failure on reuse
 PREPARE foo AS
   SELECT id, keywords, title, body, created

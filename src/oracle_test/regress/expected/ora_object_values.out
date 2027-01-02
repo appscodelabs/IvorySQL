@@ -173,20 +173,20 @@ SELECT p FROM ov_column WHERE id = 1;
 
 -- neither an unknown attribute nor a function
 SELECT c.p.nothing FROM ov_column c;
-ERROR:  "c"."p"."nothing": invalid identifier
+ERROR:  ORA-00904: "c"."p"."nothing": invalid identifier
 LINE 1: SELECT c.p.nothing FROM ov_column c;
                ^
 SELECT c.p.upper FROM ov_column c;
-ERROR:  "c"."p"."upper": invalid identifier
+ERROR:  ORA-00904: "c"."p"."upper": invalid identifier
 LINE 1: SELECT c.p.upper FROM ov_column c;
                ^
 SELECT c.id.name FROM ov_column c;
-ERROR:  "c"."id"."name": invalid identifier
+ERROR:  ORA-00904: "c"."id"."name": invalid identifier
 LINE 1: SELECT c.id.name FROM ov_column c;
                ^
 -- the column alone isn't enough
 SELECT p.name FROM ov_column;
-ERROR:  "p"."name": invalid identifier
+ERROR:  ORA-00904: "p"."name": invalid identifier
 LINE 1: SELECT p.name FROM ov_column;
                ^
 -- a schema has priority

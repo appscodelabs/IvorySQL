@@ -1657,7 +1657,7 @@ EXECUTE get_nnconstraint_info('{notnull_inhparent, notnull_inhchild, notnull_inh
 DROP TABLE notnull_inhparent, notnull_inhchild, notnull_inhgrand;
 -- Verify NOT NULL VALID/NOT VALID with partition table.
 DROP TABLE notnull_tbl1;
-ERROR:  table "notnull_tbl1" does not exist
+ERROR:  ORA-00942: table or view "notnull_tbl1" does not exist
 CREATE TABLE notnull_tbl1 (a int, b int) PARTITION BY LIST (a);
 ALTER TABLE notnull_tbl1 ADD CONSTRAINT notnull_con NOT NULL a NOT VALID; --ok
 CREATE TABLE notnull_tbl1_1 PARTITION OF notnull_tbl1 FOR VALUES IN (1,2);
@@ -1810,7 +1810,7 @@ COMMENT ON CONSTRAINT no_constraint ON DOMAIN constraint_comments_dom IS 'yes, a
 ERROR:  constraint "no_constraint" for domain constraint_comments_dom does not exist
 -- no such table/domain
 COMMENT ON CONSTRAINT the_constraint ON no_comments_tbl IS 'bad comment';
-ERROR:  relation "no_comments_tbl" does not exist
+ERROR:  ORA-00942: table or view "no_comments_tbl" does not exist
 COMMENT ON CONSTRAINT the_constraint ON DOMAIN no_comments_dom IS 'another bad comment';
 ERROR:  type "no_comments_dom" does not exist
 COMMENT ON CONSTRAINT the_constraint ON constraint_comments_tbl IS NULL;

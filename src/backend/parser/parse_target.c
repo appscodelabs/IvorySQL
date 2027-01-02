@@ -37,6 +37,7 @@
 #include "utils/guc.h"
 #include "utils/lsyscache.h"
 #include "utils/ora_compatible.h"
+#include "utils/ora_errnum.h"
 #include "utils/rel.h"
 
 static void markTargetListOrigin(ParseState *pstate, TargetEntry *tle,
@@ -750,6 +751,9 @@ transformAssignedExpr(ParseState *pstate,
 							format_type_be(type_id)),
 					 errhint("You will need to rewrite or cast the expression."),
 					 parser_errposition(pstate, exprLocation(orig_expr))));
+		if (compatible_db == ORA_PARSER)
+			ora_set_target_column((Node *) expr, orig_expr,
+								  RelationGetRelid(rd), attrno);
 	}
 
 	pstate->p_expr_kind = sv_expr_kind;

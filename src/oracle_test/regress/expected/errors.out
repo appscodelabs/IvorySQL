@@ -22,12 +22,12 @@ select;
 
 -- no such relation
 select * from nonesuch;
-ERROR:  relation "nonesuch" does not exist
+ERROR:  ORA-00942: table or view "nonesuch" does not exist
 LINE 1: select * from nonesuch;
                       ^
 -- bad name in target list
 select nonesuch from pg_database;
-ERROR:  "nonesuch": invalid identifier
+ERROR:  ORA-00904: "nonesuch": invalid identifier
 LINE 1: select nonesuch from pg_database;
                ^
 -- empty distinct list isn't OK
@@ -37,17 +37,17 @@ LINE 1: select distinct from pg_database;
                         ^
 -- bad attribute name on lhs of operator
 select * from pg_database where nonesuch = pg_database.datname;
-ERROR:  "nonesuch": invalid identifier
+ERROR:  ORA-00904: "nonesuch": invalid identifier
 LINE 1: select * from pg_database where nonesuch = pg_database.datna...
                                         ^
 -- bad attribute name on rhs of operator
 select * from pg_database where pg_database.datname = nonesuch;
-ERROR:  "nonesuch": invalid identifier
+ERROR:  ORA-00904: "nonesuch": invalid identifier
 LINE 1: ...ect * from pg_database where pg_database.datname = nonesuch;
                                                               ^
 -- bad attribute name in select distinct on
 select distinct on (foobar) * from pg_database;
-ERROR:  "foobar": invalid identifier
+ERROR:  ORA-00904: "foobar": invalid identifier
 LINE 1: select distinct on (foobar) * from pg_database;
                             ^
 -- grouping with FOR UPDATE
@@ -64,7 +64,7 @@ LINE 1: delete from;
                    ^
 -- no such relation
 delete from nonesuch;
-ERROR:  relation "nonesuch" does not exist
+ERROR:  ORA-00942: table or view "nonesuch" does not exist
 LINE 1: delete from nonesuch;
                     ^
 --
@@ -76,7 +76,7 @@ LINE 1: drop table;
                   ^
 -- no such relation
 drop table nonesuch;
-ERROR:  table "nonesuch" does not exist
+ERROR:  ORA-00942: table or view "nonesuch" does not exist
 --
 -- ALTER TABLE
 -- relation renaming
@@ -87,10 +87,10 @@ LINE 1: alter table rename;
                           ^
 -- no such relation
 alter table nonesuch rename to newnonesuch;
-ERROR:  relation "nonesuch" does not exist
+ERROR:  ORA-00942: table or view "nonesuch" does not exist
 -- no such relation
 alter table nonesuch rename to stud_emp;
-ERROR:  relation "nonesuch" does not exist
+ERROR:  ORA-00942: table or view "nonesuch" does not exist
 -- conflict
 alter table stud_emp rename to student;
 ERROR:  relation "student" already exists
@@ -100,7 +100,7 @@ ERROR:  relation "stud_emp" already exists
 -- attribute renaming
 -- no such relation
 alter table nonesuchrel rename column nonesuchatt to newnonesuchatt;
-ERROR:  relation "nonesuchrel" does not exist
+ERROR:  ORA-00942: table or view "nonesuchrel" does not exist
 -- no such attribute
 alter table emp rename column nonesuchatt to newnonesuchatt;
 ERROR:  column "nonesuchatt" does not exist
@@ -146,7 +146,7 @@ LINE 1: drop index 314159;
                    ^
 -- no such index
 drop index nonesuch;
-ERROR:  index "nonesuch" does not exist
+ERROR:  ORA-01418: specified index "nonesuch" does not exist
 --
 -- DROP AGGREGATE
 -- missing aggregate name
@@ -280,7 +280,7 @@ LINE 1: drop rule 314159;
                   ^
 -- no such rule
 drop rule nonesuch on noplace;
-ERROR:  relation "noplace" does not exist
+ERROR:  ORA-00942: table or view "noplace" does not exist
 -- these postquel variants are no longer supported
 drop tuple rule nonesuch;
 ERROR:  syntax error at or near "tuple"

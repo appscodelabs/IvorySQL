@@ -126,6 +126,7 @@
 #include "utils/usercontext.h"
 #include "utils/guc.h"
 #include "utils/ora_compatible.h"
+#include "utils/ora_errnum.h"
 #include "utils/packagecache.h"
 #include "funcapi.h"
 #include "catalog/pg_package_body.h"
@@ -1739,7 +1740,9 @@ DropErrorMsgNonExistent(RangeVar *rel, char rightkind, bool missing_ok)
 							  SYNONYM_TARGET_RELATION, false);
 				ereport(ERROR,
 						(errcode(rentry->nonexistent_code),
-						 errmsg(rentry->nonexistent_msg, rel->relname)));
+						 errmsg_undefined_object(rightkind, rel->schemaname,
+												 rel->relname,
+												 rentry->nonexistent_msg)));
 			}
 			else
 			{

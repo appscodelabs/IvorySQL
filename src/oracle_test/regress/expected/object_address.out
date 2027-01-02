@@ -132,52 +132,52 @@ BEGIN
     END LOOP;
 END;
 $$;
-WARNING:  error for table,{eins},{}: ORA-00942: relation "eins" does not exist
-WARNING:  error for table,{eins},{integer}: ORA-00942: relation "eins" does not exist
-WARNING:  error for table,{addr_nsp,zwei},{}: ORA-00942: relation "addr_nsp.zwei" does not exist
-WARNING:  error for table,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp.zwei" does not exist
+WARNING:  error for table,{eins},{}: ORA-00942: table or view "eins" does not exist
+WARNING:  error for table,{eins},{integer}: ORA-00942: table or view "eins" does not exist
+WARNING:  error for table,{addr_nsp,zwei},{}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
+WARNING:  error for table,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
 WARNING:  error for table,{eins,zwei,drei},{}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for table,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
-WARNING:  error for index,{eins},{}: ORA-00942: relation "eins" does not exist
-WARNING:  error for index,{eins},{integer}: ORA-00942: relation "eins" does not exist
-WARNING:  error for index,{addr_nsp,zwei},{}: ORA-00942: relation "addr_nsp.zwei" does not exist
-WARNING:  error for index,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp.zwei" does not exist
+WARNING:  error for index,{eins},{}: ORA-00942: table or view "eins" does not exist
+WARNING:  error for index,{eins},{integer}: ORA-00942: table or view "eins" does not exist
+WARNING:  error for index,{addr_nsp,zwei},{}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
+WARNING:  error for index,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
 WARNING:  error for index,{eins,zwei,drei},{}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for index,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
-WARNING:  error for sequence,{eins},{}: ORA-00942: relation "eins" does not exist
-WARNING:  error for sequence,{eins},{integer}: ORA-00942: relation "eins" does not exist
-WARNING:  error for sequence,{addr_nsp,zwei},{}: ORA-00942: relation "addr_nsp.zwei" does not exist
-WARNING:  error for sequence,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp.zwei" does not exist
+WARNING:  error for sequence,{eins},{}: ORA-00942: table or view "eins" does not exist
+WARNING:  error for sequence,{eins},{integer}: ORA-00942: table or view "eins" does not exist
+WARNING:  error for sequence,{addr_nsp,zwei},{}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
+WARNING:  error for sequence,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
 WARNING:  error for sequence,{eins,zwei,drei},{}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for sequence,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
-WARNING:  error for view,{eins},{}: ORA-00942: relation "eins" does not exist
-WARNING:  error for view,{eins},{integer}: ORA-00942: relation "eins" does not exist
-WARNING:  error for view,{addr_nsp,zwei},{}: ORA-00942: relation "addr_nsp.zwei" does not exist
-WARNING:  error for view,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp.zwei" does not exist
+WARNING:  error for view,{eins},{}: ORA-00942: table or view "eins" does not exist
+WARNING:  error for view,{eins},{integer}: ORA-00942: table or view "eins" does not exist
+WARNING:  error for view,{addr_nsp,zwei},{}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
+WARNING:  error for view,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
 WARNING:  error for view,{eins,zwei,drei},{}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for view,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
-WARNING:  error for materialized view,{eins},{}: ORA-00942: relation "eins" does not exist
-WARNING:  error for materialized view,{eins},{integer}: ORA-00942: relation "eins" does not exist
-WARNING:  error for materialized view,{addr_nsp,zwei},{}: ORA-00942: relation "addr_nsp.zwei" does not exist
-WARNING:  error for materialized view,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp.zwei" does not exist
+WARNING:  error for materialized view,{eins},{}: ORA-00942: table or view "eins" does not exist
+WARNING:  error for materialized view,{eins},{integer}: ORA-00942: table or view "eins" does not exist
+WARNING:  error for materialized view,{addr_nsp,zwei},{}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
+WARNING:  error for materialized view,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
 WARNING:  error for materialized view,{eins,zwei,drei},{}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for materialized view,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
-WARNING:  error for foreign table,{eins},{}: ORA-00942: relation "eins" does not exist
-WARNING:  error for foreign table,{eins},{integer}: ORA-00942: relation "eins" does not exist
-WARNING:  error for foreign table,{addr_nsp,zwei},{}: ORA-00942: relation "addr_nsp.zwei" does not exist
-WARNING:  error for foreign table,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp.zwei" does not exist
+WARNING:  error for foreign table,{eins},{}: ORA-00942: table or view "eins" does not exist
+WARNING:  error for foreign table,{eins},{integer}: ORA-00942: table or view "eins" does not exist
+WARNING:  error for foreign table,{addr_nsp,zwei},{}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
+WARNING:  error for foreign table,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
 WARNING:  error for foreign table,{eins,zwei,drei},{}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for foreign table,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for table column,{eins},{}: column name must be qualified
 WARNING:  error for table column,{eins},{integer}: column name must be qualified
-WARNING:  error for table column,{addr_nsp,zwei},{}: ORA-00942: relation "addr_nsp" does not exist
-WARNING:  error for table column,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp" does not exist
+WARNING:  error for table column,{addr_nsp,zwei},{}: ORA-00942: table or view "addr_nsp" does not exist
+WARNING:  error for table column,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp" does not exist
 WARNING:  error for table column,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for table column,{eins,zwei,drei},{integer}: schema "eins" does not exist
 WARNING:  error for foreign table column,{eins},{}: column name must be qualified
 WARNING:  error for foreign table column,{eins},{integer}: column name must be qualified
-WARNING:  error for foreign table column,{addr_nsp,zwei},{}: ORA-00942: relation "addr_nsp" does not exist
-WARNING:  error for foreign table column,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp" does not exist
+WARNING:  error for foreign table column,{addr_nsp,zwei},{}: ORA-00942: table or view "addr_nsp" does not exist
+WARNING:  error for foreign table column,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp" does not exist
 WARNING:  error for foreign table column,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for foreign table column,{eins,zwei,drei},{integer}: schema "eins" does not exist
 WARNING:  error for aggregate,{eins},{}: aggregate eins(*) does not exist
@@ -212,8 +212,8 @@ WARNING:  error for cast,{eins,zwei,drei},{}: name list length must be exactly 1
 WARNING:  error for cast,{eins,zwei,drei},{integer}: name list length must be exactly 1
 WARNING:  error for table constraint,{eins},{}: must specify relation and object name
 WARNING:  error for table constraint,{eins},{integer}: must specify relation and object name
-WARNING:  error for table constraint,{addr_nsp,zwei},{}: ORA-00942: relation "addr_nsp" does not exist
-WARNING:  error for table constraint,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp" does not exist
+WARNING:  error for table constraint,{addr_nsp,zwei},{}: ORA-00942: table or view "addr_nsp" does not exist
+WARNING:  error for table constraint,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp" does not exist
 WARNING:  error for table constraint,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for table constraint,{eins,zwei,drei},{integer}: schema "eins" does not exist
 WARNING:  error for domain constraint,{eins},{}: argument list length must be exactly 1
@@ -230,8 +230,8 @@ WARNING:  error for conversion,{eins,zwei,drei},{}: cross-database references ar
 WARNING:  error for conversion,{eins,zwei,drei},{integer}: cross-database references are not implemented: eins.zwei.drei
 WARNING:  error for default value,{eins},{}: column name must be qualified
 WARNING:  error for default value,{eins},{integer}: column name must be qualified
-WARNING:  error for default value,{addr_nsp,zwei},{}: ORA-00942: relation "addr_nsp" does not exist
-WARNING:  error for default value,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp" does not exist
+WARNING:  error for default value,{addr_nsp,zwei},{}: ORA-00942: table or view "addr_nsp" does not exist
+WARNING:  error for default value,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp" does not exist
 WARNING:  error for default value,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for default value,{eins,zwei,drei},{integer}: schema "eins" does not exist
 WARNING:  error for operator,{eins},{}: argument list length must be exactly 2
@@ -254,14 +254,14 @@ WARNING:  error for operator family,{eins,zwei,drei},{}: access method "eins" do
 WARNING:  error for operator family,{eins,zwei,drei},{integer}: access method "eins" does not exist
 WARNING:  error for rule,{eins},{}: must specify relation and object name
 WARNING:  error for rule,{eins},{integer}: must specify relation and object name
-WARNING:  error for rule,{addr_nsp,zwei},{}: ORA-00942: relation "addr_nsp" does not exist
-WARNING:  error for rule,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp" does not exist
+WARNING:  error for rule,{addr_nsp,zwei},{}: ORA-00942: table or view "addr_nsp" does not exist
+WARNING:  error for rule,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp" does not exist
 WARNING:  error for rule,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for rule,{eins,zwei,drei},{integer}: schema "eins" does not exist
 WARNING:  error for trigger,{eins},{}: must specify relation and object name
 WARNING:  error for trigger,{eins},{integer}: must specify relation and object name
-WARNING:  error for trigger,{addr_nsp,zwei},{}: ORA-00942: relation "addr_nsp" does not exist
-WARNING:  error for trigger,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp" does not exist
+WARNING:  error for trigger,{addr_nsp,zwei},{}: ORA-00942: table or view "addr_nsp" does not exist
+WARNING:  error for trigger,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp" does not exist
 WARNING:  error for trigger,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for trigger,{eins,zwei,drei},{integer}: schema "eins" does not exist
 WARNING:  error for text search parser,{eins},{}: text search parser "eins" does not exist
@@ -290,8 +290,8 @@ WARNING:  error for text search configuration,{eins,zwei,drei},{}: cross-databas
 WARNING:  error for text search configuration,{eins,zwei,drei},{integer}: cross-database references are not implemented: eins.zwei.drei
 WARNING:  error for policy,{eins},{}: must specify relation and object name
 WARNING:  error for policy,{eins},{integer}: must specify relation and object name
-WARNING:  error for policy,{addr_nsp,zwei},{}: ORA-00942: relation "addr_nsp" does not exist
-WARNING:  error for policy,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp" does not exist
+WARNING:  error for policy,{addr_nsp,zwei},{}: ORA-00942: table or view "addr_nsp" does not exist
+WARNING:  error for policy,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp" does not exist
 WARNING:  error for policy,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for policy,{eins,zwei,drei},{integer}: schema "eins" does not exist
 WARNING:  error for user mapping,{eins},{}: argument list length must be exactly 1
@@ -331,15 +331,15 @@ WARNING:  error for publication namespace,{addr_nsp,zwei},{integer}: name list l
 WARNING:  error for publication namespace,{eins,zwei,drei},{}: name list length must be exactly 1
 WARNING:  error for publication namespace,{eins,zwei,drei},{integer}: name list length must be exactly 1
 WARNING:  error for publication relation,{eins},{}: argument list length must be exactly 1
-WARNING:  error for publication relation,{eins},{integer}: ORA-00942: relation "eins" does not exist
+WARNING:  error for publication relation,{eins},{integer}: ORA-00942: table or view "eins" does not exist
 WARNING:  error for publication relation,{addr_nsp,zwei},{}: argument list length must be exactly 1
-WARNING:  error for publication relation,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp.zwei" does not exist
+WARNING:  error for publication relation,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
 WARNING:  error for publication relation,{eins,zwei,drei},{}: argument list length must be exactly 1
 WARNING:  error for publication relation,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for publication excluded relation,{eins},{}: argument list length must be exactly 1
-WARNING:  error for publication excluded relation,{eins},{integer}: ORA-00942: relation "eins" does not exist
+WARNING:  error for publication excluded relation,{eins},{integer}: ORA-00942: table or view "eins" does not exist
 WARNING:  error for publication excluded relation,{addr_nsp,zwei},{}: argument list length must be exactly 1
-WARNING:  error for publication excluded relation,{addr_nsp,zwei},{integer}: ORA-00942: relation "addr_nsp.zwei" does not exist
+WARNING:  error for publication excluded relation,{addr_nsp,zwei},{integer}: ORA-00942: table or view "addr_nsp"."zwei" does not exist
 WARNING:  error for publication excluded relation,{eins,zwei,drei},{}: argument list length must be exactly 1
 WARNING:  error for publication excluded relation,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
 -- these object types cannot be qualified names

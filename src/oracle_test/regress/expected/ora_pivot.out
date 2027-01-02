@@ -228,7 +228,7 @@ LINE 1: ...ELECT d, j, x FROM ora_pv) PIVOT (sum(x) FOR j IN (SELECT 'C...
                                                              ^
 HINT:  Use a list of constants.
 SELECT * FROM (SELECT d, j, x FROM ora_pv) PIVOT (sum(x) FOR j IN (r));
-ERROR:  "r": invalid identifier
+ERROR:  ORA-00904: "r": invalid identifier
 LINE 1: ...OM (SELECT d, j, x FROM ora_pv) PIVOT (sum(x) FOR j IN (r));
                                                                    ^
 SELECT * FROM (SELECT d, j, x FROM ora_pv) PIVOT (sum(x) FOR j IN (x));

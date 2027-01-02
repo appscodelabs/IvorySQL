@@ -104,7 +104,7 @@ default value for column a of table osd_b depends on sequence osd_renamed
 HINT:  Use DROP ... CASCADE to drop the dependent objects too.
 -- errors
 CREATE TABLE osd_e (a INT DEFAULT osd_none.NEXTVAL);
-ERROR:  relation "osd_none" does not exist
+ERROR:  ORA-02289: sequence "osd_none" does not exist
 LINE 1: CREATE TABLE osd_e (a INT DEFAULT osd_none.NEXTVAL);
                                           ^
 CREATE TABLE osd_e (a INT DEFAULT osd_t.NEXTVAL);

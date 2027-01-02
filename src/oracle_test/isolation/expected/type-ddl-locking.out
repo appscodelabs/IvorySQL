@@ -66,7 +66,7 @@ step s1_commit: COMMIT;
 step s2_drop_rowtype_tbl: <... completed>
 step s1_drop_testview: DROP VIEW testview;
 step s1_drop_rowtype_tbl: DROP TABLE rowtype;
-ERROR:  table "rowtype" does not exist
+ERROR:  ORA-00942: table or view "rowtype" does not exist
 
 starting permutation: s1_create_rowtype_tbl s1_begin s1_create_testview_with_rowtype_sub s2_drop_rowtype_tbl s1_commit s1_drop_testview s1_drop_rowtype_tbl
 step s1_create_rowtype_tbl: CREATE TABLE rowtype(a int8, b text);
@@ -77,7 +77,7 @@ step s1_commit: COMMIT;
 step s2_drop_rowtype_tbl: <... completed>
 step s1_drop_testview: DROP VIEW testview;
 step s1_drop_rowtype_tbl: DROP TABLE rowtype;
-ERROR:  table "rowtype" does not exist
+ERROR:  ORA-00942: table or view "rowtype" does not exist
 
 starting permutation: s1_create_rowtype_comp s1_begin s1_create_testtab_with_rowtype s2_alter_rowtype_comp_to_text s1_commit s1_drop_testtab s1_drop_rowtype_comp
 step s1_create_rowtype_comp: CREATE TYPE rowtype AS(a int8, b text);

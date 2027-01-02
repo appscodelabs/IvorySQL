@@ -25,9 +25,9 @@ INSERT INTO CHAR_TBL (f1) VALUES ('3');
 INSERT INTO CHAR_TBL (f1) VALUES ('');
 -- try char's of greater than 1 length
 INSERT INTO CHAR_TBL (f1) VALUES ('cd');
-ERROR:  value too long for type char(1 byte)
+ERROR:  ORA-12899: value too large for column "pg_temp"."char_tbl"."f1" (actual: 2, maximum: 1)
 INSERT INTO CHAR_TBL (f1) VALUES ('c     ');
-ERROR:  value too long for type char(1 byte)
+ERROR:  ORA-12899: value too large for column "pg_temp"."char_tbl"."f1" (actual: 6, maximum: 1)
 SELECT * FROM CHAR_TBL;
  f1 
 ----
@@ -107,7 +107,7 @@ DROP TABLE CHAR_TBL;
 -- Here we just try to insert bad values.
 --
 INSERT INTO CHAR_TBL (f1) VALUES ('abcde');
-ERROR:  value too long for type char(4 byte)
+ERROR:  ORA-12899: value too large for column "public"."char_tbl"."f1" (actual: 5, maximum: 4)
 SELECT * FROM CHAR_TBL;
   f1  
 ------

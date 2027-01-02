@@ -584,13 +584,13 @@ SELECT pg_get_functiondef('functest_out_point2_sql'::regproc);
 CREATE FUNCTION functest_out_error(OUT p point, x float8, y float8)
 LANGUAGE sql AS $$ select point(p,x); $$;
 /
-ERROR:  "p": invalid identifier
+ERROR:  ORA-00904: "p": invalid identifier
 LINE 2: LANGUAGE sql AS $$ select point(p,x); $$;
                                         ^
 CREATE FUNCTION functest_out_error_sql(OUT p point, x float8, y float8)
 BEGIN ATOMIC SELECT point(p,x); END;
 /
-ERROR:  "p": invalid identifier
+ERROR:  ORA-00904: "p": invalid identifier
 LINE 2: BEGIN ATOMIC SELECT point(p,x); END;
                                   ^
 -- test with views

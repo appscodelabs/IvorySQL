@@ -68,7 +68,7 @@ ERROR:  duplicate key value violates unique constraint "sr_pkey"
 INSERT INTO sr SELECT 3 - level FROM dual CONNECT BY level <= 3;
 ERROR:  duplicate key value violates unique constraint "sr_pkey"
 SELECT nothing FROM sr;
-ERROR:  "nothing": invalid identifier at character 8
+ERROR:  ORA-00904: "nothing": invalid identifier at character 8
 SELECT FROM WHERE;
 ERROR:  syntax error at or near "WHERE" at character 13
 UPDATE sr SET a = 1 / (a - 1);
@@ -128,7 +128,7 @@ ERROR:  duplicate key value violates unique constraint "sr_pkey"
 INSERT INTO sr VALUES ($1) \bind x \g
 ERROR:  invalid input syntax for type numeric: "x"
 SELECT nothing \bind \g
-ERROR:  "nothing": invalid identifier at character 8
+ERROR:  ORA-00904: "nothing": invalid identifier at character 8
 INSERT INTO sr VALUES ($1) \bind 4 \g
 COMMIT \bind \g
 SELECT sr_rows();
@@ -407,10 +407,10 @@ CREATE INDEX sr_i ON sr_ddl ((1 / (a - 1)));
 ERROR:  division by zero
 CREATE INDEX sr_i ON sr_ddl (a);
 TRUNCATE sr_ddl, nothing;
-ERROR:  relation "nothing" does not exist
+ERROR:  ORA-00942: table or view "nothing" does not exist
 TRUNCATE sr_ddl;
 DROP TABLE sr_ddl, nothing;
-ERROR:  table "nothing" does not exist
+ERROR:  ORA-00942: table or view "nothing" does not exist
 VACUUM sr_ddl;
 ERROR:  VACUUM cannot run inside a transaction block
 COMMIT;

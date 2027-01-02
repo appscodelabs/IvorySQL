@@ -29,7 +29,7 @@ CREATE INDEX iix ON ihighway USING btree (name text_ops);
 CREATE INDEX six ON shighway USING btree (name text_ops);
 -- test comments
 COMMENT ON INDEX six_wrong IS 'bad index';
-ERROR:  relation "six_wrong" does not exist
+ERROR:  ORA-00942: table or view "six_wrong" does not exist
 COMMENT ON INDEX six IS 'good index';
 COMMENT ON INDEX six IS NULL;
 SELECT obj_description('six'::regclass, 'pg_class') IS NULL AS six_comment_is_null;
@@ -2898,7 +2898,7 @@ PL/pgSQL function concur_reindex_ddl_im(integer) line 1 at PERFORM
 REINDEX INDEX CONCURRENTLY concur_reindex_ddl_ind2; -- ok
 REINDEX INDEX CONCURRENTLY concur_reindex_ddl_ind1; -- ok
 REINDEX INDEX CONCURRENTLY concur_reindex_ddl_ind2; -- dropped
-ERROR:  relation "concur_reindex_ddl_ind2" does not exist
+ERROR:  ORA-00942: table or view "concur_reindex_ddl_ind2" does not exist
 DROP TABLE concur_reindex_ddl_tab;
 DROP FUNCTION concur_reindex_ddl_im(int);
 DROP FUNCTION concur_reindex_ddl_f();

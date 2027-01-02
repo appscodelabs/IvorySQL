@@ -124,7 +124,7 @@ CREATE OR REPLACE PACKAGE BODY test_typeconfusion AS
 END test_typeconfusion;
 /
 SELECT test_typeconfusion.bad_ref();
-ERROR:  "rec_t"."a": invalid identifier
+ERROR:  ORA-00904: "rec_t"."a": invalid identifier
 LINE 1: rec_t.a
         ^
 QUERY:  rec_t.a
@@ -220,7 +220,7 @@ CREATE OR REPLACE PACKAGE BODY test_tripword_typeconfusion AS
 END test_tripword_typeconfusion;
 /
 SELECT test_tripword_typeconfusion.bad_ref();
-ERROR:  "test_tripword_typeconfusion"."rec_t"."a": invalid identifier
+ERROR:  ORA-00904: "test_tripword_typeconfusion"."rec_t"."a": invalid identifier
 LINE 1: test_tripword_typeconfusion.rec_t.a
         ^
 QUERY:  test_tripword_typeconfusion.rec_t.a
@@ -591,7 +591,7 @@ SELECT test_field_namespace_isolation.shadow_ok();
 (1 row)
 
 SELECT test_field_namespace_isolation.bare_field_unresolved();
-ERROR:  "a": invalid identifier
+ERROR:  ORA-00904: "a": invalid identifier
 LINE 1: a
         ^
 QUERY:  a

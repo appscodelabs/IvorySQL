@@ -92,8 +92,7 @@ ERROR:  ORA-01728: numeric scale specifier is out of range (-84 to 127)
 LINE 1: CREATE TABLE flt_bad (a NUMBER(5, -85));
                                 ^
 INSERT INTO flt_t (f) VALUES (12345);
-ERROR:  numeric field overflow
-DETAIL:  A field with precision 5, scale 1 must round to an absolute value less than 10^4.
+ERROR:  ORA-01438: value 12345 greater than specified precision (5, 1) for column "public"."flt_t"."f"
 -- the types of expressions, views and copies
 CREATE TABLE flt_copy AS SELECT a, b, a + 1 AS x, max(b) OVER () AS m, CAST(1.5 AS NUMERIC) AS n,
   CAST('2.55' AS FLOAT(4)) AS y FROM flt_t;

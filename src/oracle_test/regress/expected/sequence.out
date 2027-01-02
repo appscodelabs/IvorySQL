@@ -302,7 +302,7 @@ DROP SEQUENCE myseq3;
 DROP TABLE t1;
 -- Fails because no longer existent:
 DROP SEQUENCE t1_f1_seq;
-ERROR:  sequence "t1_f1_seq" does not exist
+ERROR:  ORA-02289: sequence "t1_f1_seq" does not exist
 -- Now OK:
 DROP SEQUENCE myseq2;
 --
@@ -546,7 +546,7 @@ Owned by: public.serialtest2.f2
 
 -- Test comments
 COMMENT ON SEQUENCE asdf IS 'won''t work';
-ERROR:  relation "asdf" does not exist
+ERROR:  ORA-00942: table or view "asdf" does not exist
 COMMENT ON SEQUENCE sequence_test2 IS 'will work';
 COMMENT ON SEQUENCE sequence_test2 IS NULL;
 -- Test lastval()
@@ -959,11 +959,11 @@ select cache_size from all_sequences where sequence_name='SEQ_CACHE3';
 DROP SEQUENCE seq_cache3;
 create sequence seq_scale4 minvalue 1 maxvalue 100 noscale;
 select seq_scale5.nextval from dual;
-ERROR:  relation "seq_scale5" does not exist
+ERROR:  ORA-02289: sequence "seq_scale5" does not exist
 LINE 1: select seq_scale5.nextval from dual;
                ^
 DROP SEQUENCE seq_cache4;
-ERROR:  sequence "seq_cache4" does not exist
+ERROR:  ORA-02289: sequence "seq_cache4" does not exist
 create sequence seq_session1 session ;
 select session_flag from all_sequences where sequence_name='SEQ_SESSION1';
  session_flag 

@@ -40,7 +40,7 @@ CREATE VIEW toyemp AS
    FROM emp;
 -- Test comments
 COMMENT ON VIEW noview IS 'no view';
-ERROR:  relation "noview" does not exist
+ERROR:  ORA-00942: table or view "noview" does not exist
 COMMENT ON VIEW toyemp IS 'is a view';
 COMMENT ON VIEW toyemp IS NULL;
 -- These views are left around mainly to exercise special cases in pg_dump.
@@ -1558,7 +1558,7 @@ ERROR:  UNION could not convert type date to pg_catalog.timestamptz
 LINE 4: select * from tt7a left join tt8a using (x), tt8a tt8ax;
                ^
 select pg_get_viewdef('vv2a', true);
-ERROR:  relation "vv2a" does not exist
+ERROR:  ORA-00942: table or view "vv2a" does not exist
 --
 -- Also check dropping a column that existed when the view was made
 --

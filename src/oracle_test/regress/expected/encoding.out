@@ -461,7 +461,7 @@ EXPLAIN (COSTS OFF) SELECT * FROM TEXT_TBL WHERE f1 SIMILAR TO U&'[\00FC\00E9]_'
 
 -- Levenshtein distance metric: exercise character length cache.
 SELECT U&"real\00A7_name" FROM (select 1) AS x(real_name);
-ERROR:  "real§_name": invalid identifier
+ERROR:  ORA-00904: "real§_name": invalid identifier
 LINE 1: SELECT U&"real\00A7_name" FROM (select 1) AS x(real_name);
                ^
 -- JSON errcontext: truncate long data.

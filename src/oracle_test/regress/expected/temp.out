@@ -45,7 +45,7 @@ DROP TABLE temptest;
 CREATE TEMP TABLE temptest(col int);
 \c
 SELECT * FROM temptest;
-ERROR:  relation "temptest" does not exist
+ERROR:  ORA-00942: table or view "temptest" does not exist
 LINE 1: SELECT * FROM temptest;
                       ^
 -- Test ON COMMIT DELETE ROWS
@@ -98,7 +98,7 @@ SELECT * FROM temptest;
 
 COMMIT;
 SELECT * FROM temptest;
-ERROR:  relation "temptest" does not exist
+ERROR:  ORA-00942: table or view "temptest" does not exist
 LINE 1: SELECT * FROM temptest;
                       ^
 BEGIN;
@@ -111,7 +111,7 @@ SELECT * FROM temptest;
 
 COMMIT;
 SELECT * FROM temptest;
-ERROR:  relation "temptest" does not exist
+ERROR:  ORA-00942: table or view "temptest" does not exist
 LINE 1: SELECT * FROM temptest;
                       ^
 -- Test it with a CHECK condition that produces a toasted pg_constraint entry
@@ -131,7 +131,7 @@ SELECT * FROM temptest;
 
 COMMIT;
 SELECT * FROM temptest;
-ERROR:  relation "temptest" does not exist
+ERROR:  ORA-00942: table or view "temptest" does not exist
 LINE 1: SELECT * FROM temptest;
                       ^
 -- ON COMMIT is only allowed for TEMP

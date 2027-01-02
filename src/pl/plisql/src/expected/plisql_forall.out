@@ -191,7 +191,7 @@ NOTICE:  -24381 ORA-24381: error(s) in array DML
 NOTICE:  rowcount 4, errors 3
 NOTICE:  error 1 in iteration 3
 NOTICE:  error 1400 in iteration 4
-NOTICE:  error 6502 in iteration 5
+NOTICE:  error 12899 in iteration 5
 NOTICE:  iteration 1: 1 rows
 NOTICE:  iteration 2: 1 rows
 NOTICE:  iteration 3: 0 rows
@@ -432,7 +432,7 @@ BEGIN
   RAISE NOTICE '%', i;
 END;
 /
-ERROR:  "i": invalid identifier
+ERROR:  ORA-00904: "i": invalid identifier
 LINE 1: i
         ^
 QUERY:  i

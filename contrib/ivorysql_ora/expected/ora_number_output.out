@@ -154,8 +154,7 @@ ERROR:  numeric field overflow
 DETAIL:  A field with precision 5, scale 2 must round to an absolute value less than 10^3.
 INSERT INTO number_output_test VALUES (5, 1.236), (6, 999.994);
 INSERT INTO number_output_test VALUES (7, 999.995);
-ERROR:  numeric field overflow
-DETAIL:  A field with precision 5, scale 2 must round to an absolute value less than 10^3.
+ERROR:  ORA-01438: value 999.995 greater than specified precision (5, 2) for column "public"."number_output_test"."val"
 SELECT * FROM number_output_test WHERE id >= 5 ORDER BY id;
  id |  val   
 ----+--------

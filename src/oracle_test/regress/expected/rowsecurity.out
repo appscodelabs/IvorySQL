@@ -4029,7 +4029,7 @@ EXPLAIN (COSTS OFF) SELECT * FROM t1;
 --
 RESET SESSION AUTHORIZATION;
 DROP TABLE copy_t CASCADE;
-ERROR:  table "copy_t" does not exist
+ERROR:  ORA-00942: table or view "copy_t" does not exist
 CREATE TABLE copy_t (a integer, b text);
 CREATE POLICY p1 ON copy_t USING (a % 2 = 0);
 ALTER TABLE copy_t ENABLE ROW LEVEL SECURITY;

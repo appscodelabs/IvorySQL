@@ -189,7 +189,7 @@ COPY x from stdin WHERE a = 50004;
 COPY x from stdin WHERE a > 60003;
 COPY x from stdin WHERE NOT (a < 70003);
 COPY x from stdin WHERE f > 60003;
-ERROR:  "f": invalid identifier
+ERROR:  ORA-00904: "f": invalid identifier
 LINE 1: COPY x from stdin WHERE f > 60003;
                                 ^
 COPY x from stdin WHERE a = max(x.b);

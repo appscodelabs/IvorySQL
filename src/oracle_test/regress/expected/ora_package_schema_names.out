@@ -107,7 +107,7 @@ LINE 1: DECLARE a pns.only_t; BEGIN NULL; END
 QUERY:  DECLARE a pns.only_t; BEGIN NULL; END
 BEGIN RAISE NOTICE '%', pns.only_v; END;
 /
-ERROR:  "pns"."only_v": invalid identifier
+ERROR:  ORA-00904: "pns"."only_v": invalid identifier
 LINE 1: pns.only_v
         ^
 QUERY:  pns.only_v

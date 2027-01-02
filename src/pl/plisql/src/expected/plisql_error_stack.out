@@ -113,12 +113,12 @@ NOTICE:  --- direct 13: -1400 <ORA-01400: null value in column "b" of relation "
 ORA-01400: null value in column "b" of relation "estack_t" violates not-null constraint
 ORA-06512: at "public.estack_p", line 23
 
-NOTICE:  --- direct 14: -6502 <ORA-06502: value too long for type varchar2(3 byte)>
-ORA-06502: value too long for type varchar2(3 byte)
+NOTICE:  --- direct 14: -12899 <ORA-12899: value too large for column "public"."estack_t"."b" (actual: 4, maximum: 3)>
+ORA-12899: value too large for column "public"."estack_t"."b" (actual: 4, maximum: 3)
 ORA-06512: at "public.estack_p", line 24
 
-NOTICE:  --- direct 15: -942 <ORA-00942: relation "estack_nothing" does not exist>
-ORA-00942: relation "estack_nothing" does not exist
+NOTICE:  --- direct 15: -942 <ORA-00942: table or view "estack_nothing" does not exist>
+ORA-00942: table or view "estack_nothing" does not exist
 ORA-06512: at "public.estack_p", line 25
 
 NOTICE:  --- direct 16: -1001 <ORA-01001: cursor variable "c" is null>

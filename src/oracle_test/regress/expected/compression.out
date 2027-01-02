@@ -107,7 +107,7 @@ ALTER TABLE cmdata2 ALTER COLUMN f1 SET STORAGE plain;
  f1     | varchar2(4000) |           |          |         |           | plain   | pglz        |              | 
 
 INSERT INTO cmdata2 VALUES (repeat('123456789', 800));
-ERROR:  value too long for type varchar2(4000 byte)
+ERROR:  ORA-12899: value too large for column "pglz"."cmdata2"."f1" (actual: 7200, maximum: 4000)
 SELECT pg_column_compression(f1) FROM cmdata2;
  pg_column_compression 
 -----------------------

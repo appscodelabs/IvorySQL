@@ -810,6 +810,12 @@ transformSequenceRef(ParseState *pstate, ColumnRef *cref)
 			nspname = pstrdup(target.schemaname);
 			seqname = pstrdup(target.objname);
 		}
+		else
+			ereport(ERROR,
+					(errcode(ERRCODE_UNDEFINED_TABLE),
+					 errmsg_undefined_object(RELKIND_SEQUENCE, nspname, seqname,
+											 NULL),
+					 parser_errposition(pstate, cref->location)));
 	}
 
 	arg->val.node.type = T_String;
@@ -2606,7 +2612,7 @@ transformColumnRefOrFunCall(ParseState *pstate, ColumnRefOrFuncCall *cref_func)
 
 			ereport(ERROR,
 					(errcode(ERRCODE_INVALID_NAME),
-					 errmsg("%s: invalid identifier", str.data),
+					 errmsg("ORA-00904: %s: invalid identifier", str.data),
 					 parser_errposition(pstate, cref_func->cref->location)));
 		}
 		PG_END_TRY();

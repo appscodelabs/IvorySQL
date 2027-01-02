@@ -43,7 +43,7 @@ SELECT * FROM rn_view2;
 
 -- errors
 RENAME rn_none TO rn_x;
-ERROR:  relation "rn_none" does not exist
+ERROR:  ORA-00942: table or view "rn_none" does not exist
 RENAME rn_tab3 TO rn_view2;
 ERROR:  relation "rn_view2" already exists
 RENAME ora_rename.rn_tab3 TO rn_x;

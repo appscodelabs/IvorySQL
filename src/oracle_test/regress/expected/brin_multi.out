@@ -51,7 +51,7 @@ INSERT INTO brintest_multi (inetcol, cidrcol) SELECT
 	inet 'fe80::6e40:8ff:fea9:8c46' + tenthous,
 	cidr 'fe80::6e40:8ff:fea9:8c46' + tenthous
 FROM tenk1 ORDER BY thousand, tenthous LIMIT 25;
-ERROR:  relation "brintest_multi" does not exist
+ERROR:  ORA-00942: table or view "brintest_multi" does not exist
 LINE 1: INSERT INTO brintest_multi (inetcol, cidrcol) SELECT
                     ^
 -- test minmax-multi specific index options
@@ -59,12 +59,12 @@ LINE 1: INSERT INTO brintest_multi (inetcol, cidrcol) SELECT
 CREATE INDEX brinidx_multi ON brintest_multi USING brin (
 	int8col int8_minmax_multi_ops(values_per_range = 7)
 );
-ERROR:  relation "brintest_multi" does not exist
+ERROR:  ORA-00942: table or view "brintest_multi" does not exist
 -- number of values must be <= 256
 CREATE INDEX brinidx_multi ON brintest_multi USING brin (
 	int8col int8_minmax_multi_ops(values_per_range = 257)
 );
-ERROR:  relation "brintest_multi" does not exist
+ERROR:  ORA-00942: table or view "brintest_multi" does not exist
 -- first create an index with a single page range, to force compaction
 -- due to exceeding the number of values per summary
 CREATE INDEX brinidx_multi ON brintest_multi USING brin (
@@ -89,9 +89,9 @@ CREATE INDEX brinidx_multi ON brintest_multi USING brin (
 	uuidcol uuid_minmax_multi_ops,
 	lsncol pg_lsn_minmax_multi_ops
 );
-ERROR:  relation "brintest_multi" does not exist
+ERROR:  ORA-00942: table or view "brintest_multi" does not exist
 DROP INDEX brinidx_multi;
-ERROR:  index "brinidx_multi" does not exist
+ERROR:  ORA-01418: specified index "brinidx_multi" does not exist
 CREATE INDEX brinidx_multi ON brintest_multi USING brin (
 	int8col int8_minmax_multi_ops,
 	int2col int2_minmax_multi_ops,
@@ -114,7 +114,7 @@ CREATE INDEX brinidx_multi ON brintest_multi USING brin (
 	uuidcol uuid_minmax_multi_ops,
 	lsncol pg_lsn_minmax_multi_ops
 ) with (pages_per_range = 1);
-ERROR:  relation "brintest_multi" does not exist
+ERROR:  ORA-00942: table or view "brintest_multi" does not exist
 CREATE TABLE brinopers_multi (colname name, typ text,
 	op text[], value text[], matches int[],
 	check (cardinality(op) = cardinality(value)),
@@ -324,7 +324,7 @@ BEGIN
 	END LOOP;
 END;
 $x$;
-ERROR:  relation "brintest_multi" does not exist
+ERROR:  ORA-00942: table or view "brintest_multi" does not exist
 LINE 1: EXPLAIN SELECT array_agg(ctid) FROM brintest_multi WHERE int...
                                             ^
 QUERY:  EXPLAIN SELECT array_agg(ctid) FROM brintest_multi WHERE int2col > '0'::int2 
@@ -361,18 +361,18 @@ ERROR:  relation "brinidx_multi" does not exist
 LINE 1: SELECT brin_desummarize_range('brinidx_multi', 0);
                                       ^
 VACUUM brintest_multi;  -- force a summarization cycle in brinidx
-ERROR:  relation "brintest_multi" does not exist
+ERROR:  ORA-00942: table or view "brintest_multi" does not exist
 -- Try inserting a values with NaN, to test distance calculation.
 insert into public.brintest_multi (float4col) values (real 'nan');
-ERROR:  relation "public.brintest_multi" does not exist
+ERROR:  ORA-00942: table or view "public"."brintest_multi" does not exist
 LINE 1: insert into public.brintest_multi (float4col) values (real '...
                     ^
 insert into public.brintest_multi (float8col) values (real 'nan');
-ERROR:  relation "public.brintest_multi" does not exist
+ERROR:  ORA-00942: table or view "public"."brintest_multi" does not exist
 LINE 1: insert into public.brintest_multi (float8col) values (real '...
                     ^
 UPDATE brintest_multi SET int8col = int8col * int4col;
-ERROR:  relation "brintest_multi" does not exist
+ERROR:  ORA-00942: table or view "brintest_multi" does not exist
 LINE 1: UPDATE brintest_multi SET int8col = int8col * int4col;
                ^
 -- Test handling of inet netmasks with inet_minmax_multi_ops
@@ -959,7 +959,7 @@ ERROR:  missing or invalid datetime field.
 INSERT INTO brin_interval_test SELECT (i || ' years')::interval FROM generate_series( 177999980,  178000000) s(i);
 ERROR:  missing or invalid datetime field.
 CREATE INDEX ON brin_interval_test USING brin (a interval_minmax_multi_ops) WITH (pages_per_range=1);
-ERROR:  relation "brin_interval_test" does not exist
+ERROR:  ORA-00942: table or view "brin_interval_test" does not exist
 SET enable_seqscan = off;
 EXPLAIN (ANALYZE, TIMING OFF, COSTS OFF, SUMMARY OFF, BUFFERS OFF)
 SELECT * FROM brin_interval_test WHERE a = '-30 years'::interval;
@@ -968,19 +968,19 @@ EXPLAIN (ANALYZE, TIMING OFF, COSTS OFF, SUMMARY OFF, BUFFERS OFF)
 SELECT * FROM brin_interval_test WHERE a = '30 years'::interval;
 ERROR:  missing or invalid datetime field.
 DROP TABLE brin_interval_test;
-ERROR:  table "brin_interval_test" does not exist
+ERROR:  ORA-00942: table or view "brin_interval_test" does not exist
 RESET enable_seqscan;
 -- test handling of infinite interval values
 CREATE TABLE brin_interval_test(a INTERVAL);
 ERROR:  missing or invalid datetime field.
 INSERT INTO brin_interval_test VALUES ('-infinity'), ('infinity');
-ERROR:  relation "brin_interval_test" does not exist
+ERROR:  ORA-00942: table or view "brin_interval_test" does not exist
 LINE 1: INSERT INTO brin_interval_test VALUES ('-infinity'), ('infin...
                     ^
 INSERT INTO brin_interval_test SELECT (i || ' days')::interval FROM generate_series(100, 140) s(i);
 ERROR:  missing or invalid datetime field.
 CREATE INDEX ON brin_interval_test USING brin (a interval_minmax_multi_ops) WITH (pages_per_range=1);
-ERROR:  relation "brin_interval_test" does not exist
+ERROR:  ORA-00942: table or view "brin_interval_test" does not exist
 SET enable_seqscan = off;
 EXPLAIN (ANALYZE, TIMING OFF, COSTS OFF, SUMMARY OFF, BUFFERS OFF)
 SELECT * FROM brin_interval_test WHERE a = '-30 years'::interval;
@@ -989,7 +989,7 @@ EXPLAIN (ANALYZE, TIMING OFF, COSTS OFF, SUMMARY OFF, BUFFERS OFF)
 SELECT * FROM brin_interval_test WHERE a = '30 years'::interval;
 ERROR:  missing or invalid datetime field.
 DROP TABLE brin_interval_test;
-ERROR:  table "brin_interval_test" does not exist
+ERROR:  ORA-00942: table or view "brin_interval_test" does not exist
 RESET enable_seqscan;
 RESET datestyle;
 -- test handling of overflow in numeric values

@@ -1057,19 +1057,19 @@ NOTICE:  5
 ALTER TABLE t1 RENAME TO t1_new;
 --after renaming the table t1 to t1_new, call the function again
 SELECT fun3(3) FROM dual;  --failed
-ERROR:  relation "t1" does not exist
+ERROR:  ORA-00942: table or view "t1" does not exist
 CONTEXT:  compilation of PL/iSQL function "fun3" near line 1
 SELECT fun4(4) FROM dual;  --failed
-ERROR:  relation "t1" does not exist
+ERROR:  ORA-00942: table or view "t1" does not exist
 CONTEXT:  compilation of PL/iSQL function "fun4" near line 2
 SELECT fun5(5) FROM dual;  --failed
 ERROR:  package, relation or view does not exist
 ALTER FUNCTION fun3 COMPILE;
 WARNING:  compilation error
-HINT:  relation "t1" does not exist
+HINT:  ORA-00942: table or view "t1" does not exist
 ALTER FUNCTION fun4 COMPILE;
 WARNING:  compilation error
-HINT:  relation "t1" does not exist
+HINT:  ORA-00942: table or view "t1" does not exist
 ALTER FUNCTION fun5 COMPILE;
 WARNING:  compilation error
 HINT:  package, relation or view does not exist
@@ -1113,7 +1113,7 @@ BEGIN
   raise notice '%', pkg1.pfun(1);
 END;
 /
-ERROR:  relation "t1" does not exist
+ERROR:  ORA-00942: table or view "t1" does not exist
 CONTEXT:  compilation of PL/iSQL package "pkg1" near line 1
 compilation of PL/iSQL function "pkg1" near line 3
 DROP PACKAGE pkg1;
@@ -1135,11 +1135,11 @@ SELECT fun6(1) FROM dual;
 
 ALTER TABLE child_table RENAME TO child_table_new;
 SELECT fun6(1) FROM dual; --failed
-ERROR:  relation "child_table" does not exist
+ERROR:  ORA-00942: table or view "child_table" does not exist
 CONTEXT:  compilation of PL/iSQL function "fun6" near line 1
 ALTER FUNCTION fun6 COMPILE;
 WARNING:  compilation error
-HINT:  relation "child_table" does not exist
+HINT:  ORA-00942: table or view "child_table" does not exist
 SELECT fun6(1) FROM dual; --failed
 ERROR:  function fun6 is in invalid state
 CREATE OR REPLACE FUNCTION fun7(v int) return varchar as
@@ -1297,19 +1297,19 @@ NOTICE:  5
 DROP TABLE t1;
 --after dropping the table t1, call the function again
 SELECT fun3(3) FROM dual;  --failed
-ERROR:  relation "t1" does not exist
+ERROR:  ORA-00942: table or view "t1" does not exist
 CONTEXT:  compilation of PL/iSQL function "fun3" near line 1
 SELECT fun4(4) FROM dual;  --failed
-ERROR:  relation "t1" does not exist
+ERROR:  ORA-00942: table or view "t1" does not exist
 CONTEXT:  compilation of PL/iSQL function "fun4" near line 2
 SELECT fun5(5) FROM dual;  --failed
 ERROR:  package, relation or view does not exist
 ALTER FUNCTION fun3 COMPILE;
 WARNING:  compilation error
-HINT:  relation "t1" does not exist
+HINT:  ORA-00942: table or view "t1" does not exist
 ALTER FUNCTION fun4 COMPILE;
 WARNING:  compilation error
-HINT:  relation "t1" does not exist
+HINT:  ORA-00942: table or view "t1" does not exist
 ALTER FUNCTION fun5 COMPILE;
 WARNING:  compilation error
 HINT:  package, relation or view does not exist
@@ -1352,7 +1352,7 @@ BEGIN
   raise notice '%', pkg1.pfun(1);
 END;
 /
-ERROR:  relation "t1" does not exist
+ERROR:  ORA-00942: table or view "t1" does not exist
 CONTEXT:  compilation of PL/iSQL package "pkg1" near line 1
 compilation of PL/iSQL function "pkg1" near line 3
 DROP PACKAGE pkg1;
@@ -1373,11 +1373,11 @@ SELECT fun6(1) FROM dual;
 
 DROP TABLE child_table;
 SELECT fun6(1) FROM dual; --failed
-ERROR:  relation "child_table" does not exist
+ERROR:  ORA-00942: table or view "child_table" does not exist
 CONTEXT:  compilation of PL/iSQL function "fun6" near line 1
 ALTER FUNCTION fun6 COMPILE;
 WARNING:  compilation error
-HINT:  relation "child_table" does not exist
+HINT:  ORA-00942: table or view "child_table" does not exist
 SELECT fun6(1) FROM dual; --failed
 ERROR:  function fun6 is in invalid state
 CREATE TABLE child_table(c3 varchar(10)) inherits (father_table);
@@ -1396,11 +1396,11 @@ SELECT fun7(1) FROM dual;
 DROP TABLE father_table cascade;
 NOTICE:  drop cascades to table child_table
 SELECT fun7(1) FROM dual; --failed
-ERROR:  relation "child_table" does not exist
+ERROR:  ORA-00942: table or view "child_table" does not exist
 CONTEXT:  compilation of PL/iSQL function "fun7" near line 1
 ALTER FUNCTION fun7 COMPILE;
 WARNING:  compilation error
-HINT:  relation "child_table" does not exist
+HINT:  ORA-00942: table or view "child_table" does not exist
 SELECT fun7(1) FROM dual; --failed
 ERROR:  function fun7 is in invalid state
 DROP FUNCTION fun6;

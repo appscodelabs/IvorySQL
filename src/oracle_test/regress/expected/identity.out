@@ -273,7 +273,7 @@ SELECT * FROM itest4;
 
 -- check that sequence is removed
 SELECT sequence_name FROM itest4_a_seq;
-ERROR:  relation "itest4_a_seq" does not exist
+ERROR:  ORA-00942: table or view "itest4_a_seq" does not exist
 LINE 1: SELECT sequence_name FROM itest4_a_seq;
                                   ^
 -- test views
@@ -491,11 +491,11 @@ NOTICE:  merging column "a" with inherited definition
 ERROR:  column "a" has a type conflict
 DETAIL:  integer versus pg_catalog.int8
 INSERT INTO itest7c DEFAULT VALUES;
-ERROR:  relation "itest7c" does not exist
+ERROR:  ORA-00942: table or view "itest7c" does not exist
 LINE 1: INSERT INTO itest7c DEFAULT VALUES;
                     ^
 SELECT * FROM itest7c;
-ERROR:  relation "itest7c" does not exist
+ERROR:  ORA-00942: table or view "itest7c" does not exist
 LINE 1: SELECT * FROM itest7c;
                       ^
 CREATE TABLE itest7d (a int not null);

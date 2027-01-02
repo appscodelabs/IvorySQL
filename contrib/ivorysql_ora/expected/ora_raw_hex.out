@@ -68,7 +68,7 @@ DROP TABLE rx_odd;
 -- errors
 CREATE TABLE rx_short (r raw(1));
 INSERT INTO rx_short VALUES ('ABC');
-ERROR:  value too long for type raw(1)
+ERROR:  ORA-12899: value too large for column "public"."rx_short"."r" (actual: 2, maximum: 1)
 DROP TABLE rx_short;
 SELECT CAST('\xABC' AS raw(4)) FROM dual;
 ERROR:  invalid hexadecimal data: odd number of digits
@@ -96,7 +96,7 @@ INSERT INTO rx (r) SELECT 'G' || id FROM rx;
 ERROR:  ORA-01465: invalid hex number
 DETAIL:  A string that is converted to RAW or BLOB can only contain hexadecimal digits.
 INSERT INTO rx (r) VALUES ('0102030405060708090A0B');
-ERROR:  value too long for type raw(10)
+ERROR:  ORA-12899: value too large for column "public"."rx"."r" (actual: 11, maximum: 10)
 SELECT hextoraw('A C');
 ERROR:  ORA-01465: invalid hex number
 DETAIL:  A string that is converted to RAW or BLOB can only contain hexadecimal digits.

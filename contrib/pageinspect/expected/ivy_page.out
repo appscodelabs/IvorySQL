@@ -35,7 +35,7 @@ ERROR:  block number 1 is out of range for relation "test1"
 SELECT octet_length(get_raw_page('test1', 'main', -1));
 ERROR:  invalid block number
 SELECT octet_length(get_raw_page('xxx', 'main', 0));
-ERROR:  relation "xxx" does not exist
+ERROR:  ORA-00942: table or view "xxx" does not exist
 SELECT octet_length(get_raw_page('test1', 'xxx', 0));
 ERROR:  invalid fork name
 HINT:  Valid fork names are "main", "fsm", "vm", and "init".

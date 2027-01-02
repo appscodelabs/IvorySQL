@@ -28,9 +28,9 @@ EXECUTE prepstmt2(123);
 -- invalidate the plans and see what happens
 DROP TABLE pcachetest;
 EXECUTE prepstmt;
-ERROR:  relation "pcachetest" does not exist
+ERROR:  ORA-00942: table or view "pcachetest" does not exist
 EXECUTE prepstmt2(123);
-ERROR:  relation "pcachetest" does not exist
+ERROR:  ORA-00942: table or view "pcachetest" does not exist
 -- recreate the temp table (this demonstrates that the raw plan is
 -- purely textual and doesn't depend on OIDs, for instance)
 CREATE TEMP TABLE pcachetest AS SELECT * FROM int8_tbl ORDER BY 2;

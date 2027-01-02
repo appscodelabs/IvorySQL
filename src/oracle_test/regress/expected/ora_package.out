@@ -2229,7 +2229,7 @@ INFO:  pkg1.var1=(23,"a change value")
 drop package pkg;
 --call function and report error
 select test_rely(23) FROM dual;
-ERROR:  relation "pkg" does not exist
+ERROR:  ORA-00942: table or view "pkg" does not exist
 CONTEXT:  compilation of PL/iSQL package "pkg1" near line 2
 compilation of PL/iSQL function "pkg1" near line 1
 drop package pkg1;
@@ -3538,12 +3538,12 @@ end;
 /
 --test failed
 create or replace view test_view_pvar as select pkg.var1 as id from dual;
-ERROR:  "pkg"."var1": invalid identifier
+ERROR:  ORA-00904: "pkg"."var1": invalid identifier
 LINE 1: create or replace view test_view_pvar as select pkg.var1 as ...
                                                         ^
 --test failed
 create or replace view test_view_p1 as select pkg.test(pkg.var1) as id from dual;
-ERROR:  "pkg"."var1": invalid identifier
+ERROR:  ORA-00904: "pkg"."var1": invalid identifier
 LINE 1: ...e or replace view test_view_p1 as select pkg.test(pkg.var1) ...
                                                              ^
 --test ok

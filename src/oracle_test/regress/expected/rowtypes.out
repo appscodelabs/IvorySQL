@@ -112,7 +112,7 @@ select * from quadtable;
 (2 rows)
 
 select f1, q.c1 from quadtable;		-- fails, q is a table reference
-ERROR:  "q"."c1": invalid identifier
+ERROR:  ORA-00904: "q"."c1": invalid identifier
 LINE 1: select f1, q.c1 from quadtable;
                    ^
 select f1, (q).c1, (qq.q).c1.i from quadtable qq;
@@ -983,7 +983,7 @@ LINE 1: select text(fullname) from fullname;
 DETAIL:  No function of that name accepts the given argument types.
 HINT:  You might need to add explicit type casts.
 select fullname.text from fullname;  -- error
-ERROR:  "fullname"."text": invalid identifier
+ERROR:  ORA-00904: "fullname"."text": invalid identifier
 LINE 1: select fullname.text from fullname;
                ^
 -- same, but RECORD instead of named composite type:
@@ -1327,7 +1327,7 @@ CREATE TABLE compositetable(a text, b text);
 INSERT INTO compositetable(a, b) VALUES('fa', 'fb');
 -- composite type columns can't directly be accessed (error)
 SELECT d.a FROM (SELECT compositetable AS d FROM compositetable) s;
-ERROR:  "d"."a": invalid identifier
+ERROR:  ORA-00904: "d"."a": invalid identifier
 LINE 1: SELECT d.a FROM (SELECT compositetable AS d FROM compositeta...
                ^
 -- but can be accessed with proper parens

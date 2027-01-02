@@ -42,6 +42,7 @@
 #include "utils/float.h"
 #include "utils/guc.h"
 #include "utils/numeric.h"
+#include "utils/ora_errnum.h"
 #include "utils/pg_lsn.h"
 #include "utils/sortsupport.h"
 
@@ -1386,7 +1387,15 @@ numeric		(PG_FUNCTION_ARGS)
 	init_var(&var);
 
 	set_var_from_num(num, &var);
-	if (!apply_typmod(&var, typmod, fcinfo->context))
+	if (ora_has_target_column(fcinfo))
+	{
+		ErrorSaveContext escontext = {T_ErrorSaveContext};
+
+		if (!apply_typmod(&var, typmod, (Node *) &escontext))
+			ora_column_precision_error(fcinfo, numeric_normalize(num),
+									   precision, scale);
+	}
+	else if (!apply_typmod(&var, typmod, fcinfo->context))
 		PG_RETURN_NULL();
 	new = make_result_safe(&var, fcinfo->context);
 

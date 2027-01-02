@@ -997,7 +997,7 @@ CREATE TABLE PKTABLE (ptest1 int, ptest2 int, UNIQUE(ptest1, ptest2));
 CREATE TABLE FKTABLE_FAIL1 (ftest1 int REFERENCES pktable(ptest1));
 ERROR:  there is no unique constraint matching given keys for referenced table "pktable"
 DROP TABLE FKTABLE_FAIL1;
-ERROR:  table "fktable_fail1" does not exist
+ERROR:  ORA-00942: table or view "fktable_fail1" does not exist
 DROP TABLE PKTABLE;
 --
 -- Tests for mismatched types
@@ -1300,7 +1300,7 @@ create table pktable(ptest1 inet, ptest2 inet, primary key(base1, ptest1), forei
 ERROR:  foreign key constraint "pktable_ptest2_base2_fkey" cannot be implemented
 DETAIL:  Key columns "ptest2" of the referencing table and "base1" of the referenced table are of incompatible types: inet and integer.
 drop table pktable;
-ERROR:  table "pktable" does not exist
+ERROR:  ORA-00942: table or view "pktable" does not exist
 drop table pktable_base;
 --
 -- Deferrable constraints

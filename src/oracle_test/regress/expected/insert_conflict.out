@@ -305,7 +305,7 @@ on conflict (key) do update set (fruit, key) = (excluded.fruit, excluded.key);
 -- Give good diagnostic message when EXCLUDED.* spuriously referenced from
 -- RETURNING:
 insert into insertconflicttest values (1, 'Apple') on conflict (key) do update set fruit = excluded.fruit RETURNING excluded.fruit;
-ERROR:  "excluded"."fruit": invalid identifier
+ERROR:  ORA-00904: "excluded"."fruit": invalid identifier
 LINE 1: ...y) do update set fruit = excluded.fruit RETURNING excluded.f...
                                                              ^
 -- Only suggest <table>.* column when inference element misspelled:
@@ -316,7 +316,7 @@ LINE 1: ...nsertconflicttest values (1, 'Apple') on conflict (keyy) do ...
 HINT:  Perhaps you meant to reference the column "insertconflicttest.key" or the column "excluded.key".
 -- Have useful HINT for EXCLUDED.* RTE within UPDATE:
 insert into insertconflicttest values (1, 'Apple') on conflict (key) do update set fruit = excluded.fruitt;
-ERROR:  "excluded"."fruitt": invalid identifier
+ERROR:  ORA-00904: "excluded"."fruitt": invalid identifier
 LINE 1: ... 'Apple') on conflict (key) do update set fruit = excluded.f...
                                                              ^
 -- inference fails:
@@ -332,7 +332,7 @@ ERROR:  there is no unique or exclusion constraint matching the ON CONFLICT spec
 insert into insertconflicttest AS ict values (6, 'Passionfruit') on conflict (key) do update set fruit = excluded.fruit; -- ok, no reference to target table
 insert into insertconflicttest AS ict values (6, 'Passionfruit') on conflict (key) do update set fruit = ict.fruit; -- ok, alias
 insert into insertconflicttest AS ict values (6, 'Passionfruit') on conflict (key) do update set fruit = insertconflicttest.fruit; -- error, references aliased away name
-ERROR:  "insertconflicttest"."fruit": invalid identifier
+ERROR:  ORA-00904: "insertconflicttest"."fruit": invalid identifier
 LINE 1: ...onfruit') on conflict (key) do update set fruit = insertconf...
                                                              ^
 --
@@ -555,7 +555,7 @@ drop table insertconflicttest;
 create table syscolconflicttest(key int4, data text);
 insert into syscolconflicttest values (1);
 insert into syscolconflicttest values (1) on conflict (key) do update set data = excluded.ctid::text;
-ERROR:  "excluded"."ctid": invalid identifier
+ERROR:  ORA-00904: "excluded"."ctid": invalid identifier
 LINE 1: ...values (1) on conflict (key) do update set data = excluded.c...
                                                              ^
 drop table syscolconflicttest;

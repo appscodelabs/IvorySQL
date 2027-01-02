@@ -874,6 +874,13 @@ typedef struct FuncExpr
 	char		*function_name;	/* package'func used in view */
 	bool		ref_pkgtype;	/* common'func has reference a package'type */
 	Oid			pkgoid;			/* package'oid */
+
+	/*
+	 * In Oracle mode, the column that gets the result of an implicit cast in
+	 * INSERT, UPDATE or MERGE, for error messages; otherwise zero
+	 */
+	Oid			targetrelid pg_node_attr(equal_ignore, query_jumble_ignore);
+	AttrNumber	targetattnum pg_node_attr(equal_ignore, query_jumble_ignore);
 	/* token location, or -1 if unknown */
 	ParseLoc	location;
 } FuncExpr;

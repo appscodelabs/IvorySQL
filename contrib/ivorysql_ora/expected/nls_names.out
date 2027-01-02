@@ -18,12 +18,12 @@ SELECT größe, "Straße", çİĞ, ёлка, ΟΔΟς, οδοσ FROM größen;
 
 -- sharp s is not SS
 SELECT GRÖSSE FROM größen;
-ERROR:  "grösse": invalid identifier
+ERROR:  ORA-00904: "grösse": invalid identifier
 LINE 1: SELECT GRÖSSE FROM größen;
                ^
 -- the upper case of the Turkish dotless i is I, but the dotted I is another letter
 SELECT ÇIĞ FROM größen;
-ERROR:  "çiğ": invalid identifier
+ERROR:  ORA-00904: "çiğ": invalid identifier
 LINE 1: SELECT ÇIĞ FROM größen;
                ^
 SELECT ışık, IŞIK, işik, "IŞIK" FROM (SELECT 1 AS Işık FROM dual);
@@ -33,7 +33,7 @@ SELECT ışık, IŞIK, işik, "IŞIK" FROM (SELECT 1 AS Işık FROM dual);
 (1 row)
 
 SELECT İŞIK FROM (SELECT 1 AS Işık FROM dual);
-ERROR:  "İşik": invalid identifier
+ERROR:  ORA-00904: "İşik": invalid identifier
 LINE 1: SELECT İŞIK FROM (SELECT 1 AS Işık FROM dual);
                ^
 SELECT "ışık" FROM (SELECT 1 AS "ışık", 2 AS ışık FROM dual);
@@ -56,11 +56,11 @@ SELECT "GRÖßE", "Straße" FROM "GRÖßEN";
 (1 row)
 
 SELECT "größe" FROM größen;
-ERROR:  "GRÖßE": invalid identifier
+ERROR:  ORA-00904: "GRÖßE": invalid identifier
 LINE 1: SELECT "größe" FROM größen;
                ^
 SELECT "Größe" FROM größen;
-ERROR:  "Größe": invalid identifier
+ERROR:  ORA-00904: "Größe": invalid identifier
 LINE 1: SELECT "Größe" FROM größen;
                ^
 CREATE TABLE "größe 1" ("ä" NUMBER, "Ä" NUMBER, Ö NUMBER);
@@ -95,7 +95,7 @@ SELECT "GRÖßE", "größe", GRÖßE FROM "GRÖßEN";
 (1 row)
 
 SELECT "GRößE" FROM größen;
-ERROR:  "GRößE": invalid identifier
+ERROR:  ORA-00904: "GRößE": invalid identifier
 LINE 1: SELECT "GRößE" FROM größen;
                ^
 SET ivorysql.identifier_case_switch = normal;
@@ -106,7 +106,7 @@ SELECT "größe", GRÖßE FROM "größen";
 (1 row)
 
 SELECT "GRÖßE" FROM "größen";
-ERROR:  "GRÖßE": invalid identifier
+ERROR:  ORA-00904: "GRÖßE": invalid identifier
 LINE 1: SELECT "GRÖßE" FROM "größen";
                ^
 SET ivorysql.identifier_case_switch = interchange;
@@ -216,7 +216,7 @@ SELECT * FROM (SELECT größe, 'x' AS art FROM größen) PIVOT (MAX(GRÖßE) AS 
 -- a transaction that has failed
 BEGIN;
 SELECT GRÖSSE FROM größen;
-ERROR:  "grösse": invalid identifier
+ERROR:  ORA-00904: "grösse": invalid identifier
 LINE 1: SELECT GRÖSSE FROM größen;
                ^
 SELECT GRÖßE FROM größen;

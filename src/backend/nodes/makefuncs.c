@@ -620,6 +620,8 @@ makeFuncExpr(Oid funcid, Oid rettype, List *args,
 	funcexpr->function_name = NULL;
 	funcexpr->ref_pkgtype = false;
 	funcexpr->pkgoid = InvalidOid;
+	funcexpr->targetrelid = InvalidOid;
+	funcexpr->targetattnum = InvalidAttrNumber;
 	funcexpr->location = -1;
 
 	return funcexpr;

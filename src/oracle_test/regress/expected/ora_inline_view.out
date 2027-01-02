@@ -189,7 +189,7 @@ ERROR:  column "sal" of the inline view does not exist
 LINE 1: UPDATE (SELECT id i FROM iv_emp) SET sal = 1;
                                              ^
 UPDATE (SELECT id i, sal FROM iv_emp) SET sal = 1 WHERE dept = 1;
-ERROR:  "dept": invalid identifier
+ERROR:  ORA-00904: "dept": invalid identifier
 LINE 1: ...E (SELECT id i, sal FROM iv_emp) SET sal = 1 WHERE dept = 1;
                                                               ^
 UPDATE (SELECT id, sal, sal FROM iv_emp) SET sal = 1;
@@ -250,7 +250,7 @@ LINE 1: UPDATE (SELECT id, sal FROM iv_emp FOR UPDATE) SET sal = 1;
 UPDATE (SELECT id, sal FROM iv_emp) SET sal = 1 WHERE CURRENT OF c;
 ERROR:  WHERE CURRENT OF on a view is not implemented
 UPDATE (SELECT id, sal FROM iv_nothing) SET sal = 1;
-ERROR:  relation "iv_nothing" does not exist
+ERROR:  ORA-00942: table or view "iv_nothing" does not exist
 LINE 1: UPDATE (SELECT id, sal FROM iv_nothing) SET sal = 1;
                                     ^
 INSERT ALL INTO (SELECT id FROM iv_emp) VALUES (1) SELECT 1 FROM DUAL;

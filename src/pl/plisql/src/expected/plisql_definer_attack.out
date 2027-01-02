@@ -424,28 +424,28 @@ HINT:  Names in a routine that has the rights of its owner are looked up in the 
 QUERY:  CALL only_joe_p(1)
 CONTEXT:  PL/iSQL function da_app.bad_procedure() line 1 at CALL
 SELECT da_app.bad_table() FROM dual;
-ERROR:  relation "only_joe_t" does not exist
+ERROR:  ORA-00942: table or view "only_joe_t" does not exist
 LINE 1: SELECT r        FROM only_joe_t
                              ^
 HINT:  Names in a routine that has the rights of its owner are looked up in the schema of the routine, not in "search_path". Qualify the name, create a synonym, or use AUTHID CURRENT_USER or SET search_path.
 QUERY:  SELECT r        FROM only_joe_t
 CONTEXT:  PL/iSQL function da_app.bad_table() line 1 at SQL statement
 SELECT da_app.bad_insert() FROM dual;
-ERROR:  relation "only_joe_t" does not exist
+ERROR:  ORA-00942: table or view "only_joe_t" does not exist
 LINE 1: INSERT INTO only_joe_t VALUES (1)
                     ^
 HINT:  Names in a routine that has the rights of its owner are looked up in the schema of the routine, not in "search_path". Qualify the name, create a synonym, or use AUTHID CURRENT_USER or SET search_path.
 QUERY:  INSERT INTO only_joe_t VALUES (1)
 CONTEXT:  PL/iSQL function da_app.bad_insert() line 1 at SQL statement
 SELECT da_app.bad_synonym() FROM dual;
-ERROR:  relation "only_joe_s" does not exist
+ERROR:  ORA-00942: table or view "only_joe_s" does not exist
 LINE 1: SELECT r        FROM only_joe_s
                              ^
 HINT:  Names in a routine that has the rights of its owner are looked up in the schema of the routine, not in "search_path". Qualify the name, create a synonym, or use AUTHID CURRENT_USER or SET search_path.
 QUERY:  SELECT r        FROM only_joe_s
 CONTEXT:  PL/iSQL function da_app.bad_synonym() line 1 at SQL statement
 SELECT da_app.bad_sequence() FROM dual;
-ERROR:  relation "only_joe_q" does not exist
+ERROR:  ORA-02289: sequence "only_joe_q" does not exist
 LINE 1: only_joe_q.nextval
         ^
 QUERY:  only_joe_q.nextval
@@ -499,7 +499,7 @@ CONTEXT:  PL/iSQL function da_app.bad_function() line 1 at RETURN
 -- the hint does not tell about a schema that the caller cannot use
 SET search_path = da_secret, da_joe;
 SELECT da_app.bad_dynamic('SELECT * FROM hidden') FROM dual;
-ERROR:  relation "hidden" does not exist
+ERROR:  ORA-00942: table or view "hidden" does not exist
 LINE 1: SELECT * FROM hidden
                       ^
 QUERY:  SELECT * FROM hidden
@@ -511,7 +511,7 @@ GRANT USAGE ON SCHEMA da_secret TO regress_da_owner;
 SET SESSION AUTHORIZATION regress_da_joe;
 SET search_path = da_secret, da_joe;
 SELECT da_app.bad_dynamic('SELECT * FROM hidden') FROM dual;
-ERROR:  relation "hidden" does not exist
+ERROR:  ORA-00942: table or view "hidden" does not exist
 LINE 1: SELECT * FROM hidden
                       ^
 QUERY:  SELECT * FROM hidden
@@ -520,7 +520,7 @@ RESET SESSION AUTHORIZATION;
 GRANT USAGE ON SCHEMA da_secret TO regress_da_joe;
 SET SESSION AUTHORIZATION regress_da_joe;
 SELECT da_app.bad_dynamic('SELECT * FROM hidden') FROM dual;
-ERROR:  relation "hidden" does not exist
+ERROR:  ORA-00942: table or view "hidden" does not exist
 LINE 1: SELECT * FROM hidden
                       ^
 HINT:  Names in a routine that has the rights of its owner are looked up in the schema of the routine, not in "search_path". Qualify the name, create a synonym, or use AUTHID CURRENT_USER or SET search_path.

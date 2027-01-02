@@ -81,6 +81,8 @@ typedef struct
 	bool		defer_evaluation;	/* later arguments of an Oracle MinMaxExpr */
 	bool		conditional;	/* in a part of CASE or COALESCE that may not be
 								 * reached, in Oracle mode */
+	const FuncExpr *assignment; /* the cast to a column's type that is being
+								 * simplified, see FuncExpr.targetrelid */
 } eval_const_expressions_context;
 
 typedef struct
@@ -3005,6 +3007,7 @@ eval_const_expressions(PlannerInfo *root, Node *node)
 	context.estimate = false;	/* safe transformations only */
 	context.defer_evaluation = false;
 	context.conditional = false;
+	context.assignment = NULL;
 	return eval_const_expressions_mutator(node, &context);
 }
 
@@ -3149,6 +3152,7 @@ estimate_expression_value(PlannerInfo *root, Node *node)
 	context.estimate = true;	/* unsafe transformations OK */
 	context.defer_evaluation = false;
 	context.conditional = false;
+	context.assignment = NULL;
 	return eval_const_expressions_mutator(node, &context);
 }
 
@@ -3355,8 +3359,12 @@ eval_const_expressions_mutator(Node *node,
 				 */
 				if (FUNC_EXPR_FROM_PG_PROC(expr->function_from))
 				{
+					const FuncExpr *outer_assignment = context->assignment;
+
 					if (expr->ref_pkgtype)
 						set_pkgtype_from_funcexpr(expr);
+					if (OidIsValid(expr->targetrelid))
+						context->assignment = expr;
 
 					simple = simplify_function(expr->funcid,
 											   expr->funcresulttype,
@@ -3368,6 +3376,7 @@ eval_const_expressions_mutator(Node *node,
 											   true,
 											   true,
 											   context);
+					context->assignment = outer_assignment;
 				}
 				if (simple)		/* successfully simplified it */
 					return (Node *) simple;
@@ -3408,6 +3417,8 @@ eval_const_expressions_mutator(Node *node,
 				else
 					newexpr->function_name = NULL;
 				newexpr->pkgoid = expr->pkgoid;
+				newexpr->targetrelid = expr->targetrelid;
+				newexpr->targetattnum = expr->targetattnum;
 
 				newexpr->location = expr->location;
 				return (Node *) newexpr;
@@ -6063,6 +6074,11 @@ evaluate_function(Oid funcid, Oid result_type, int32 result_typmod,
 	newexpr->function_name = NULL;
 	newexpr->ref_pkgtype = false;
 	newexpr->pkgoid = InvalidOid;
+	if (context->assignment != NULL && context->assignment->funcid == funcid)
+	{
+		newexpr->targetrelid = context->assignment->targetrelid;
+		newexpr->targetattnum = context->assignment->targetattnum;
+	}
 	newexpr->location = -1;
 
 	return evaluate_expr((Expr *) newexpr, result_type, result_typmod,

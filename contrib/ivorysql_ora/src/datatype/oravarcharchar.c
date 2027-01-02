@@ -36,6 +36,7 @@
 #include "utils/builtins.h"
 #include "utils/guc.h"
 #include "utils/ora_compatible.h"
+#include "utils/ora_errnum.h"
 #include "mb/pg_wchar.h"
 #include "utils/varlena.h"
 #include "fmgr.h"
@@ -305,6 +306,9 @@ oravarcharchar(PG_FUNCTION_ARGS)
 
 	maxmblen = pg_mbcharcliplen(s_data, len, maxlen);
 
+	if (!isExplicit && len > maxmblen)
+		ora_check_column_length(fcinfo, pg_mbstrlen_with_len(s_data, len),
+								maxlen);
 	if (!isExplicit)
 	{
 		if (len > maxmblen)

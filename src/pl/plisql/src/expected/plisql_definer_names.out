@@ -199,7 +199,7 @@ SELECT dn_app.f_invoker(), dn_app.f_set(), dn_app.f_public() FROM dual;
 (1 row)
 
 SELECT dn_app.f_missing() FROM dual;
-ERROR:  relation "only_other" does not exist
+ERROR:  ORA-00942: table or view "only_other" does not exist
 LINE 1: SELECT r        FROM only_other
                              ^
 HINT:  Names in a routine that has the rights of its owner are looked up in the schema of the routine, not in "search_path". Qualify the name, create a synonym, or use AUTHID CURRENT_USER or SET search_path.
@@ -268,7 +268,7 @@ SELECT dn_app.f_schema() FROM dual;
 (1 row)
 
 SELECT dn_app.f_invoker() FROM dual;
-ERROR:  relation "rates" does not exist
+ERROR:  ORA-00942: table or view "rates" does not exist
 LINE 1: SELECT r        FROM rates
                              ^
 QUERY:  SELECT r        FROM rates
@@ -280,7 +280,7 @@ SELECT dn_app.f_public() FROM dual;
 (1 row)
 
 SELECT dn_app.f_missing() FROM dual;
-ERROR:  relation "only_other" does not exist
+ERROR:  ORA-00942: table or view "only_other" does not exist
 LINE 1: SELECT r        FROM only_other
                              ^
 QUERY:  SELECT r        FROM only_other

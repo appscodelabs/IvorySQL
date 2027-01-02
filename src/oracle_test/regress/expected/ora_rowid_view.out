@@ -242,19 +242,19 @@ NOTICE:  (1,v1) (1,y)
 
 -- no ROWID
 SELECT rowid FROM vg;
-ERROR:  "rowid": invalid identifier
+ERROR:  ORA-00904: "rowid": invalid identifier
 LINE 1: SELECT rowid FROM vg;
                ^
 SELECT vd.rowid FROM vd;
-ERROR:  "vd"."rowid": invalid identifier
+ERROR:  ORA-00904: "vd"."rowid": invalid identifier
 LINE 1: SELECT vd.rowid FROM vd;
                ^
 SELECT rowid FROM vj;
-ERROR:  "rowid": invalid identifier
+ERROR:  ORA-00904: "rowid": invalid identifier
 LINE 1: SELECT rowid FROM vj;
                ^
 SELECT rowid FROM vu;
-ERROR:  "rowid": invalid identifier
+ERROR:  ORA-00904: "rowid": invalid identifier
 LINE 1: SELECT rowid FROM vu;
                ^
 -- a column of its own has precedence
@@ -381,11 +381,11 @@ SELECT count(*) FROM (SELECT rowid FROM (SELECT * FROM t) GROUP BY rowid);
 (1 row)
 
 SELECT rowid FROM (SELECT g FROM t GROUP BY g);
-ERROR:  "rowid": invalid identifier
+ERROR:  ORA-00904: "rowid": invalid identifier
 LINE 1: SELECT rowid FROM (SELECT g FROM t GROUP BY g);
                ^
 SELECT rowid FROM (SELECT t.id FROM t, p);
-ERROR:  "rowid": invalid identifier
+ERROR:  ORA-00904: "rowid": invalid identifier
 LINE 1: SELECT rowid FROM (SELECT t.id FROM t, p);
                ^
 SELECT rowid FROM (SELECT id FROM t) a, (SELECT id FROM p) b;

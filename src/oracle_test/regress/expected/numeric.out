@@ -1126,13 +1126,11 @@ CREATE TABLE fract_only (id int, val pg_catalog.numeric(4,4));
 INSERT INTO fract_only VALUES (1, '0.0');
 INSERT INTO fract_only VALUES (2, '0.1');
 INSERT INTO fract_only VALUES (3, '1.0');	-- should fail
-ERROR:  numeric field overflow
-DETAIL:  A field with precision 4, scale 4 must round to an absolute value less than 1.
+ERROR:  ORA-01438: value 1 greater than specified precision (4, 4) for column "public"."fract_only"."val"
 INSERT INTO fract_only VALUES (4, '-0.9999');
 INSERT INTO fract_only VALUES (5, '0.99994');
 INSERT INTO fract_only VALUES (6, '0.99995');  -- should fail
-ERROR:  numeric field overflow
-DETAIL:  A field with precision 4, scale 4 must round to an absolute value less than 1.
+ERROR:  ORA-01438: value 0.99995 greater than specified precision (4, 4) for column "public"."fract_only"."val"
 INSERT INTO fract_only VALUES (7, '0.00001');
 INSERT INTO fract_only VALUES (8, '0.00017');
 INSERT INTO fract_only VALUES (9, 'NaN');
@@ -2611,20 +2609,15 @@ INSERT INTO num_typemod_test (millions) VALUES ('inf');
 ERROR:  numeric field overflow
 DETAIL:  A field with precision 3, scale -6 cannot hold an infinite value.
 INSERT INTO num_typemod_test (millions) VALUES (999500000);
-ERROR:  numeric field overflow
-DETAIL:  A field with precision 3, scale -6 must round to an absolute value less than 10^9.
+ERROR:  ORA-01438: value 999500000 greater than specified precision (3, -6) for column "public"."num_typemod_test"."millions"
 INSERT INTO num_typemod_test (thousands) VALUES (999500);
-ERROR:  numeric field overflow
-DETAIL:  A field with precision 3, scale -3 must round to an absolute value less than 10^6.
+ERROR:  ORA-01438: value 999500 greater than specified precision (3, -3) for column "public"."num_typemod_test"."thousands"
 INSERT INTO num_typemod_test (units) VALUES (999.5);
-ERROR:  numeric field overflow
-DETAIL:  A field with precision 3, scale 0 must round to an absolute value less than 10^3.
+ERROR:  ORA-01438: value 999.5 greater than specified precision (3, 0) for column "public"."num_typemod_test"."units"
 INSERT INTO num_typemod_test (thousandths) VALUES (0.9995);
-ERROR:  numeric field overflow
-DETAIL:  A field with precision 3, scale 3 must round to an absolute value less than 1.
+ERROR:  ORA-01438: value 0.9995 greater than specified precision (3, 3) for column "public"."num_typemod_test"."thousandths"
 INSERT INTO num_typemod_test (millionths) VALUES (0.0009995);
-ERROR:  numeric field overflow
-DETAIL:  A field with precision 3, scale 6 must round to an absolute value less than 10^-3.
+ERROR:  ORA-01438: value 0.0009995 greater than specified precision (3, 6) for column "public"."num_typemod_test"."millionths"
 --
 -- Test some corner cases for multiplication
 --

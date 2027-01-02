@@ -15,7 +15,9 @@
 #ifndef ORA_ERRNUM_H
 #define ORA_ERRNUM_H
 
-#include "utils/elog.h"
+#include "access/attnum.h"
+#include "fmgr.h"
+#include "nodes/nodes.h"
 
 /*
  * The absolute value of the number is written in base 36 for the second
@@ -72,5 +74,19 @@ ora_message_errnum(const char *message, const char **text)
 extern PGDLLIMPORT bool ora_keep_former_errors;
 
 extern const char *ora_errnum_message(int errnum);
+extern int	errmsg_undefined_relation(const char *schema, const char *name);
+extern int	errmsg_undefined_object(char relkind, const char *schema,
+									const char *name, const char *pg_message);
+
+/* The column that an implicit cast is for, see FuncExpr.targetrelid */
+extern void ora_set_target_column(Node *expr, Node *source, Oid relid,
+								  AttrNumber attnum);
+extern void ora_move_target_column(Node *expr, Oid relid, AttrNumber attnum);
+extern bool ora_has_target_column(FunctionCallInfo fcinfo);
+extern void ora_check_column_length(FunctionCallInfo fcinfo, int actual,
+									int maximum);
+extern void ora_column_precision_error(FunctionCallInfo fcinfo,
+									   const char *value, int precision,
+									   int scale);
 
 #endif							/* ORA_ERRNUM_H */

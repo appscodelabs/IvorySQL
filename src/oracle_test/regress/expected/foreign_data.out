@@ -925,7 +925,7 @@ ALTER FOREIGN TABLE ft1 DROP c11;
 ALTER FOREIGN TABLE ft1 ADD COLUMN c11 serial;
 ALTER FOREIGN TABLE ft1 SET SCHEMA foreign_schema;
 ALTER FOREIGN TABLE ft1 SET TABLESPACE ts;                      -- ERROR
-ERROR:  relation "ft1" does not exist
+ERROR:  ORA-00942: table or view "ft1" does not exist
 ALTER SEQUENCE foreign_schema.ft1_c11_seq SET SCHEMA public;    -- ERROR
 ERROR:  cannot move an owned sequence into another schema
 DETAIL:  Sequence "ft1_c11_seq" is linked to table "ft1".

@@ -311,7 +311,7 @@ LINE 5:   FOR i IN 1_001..1_003 LOOP
                    ^
 -- error cases
 SELECT _100;
-ERROR:  "_100": invalid identifier
+ERROR:  ORA-00904: "_100": invalid identifier
 LINE 1: SELECT _100;
                ^
 SELECT 100_;

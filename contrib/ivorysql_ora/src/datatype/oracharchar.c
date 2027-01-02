@@ -37,6 +37,7 @@
 #include "utils/builtins.h"
 #include "utils/guc.h"
 #include "utils/ora_compatible.h"
+#include "utils/ora_errnum.h"
 #include "utils/varlena.h"
 #include "mb/pg_wchar.h"
 #include "fmgr.h"
@@ -393,6 +394,7 @@ oracharchar(PG_FUNCTION_ARGS)
 		
 		if (!isExplicit)
 		{
+			ora_check_column_length(fcinfo, charlen, maxlen);
 			ereport(ERROR,
 					(errcode(ERRCODE_STRING_DATA_RIGHT_TRUNCATION),
 					 errmsg("value too long for type char(%d char)",

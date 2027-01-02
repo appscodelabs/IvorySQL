@@ -42,7 +42,7 @@ SELECT UTL_RAW.CAST_TO_RAW('你好ABC世界');
 
 -- Package constants
 SELECT UTL_RAW.big_endian;
-ERROR:  "utl_raw"."big_endian": invalid identifier
+ERROR:  ORA-00904: "utl_raw"."big_endian": invalid identifier
 LINE 1: SELECT UTL_RAW.big_endian;
                ^
 -- Special characters
